@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd:*)",
+      "Bash(powershell.exe:*)",
+      "Bash(cd \"F:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend\" && npx prisma migrate dev --name add_matching_fields 2>&1)",
+      "Bash(curl:*)",
+      "Bash(pkill:*)",
+      "Bash(grep:*)",
+      "Bash(taskkill:*)",
+      "Bash(cd \"F:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend\" && npx prisma generate 2>&1)",
+      "Bash(tasklist:*)",
+      "Bash(netstat:*)",
+      "Bash(cd \"F:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend\" && npx tsc --noEmit 2>&1)",
+      "Bash(start:*)",
+      "Bash(cd \"F:\\\\00-ARQUIVOS-ANTIGOS\\\\18-APP-CRIADOS\\\\MEU_APP_ORCAMENTO\\\\frontend\" && npx tsc --noEmit 2>&1)",
+      "Bash(npm run dev:*)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npm install @react-pdf/renderer)",
+      "Bash(node -e \"const t = require\\(''@react-pdf/renderer''\\); console.log\\(Object.keys\\(t\\).filter\\(k => k.includes\\(''tyle''\\) || k.includes\\(''rop''\\)\\)\\)\")"
+    ]
+  }
+}

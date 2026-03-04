@@ -1,0 +1,122 @@
+// src/main.tsx
+import './index.css';
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Layout
+import AppShell          from './components/AppShell';
+// Páginas
+import PaginaClientes    from './pages/Clientes';
+import OrcamentosPage    from './pages/OrcamentosPage';
+import OrcamentoPage     from './pages/OrcamentoPage';
+import NovoOrcamentoPage from './pages/NovoOrcamentoPage';
+import CalculadoraWizard from './components/CalculadoraWizard';
+import SinapiPage        from './pages/Sinapi';
+import RelatoriosPage    from './pages/Relatorios';
+import CronogramaPage    from './pages/Cronograma';
+import DashboardPage     from './pages/Dashboard';
+
+// ─── React Query: configuração global ─────────────────────
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Tenta novamente 1x em caso de erro de rede
+      retry: 1,
+      // Dados considerados frescos por 30s
+      staleTime: 30_000,
+      // Refetch quando a janela recupera foco
+      refetchOnWindowFocus: true,
+    },
+    mutations: {
+      // Não faz retry automático em mutations para evitar duplo-POST
+      retry: false,
+    },
+  },
+});
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Navigate to="/orcamentos" replace />} />
+
+          {/* /orcamentos/:id tem layout próprio — NÃO usa AppShell */}
+          <Route path="/orcamentos/:id" element={<OrcamentoPage />} />
+
+          {/* Todas as outras rotas usam AppShell (sidebar unificada) */}
+          <Route element={<AppShellLayout />}>
+            <Route path="/orcamentos"      element={<OrcamentosPage />} />
+            <Route path="/orcamentos/novo" element={<NovoOrcamentoPage />} />
+            <Route path="/clientes"        element={<PaginaClientes />} />
+            <Route path="/calculadora"     element={<CalculadoraPage />} />
+            <Route path="/dashboard"       element={<DashboardPage />} />
+            <Route path="/cronograma"      element={<CronogramaPage />} />
+            <Route path="/sinapi"          element={<SinapiPage />} />
+            <Route path="/relatorios"      element={<RelatoriosPage />} />
+            <Route path="*"                element={<PlaceholderPage title="404 — Página não encontrada" icon="🔍" />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+
+    </QueryClientProvider>
+  </React.StrictMode>
+);
+
+// ─── Layout wrapper para rotas com AppShell ───────────────
+function AppShellLayout() {
+  return <AppShell><Outlet /></AppShell>;
+}
+
+// ─── Página da Calculadora Paramétrica ────────────────────
+// Aceita ?orcamentoId=<uuid> para parear e salvar itens automaticamente.
+function CalculadoraPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const orcamentoId = searchParams.get('orcamentoId') ?? undefined;
+
+  const handleClose = () =>
+    navigate(orcamentoId ? `/orcamentos/${orcamentoId}` : '/orcamentos');
+
+  return (
+    <>
+      {/* Fundo escuro visível durante a animação de entrada */}
+      <div style={{ minHeight: '100vh', background: '#0a0816' }} />
+      <CalculadoraWizard
+        orcamentoId={orcamentoId}
+        onClose={handleClose}
+      />
+    </>
+  );
+}
+
+// ─── Página placeholder para rotas futuras ────────────────
+// Renderizada dentro do AppShell: usa flex:1 em vez de height:100vh.
+function PlaceholderPage({ title, icon, hint }: { title: string; icon: string; hint?: string }) {
+  const nav = useNavigate();
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      flex: 1, minHeight: '100%', background: '#f8fafc',
+      fontFamily: "'DM Sans', sans-serif",
+    }}>
+      <div style={{ textAlign: 'center', maxWidth: 380 }}>
+        <div style={{ fontSize: 56, marginBottom: 16 }}>{icon}</div>
+        <div style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>{title}</div>
+        {hint && <div style={{ fontSize: 14, color: '#64748b', marginBottom: 24 }}>{hint}</div>}
+        <button
+          onClick={() => nav('/orcamentos')}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+            padding: '10px 20px', background: '#5b21b6', color: 'white',
+            borderRadius: 10, fontSize: 14, fontWeight: 600,
+            border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+          }}>
+          Ver Orçamentos →
+        </button>
+      </div>
+    </div>
+  );
+}
