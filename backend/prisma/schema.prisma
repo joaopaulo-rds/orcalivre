@@ -215,6 +215,93 @@ model SinapiAtualizacao {
 }
 
 // ─────────────────────────────────────────────
+// CUB — PROJETOS-PADRÃO ABNT NBR 12721:2006
+// 19 projetos fixos usados como referência de custo
+// ex: R1-B, R8-N, PP-4A, GI, CSL-8...
+// ─────────────────────────────────────────────
+model CubProjetoPadrao {
+  id            String   @id @default(uuid())
+  codigo        String   @unique   // ex: "R1-B", "PP-8N", "GI", "CSL-16"
+  nome          String             // ex: "Residencial unifamiliar - Baixo padrão"
+  categoria     String             // ex: "RESIDENCIAL", "COMERCIAL", "GALPAO", "POPULAR"
+  padrao        String?            // "BAIXO" | "NORMAL" | "ALTO" — null p/ galpão/comercial
+  numPavimentos Int?               // 1, 4, 8, 16 — null p/ unifamiliar/galpão
+  areaProjeto   Decimal? @db.Decimal(10, 2) // área equivalente de projeto da NBR (m²)
+  descricao     String?            // descrição textual da norma
+  ativo         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  cubValores            CubValor[]
+  calculadoraResultados CalculadoraResultado[]
+
+  @@map("cub_projetos_padrao")
+}
+
+// ─────────────────────────────────────────────
+// CUB — VALORES MENSAIS POR ESTADO (Relatório 5)
+// Armazena as 4 composições de custo por m²:
+//   Materiais | Mão de Obra | Desp. Admin. | Equipamentos
+// ─────────────────────────────────────────────
+model CubValor {
+  id                      String   @id @default(uuid())
+  estado                  String   // UF: "SP", "RJ", "MG", "SC"...
+  mesReferencia           DateTime // primeiro dia do mês: 2024-01-01T00:00:00Z
+  projetoPadraoId         String
+  desonerado              Boolean  // true = com desoneração, false = sem desoneração
+
+  // Quatro composições do Relatório 5 em R$/m²
+  materiais               Decimal  @db.Decimal(10, 2)
+  maoDeObra               Decimal  @db.Decimal(10, 2)
+  despesasAdministrativas Decimal  @db.Decimal(10, 2)
+  equipamentos            Decimal  @db.Decimal(10, 2)
+
+  // CUB total = soma das 4 composições
+  cubTotal                Decimal  @db.Decimal(10, 2)
+
+  fonte                   String   @default("CBIC") // Câmara Brasileira da Ind. da Construção
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  projetoPadrao CubProjetoPadrao @relation(fields: [projetoPadraoId], references: [id])
+
+  // Impede duplicidade: um valor por (estado + mês + projeto-padrão + modalidade)
+  @@unique([estado, mesReferencia, projetoPadraoId, desonerado])
+  @@map("cub_valores")
+}
+
+// ─────────────────────────────────────────────
+// HISTÓRICO DE ESTIMATIVAS CUB
+// Salva cada cálculo gerado pelo usuário na Calculadora CUB
+// ─────────────────────────────────────────────
+model CalculadoraResultado {
+  id              String   @id @default(uuid())
+
+  // Contexto da estimativa
+  tipoObra        TipoObra
+  estado          String             // UF usada para busca do CUB
+  projetoPadraoId String?            // projeto-padrão ABNT selecionado (opcional)
+
+  // Dados do cálculo (R$/m²)
+  areaM2          Decimal  @db.Decimal(10, 2)     // área total informada pelo usuário
+  cubUnitario     Decimal  @db.Decimal(10, 2)     // CUB de referência (R$/m²)
+  fatorCorrecao   Decimal  @db.Decimal(6, 4) @default(1) // fator de correção (padrão = 1,0)
+  valorEstimado   Decimal  @db.Decimal(14, 2)     // = areaM2 × cubUnitario × fatorCorrecao
+
+  // UUID do orçamento gerado a partir desta estimativa (sem FK Prisma
+  // para não modificar o model Orcamento existente)
+  orcamentoId     String?  @unique
+
+  // Parâmetros extras do wizard em JSON livre
+  parametros      Json?
+
+  createdAt       DateTime @default(now())
+
+  projetoPadrao CubProjetoPadrao? @relation(fields: [projetoPadraoId], references: [id])
+
+  @@map("calculadora_resultados")
+}
+
+// ─────────────────────────────────────────────
 // ENUMS
 // ─────────────────────────────────────────────
 enum TipoObra {

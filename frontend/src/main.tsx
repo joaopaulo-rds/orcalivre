@@ -12,7 +12,8 @@ import PaginaClientes    from './pages/Clientes';
 import OrcamentosPage    from './pages/OrcamentosPage';
 import OrcamentoPage     from './pages/OrcamentoPage';
 import NovoOrcamentoPage from './pages/NovoOrcamentoPage';
-import CalculadoraWizard from './components/CalculadoraWizard';
+import CalculadoraWizard   from './components/CalculadoraWizard';
+import CalculadoraCubPage  from './pages/CalculadoraCubPage';
 import SinapiPage        from './pages/Sinapi';
 import RelatoriosPage    from './pages/Relatorios';
 import CronogramaPage    from './pages/Cronograma';
@@ -51,7 +52,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route path="/orcamentos"      element={<OrcamentosPage />} />
             <Route path="/orcamentos/novo" element={<NovoOrcamentoPage />} />
             <Route path="/clientes"        element={<PaginaClientes />} />
-            <Route path="/calculadora"     element={<CalculadoraPage />} />
+            <Route path="/calculadora"     element={<CalculadoraCubPage />} />
+            <Route path="/calculadora/legacy" element={<CalculadoraPage />} />
             <Route path="/dashboard"       element={<DashboardPage />} />
             <Route path="/cronograma"      element={<CronogramaPage />} />
             <Route path="/sinapi"          element={<SinapiPage />} />

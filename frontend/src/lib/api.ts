@@ -420,3 +420,98 @@ export const matchingApi = {
       message?: string;
     }>(`/matching/stats/${orcamentoId}`).then(r => r.data),
 };
+
+// ═══════════════════════════════════════════════════════════
+// TIPOS — CUB (Calculadora Paramétrica)
+// ═══════════════════════════════════════════════════════════
+import type {
+  ProjetoPadrao,
+  CubValor,
+  EstadoDisponivel,
+  CalculadoraInput,
+  CalculadoraResultado,
+  ImportarCubPayload,
+  ImportarCubResultado,
+} from '../types/cub';
+
+// Re-exporta os tipos para que consumidores possam importar tudo de api.ts
+export type {
+  ProjetoPadrao,
+  CubValor,
+  EstadoDisponivel,
+  CalculadoraInput,
+  CalculadoraResultado,
+  ImportarCubPayload,
+  ImportarCubResultado,
+};
+
+// ═══════════════════════════════════════════════════════════
+// API — CUB
+// ═══════════════════════════════════════════════════════════
+
+/** Mapeia a resposta bruta da API para o formato ProjetoPadrao do frontend */
+function mapProjetoPadrao(raw: {
+  id: string;
+  codigo: string;
+  nome: string;
+  categoria: string;
+  padrao: string | null;
+  numPavimentos: number | null;
+  areaProjeto: number | null;
+  descricao: string | null;
+}): ProjetoPadrao {
+  return {
+    id:              raw.id,
+    codigo:          raw.codigo,
+    nome:            raw.nome,
+    tipo:            raw.categoria,
+    padrao:          raw.padrao,
+    descricao:       raw.descricao,
+    areaEquivalente: raw.areaProjeto,
+    pavimentos:      raw.numPavimentos,
+  };
+}
+
+export const cubApi = {
+  /** Lista todos os projetos-padrão ABNT cadastrados */
+  getProjetosPadrao: async (): Promise<ProjetoPadrao[]> => {
+    const raw = await api.get<Array<{
+      id: string; codigo: string; nome: string; categoria: string;
+      padrao: string | null; numPavimentos: number | null;
+      areaProjeto: number | null; descricao: string | null;
+    }>>('/cub/projetos-padrao').then(r => r.data);
+    return raw.map(mapProjetoPadrao);
+  },
+
+  /** Lista estados e períodos com dados CUB importados */
+  getEstadosDisponiveis: (): Promise<EstadoDisponivel[]> =>
+    api.get<EstadoDisponivel[]>('/cub/estados-disponiveis').then(r => r.data),
+
+  /** Retorna todos os valores CUB de um estado/período */
+  getCubValores: (estado: string, ano: number, mes: number, desonerado?: boolean): Promise<CubValor[]> =>
+    api.get<CubValor[]>('/cub/valores', {
+      params: { estado, ano, mes, ...(desonerado !== undefined && { desonerado }) },
+    }).then(r => r.data),
+
+  /** Calcula o custo estimado com BDI usando o CUB do período */
+  calcularOrcamentoParametrico: (input: CalculadoraInput): Promise<CalculadoraResultado> =>
+    api.post<CalculadoraResultado>('/cub/calcular', input).then(r => r.data),
+
+  /** Importa o texto do Relatório 5 CUB para o banco via API */
+  importarRelatorioCub: (dados: ImportarCubPayload): Promise<ImportarCubResultado> =>
+    api.post<ImportarCubResultado>('/cub/importar', dados).then(r => r.data),
+
+  /** Salva uma estimativa CUB no banco */
+  salvarResultadoCub: (payload: {
+    tipoObra:      string;
+    estado:        string;
+    sigla:         string;
+    areaM2:        number;
+    cubUnitario:   number;
+    fatorCorrecao: number;
+    valorEstimado: number;
+    orcamentoId?:  string | null;
+    parametros?:   Record<string, unknown>;
+  }): Promise<{ id: string }> =>
+    api.post<{ id: string }>('/cub/salvar-resultado', payload).then(r => r.data),
+};

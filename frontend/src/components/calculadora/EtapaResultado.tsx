@@ -1,0 +1,404 @@
+// src/components/calculadora/EtapaResultado.tsx
+// Etapa 5 do wizard da Calculadora CUB — exibição dos resultados
+import React from 'react';
+import { PDFDownloadLink } from '@react-pdf/renderer';
+import EstimativaCubPDF from './EstimativaCubPDF';
+import type { CalculadoraResultado, ProjetoPadrao, CalculadoraInput } from '../../types/cub';
+import type { Cliente } from '../../lib/api';
+
+// ─── Helpers ──────────────────────────────────────────────────
+
+function fmtBRL(v: number): string {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+  }).format(v);
+}
+
+function fmtN(v: number, decimais = 2): string {
+  return new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: decimais,
+    maximumFractionDigits: decimais,
+  }).format(v);
+}
+
+// ─── Sub-componentes ──────────────────────────────────────────
+
+interface LinhaComposicaoProps {
+  label:        string;
+  valorM2:      number;  // R$/m² (CUB desse componente)
+  valorTotal:   number;  // R$ total (valorM2 × areaEquivalente)
+  pct:          number;  // % sobre o subtotal
+}
+
+function LinhaComposicao({ label, valorM2, valorTotal, pct }: LinhaComposicaoProps) {
+  return (
+    <tr className="border-t border-gray-100 text-sm">
+      <td className="py-2.5 pl-4 pr-2 text-gray-600">{label}</td>
+      <td className="py-2.5 px-2 text-right font-mono text-gray-500 text-xs whitespace-nowrap">
+        {fmtBRL(valorM2)}/m²
+      </td>
+      <td className="py-2.5 pl-2 pr-2 text-right font-mono text-gray-800 whitespace-nowrap">
+        {fmtBRL(valorTotal)}
+      </td>
+      <td className="py-2.5 pl-2 pr-4 text-right text-xs text-gray-400 w-14">
+        {fmtN(pct, 1)}%
+      </td>
+    </tr>
+  );
+}
+
+interface LinhaResumoProps {
+  label: string;
+  valor: number;
+  cor?:  string;
+  bold?: boolean;
+}
+
+function LinhaResumo({ label, valor, cor = 'text-gray-800', bold = false }: LinhaResumoProps) {
+  return (
+    <div
+      className={[
+        'flex items-center justify-between px-4 py-2.5 text-sm',
+        bold ? 'font-semibold' : '',
+      ].join(' ')}
+    >
+      <span className="text-gray-600">{label}</span>
+      <span className={`font-mono ${cor}`}>{fmtBRL(valor)}</span>
+    </div>
+  );
+}
+
+interface BarraProps {
+  materiais:    number;
+  maoDeObra:   number;
+  despesasAdm: number;
+  equipamentos: number;
+  subtotal:     number;
+}
+
+function BarraComposicao({ materiais, maoDeObra, despesasAdm, equipamentos, subtotal }: BarraProps) {
+  if (subtotal === 0) return null;
+
+  const segments = [
+    { label: 'Materiais',    valor: materiais,    cor: 'bg-blue-500'   },
+    { label: 'Mão de obra',  valor: maoDeObra,   cor: 'bg-violet-500' },
+    { label: 'Desp. adm.',   valor: despesasAdm,  cor: 'bg-amber-400'  },
+    { label: 'Equipamentos', valor: equipamentos, cor: 'bg-emerald-400' },
+  ].filter(s => s.valor > 0);
+
+  return (
+    <div className="space-y-2">
+      {/* Barra empilhada */}
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100">
+        {segments.map(s => (
+          <div
+            key={s.label}
+            className={s.cor}
+            style={{ width: `${(s.valor / subtotal) * 100}%` }}
+          />
+        ))}
+      </div>
+      {/* Legenda */}
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {segments.map(s => (
+          <span key={s.label} className="flex items-center gap-1 text-xs text-gray-500">
+            <span className={`inline-block h-2.5 w-2.5 rounded-sm ${s.cor}`} />
+            {s.label} ({fmtN((s.valor / subtotal) * 100, 1)}%)
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Componente principal ─────────────────────────────────────
+
+interface Props {
+  resultado:          CalculadoraResultado;
+  projetoSelecionado: ProjetoPadrao;
+  input:              CalculadoraInput;
+  cliente:            Cliente | null;
+  onNovoCalculo:      () => void;
+  onSalvar:           () => Promise<void>;
+  saving:             boolean;
+  savedId:            string | null;
+}
+
+export default function EtapaResultado({
+  resultado,
+  projetoSelecionado,
+  input,
+  cliente,
+  onNovoCalculo,
+  onSalvar,
+  saving,
+  savedId,
+}: Props) {
+  const {
+    materiais, maoDeObra, despesasAdm, equipamentos,
+    subtotal, bdiValor, total, cubUtilizado, areaEquivalente,
+  } = resultado;
+
+  const pctMateriais    = subtotal > 0 ? (materiais    / subtotal) * 100 : 0;
+  const pctMaoDeObra    = subtotal > 0 ? (maoDeObra   / subtotal) * 100 : 0;
+  const pctDespesasAdm  = subtotal > 0 ? (despesasAdm  / subtotal) * 100 : 0;
+  const pctEquipamentos = subtotal > 0 ? (equipamentos / subtotal) * 100 : 0;
+
+  const MESES_ABBR = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+                       'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const periodoRef = `${MESES_ABBR[input.mes - 1]}/${input.ano}`;
+
+  const dataGeracao = new Date().toLocaleDateString('pt-BR', {
+    day: '2-digit', month: 'long', year: 'numeric',
+  });
+
+  const nomeArquivoPDF = cliente
+    ? `estimativa_${cliente.nome.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`
+    : `estimativa_cub_${projetoSelecionado.codigo}.pdf`;
+
+  return (
+    <div className="space-y-6">
+
+      {/* Cabeçalho — cliente + projeto + dados da estimativa */}
+      <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-4 space-y-3">
+        {/* Bloco cliente */}
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-400 mb-0.5">
+              Cliente
+            </p>
+            {cliente ? (
+              <>
+                <p className="text-sm font-bold text-blue-800">{cliente.nome}</p>
+                {cliente.endereco && (
+                  <p className="text-xs text-blue-600 mt-0.5">{cliente.endereco}</p>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-blue-600 italic">Estimativa avulsa (sem cliente)</p>
+            )}
+          </div>
+          <div className="text-right flex-shrink-0">
+            <p className="text-xs text-blue-400">Gerado em</p>
+            <p className="text-xs font-medium text-blue-600">{dataGeracao}</p>
+          </div>
+        </div>
+
+        <div className="border-t border-blue-200" />
+
+        {/* Bloco parâmetros */}
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-blue-400 mb-1">
+            Parâmetros
+          </p>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="font-mono text-sm font-bold text-blue-700">
+              {projetoSelecionado.codigo}
+            </span>
+            <span className="text-sm text-blue-600">{projetoSelecionado.nome}</span>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-blue-500">
+            <span>Área construída: <strong>{fmtN(input.area)} m²</strong></span>
+            <span>Área equiv.: <strong>{fmtN(areaEquivalente)} m²</strong></span>
+            <span>Estado: <strong>{input.estado}</strong></span>
+            <span>Referência: <strong>{periodoRef}</strong></span>
+            <span>BDI: <strong>{fmtN(input.bdi, 1)}%</strong></span>
+            <span>Tributação: <strong>{input.desonerado ? 'Desonerado' : 'Sem desoneração'}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      {/* CUB de referência */}
+      <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3">
+        <span className="text-sm text-gray-500">CUB/m² utilizado ({periodoRef})</span>
+        <span className="font-mono text-base font-semibold text-gray-800">
+          {fmtBRL(cubUtilizado)}<span className="text-xs font-normal text-gray-400">/m²</span>
+        </span>
+      </div>
+
+      {/* Composição de custo */}
+      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+        <div className="border-b border-gray-100 px-4 py-3">
+          <h3 className="text-sm font-semibold text-gray-700">Composição do custo direto</h3>
+        </div>
+
+        {/* Tabela com R$/m² e R$ total por componente */}
+        <table className="w-full">
+          <thead>
+            <tr className="text-xs text-gray-400 bg-gray-50">
+              <th className="py-2 pl-4 pr-2 text-left font-medium">Componente</th>
+              <th className="py-2 px-2 text-right font-medium">CUB/m²</th>
+              <th className="py-2 pl-2 pr-2 text-right font-medium">Total (R$)</th>
+              <th className="py-2 pl-2 pr-4 text-right font-medium w-14">%</th>
+            </tr>
+          </thead>
+          <tbody>
+            <LinhaComposicao
+              label="Materiais"
+              valorM2={materiais / areaEquivalente}
+              valorTotal={materiais}
+              pct={pctMateriais}
+            />
+            <LinhaComposicao
+              label="Mão de obra"
+              valorM2={maoDeObra / areaEquivalente}
+              valorTotal={maoDeObra}
+              pct={pctMaoDeObra}
+            />
+            <LinhaComposicao
+              label="Despesas adm."
+              valorM2={despesasAdm / areaEquivalente}
+              valorTotal={despesasAdm}
+              pct={pctDespesasAdm}
+            />
+            <LinhaComposicao
+              label="Equipamentos"
+              valorM2={equipamentos / areaEquivalente}
+              valorTotal={equipamentos}
+              pct={pctEquipamentos}
+            />
+          </tbody>
+        </table>
+
+        <div className="border-t border-gray-200 px-4 py-3 space-y-3">
+          <BarraComposicao
+            materiais={materiais}
+            maoDeObra={maoDeObra}
+            despesasAdm={despesasAdm}
+            equipamentos={equipamentos}
+            subtotal={subtotal}
+          />
+        </div>
+      </div>
+
+      {/* Totais */}
+      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+        <div className="border-b border-gray-100 px-4 py-3">
+          <h3 className="text-sm font-semibold text-gray-700">Resumo financeiro</h3>
+        </div>
+
+        <div className="divide-y divide-gray-50">
+          <LinhaResumo label="Custo direto (sem BDI)" valor={subtotal} />
+          <LinhaResumo
+            label={`BDI (${fmtN(input.bdi, 1)}%)`}
+            valor={bdiValor}
+            cor="text-amber-600"
+          />
+        </div>
+
+        {/* Total em destaque */}
+        <div className="border-t-2 border-blue-200 bg-blue-50 px-4 py-4 flex items-center justify-between">
+          <div>
+            <p className="text-sm font-bold text-blue-800">Estimativa total com BDI</p>
+            <p className="text-xs text-blue-500 mt-0.5">Área: {fmtN(input.area)} m²</p>
+          </div>
+          <div className="text-right">
+            <p className="font-mono text-xl font-extrabold text-blue-700">{fmtBRL(total)}</p>
+            <p className="text-xs text-blue-500 mt-0.5">
+              ≈ {fmtBRL(total / input.area)}/m²
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Aviso metodológico */}
+      <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 flex gap-3">
+        <svg className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
+        <p className="text-xs text-amber-700 leading-relaxed">
+          Esta estimativa é baseada no CUB ABNT NBR 12721 e não inclui: projeto, terreno,
+          instalações especiais, fundações especiais, elevadores, urbanização, impostos sobre
+          serviços ou demais itens não considerados no projeto-padrão. Use como referência
+          paramétrica inicial.
+        </p>
+      </div>
+
+      {/* Ações */}
+      <div className="flex flex-wrap gap-3 pt-1">
+
+        {/* Salvar estimativa */}
+        <button
+          type="button"
+          onClick={onSalvar}
+          disabled={saving || savedId !== null}
+          className={[
+            'flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400',
+            savedId !== null
+              ? 'bg-green-100 text-green-700 border border-green-300 cursor-default'
+              : saving
+                ? 'bg-blue-300 text-white cursor-not-allowed'
+                : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95',
+          ].join(' ')}
+        >
+          {savedId !== null ? (
+            <>
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              Estimativa salva
+            </>
+          ) : saving ? (
+            <>
+              <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+              </svg>
+              Salvando…
+            </>
+          ) : (
+            <>
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+              </svg>
+              Salvar estimativa
+            </>
+          )}
+        </button>
+
+        {/* Baixar PDF */}
+        <PDFDownloadLink
+          document={
+            <EstimativaCubPDF
+              resultado={resultado}
+              projetoSelecionado={projetoSelecionado}
+              input={input}
+              cliente={cliente}
+            />
+          }
+          fileName={nomeArquivoPDF}
+          style={{ textDecoration: 'none' }}
+        >
+          {({ loading: pdfLoading }) => (
+            <button
+              type="button"
+              disabled={pdfLoading}
+              className="flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              {pdfLoading ? 'Gerando PDF…' : 'Baixar PDF'}
+            </button>
+          )}
+        </PDFDownloadLink>
+
+        {/* Novo cálculo */}
+        <button
+          type="button"
+          onClick={onNovoCalculo}
+          className="flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        >
+          <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Novo cálculo
+        </button>
+
+      </div>
+
+    </div>
+  );
+}

@@ -13,6 +13,7 @@ const cronogramaRouter    = require('./routes/cronograma');
 const bdiRouter           = require('./routes/bdi');
 const calculadorasRouter  = require('./routes/calculadoras');
 const matchingRouter      = require('./routes/matching');
+const cubRouter           = require('./routes/cub');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -44,6 +45,7 @@ app.use('/api/cronograma',   cronogramaRouter);
 app.use('/api/bdi',          bdiRouter);
 app.use('/api/calculadoras', calculadorasRouter);
 app.use('/api/matching',     matchingRouter);
+app.use('/api/cub',          cubRouter);
 
 // ─── Erro 404 ──────────────────────────────────────────────
 app.use((req, res) => {

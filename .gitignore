@@ -36,3 +36,6 @@ Thumbs.db
 
 # TypeScript cache
 *.tsbuildinfo
+
+# Dados CUB (PDFs e relatórios locais — não versionar)
+dados-cub/
