@@ -18,9 +18,13 @@ const NAV_PRINCIPAL = [
 ];
 
 const NAV_FERRAMENTAS = [
-  { path: '/calculadora', icon: '⬢', label: 'Calculadora' },
+  { path: '/calculadora', icon: '⬢', label: 'Orç. Paramétrico' },
   { path: '/sinapi',      icon: '⬡', label: 'Base SINAPI' },
   { path: '/relatorios',  icon: '◻', label: 'Relatórios'  },
+];
+
+const NAV_ADMIN = [
+  { path: '/admin/cub', icon: '⚙', label: 'Admin CUB' },
 ];
 
 function isActive(pathname: string, path: string): boolean {
@@ -65,6 +69,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
             <div className="sidebar-section" style={{ marginTop: 8 }}>Ferramentas</div>
             {NAV_FERRAMENTAS.map(item => (
+              <button
+                key={item.path}
+                className={`sidebar-item ${isActive(pathname, item.path) ? 'active' : ''}`}
+                onClick={() => navigate(item.path)}
+              >
+                <div className="sidebar-dot" />
+                <span style={{ fontSize: 12 }}>{item.icon}</span>
+                {item.label}
+              </button>
+            ))}
+
+            <div className="sidebar-section" style={{ marginTop: 8 }}>Administração</div>
+            {NAV_ADMIN.map(item => (
               <button
                 key={item.path}
                 className={`sidebar-item ${isActive(pathname, item.path) ? 'active' : ''}`}

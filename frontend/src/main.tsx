@@ -18,6 +18,7 @@ import SinapiPage        from './pages/Sinapi';
 import RelatoriosPage    from './pages/Relatorios';
 import CronogramaPage    from './pages/Cronograma';
 import DashboardPage     from './pages/Dashboard';
+import AdminCubPage      from './pages/AdminCub';
 
 // ─── React Query: configuração global ─────────────────────
 const queryClient = new QueryClient({
@@ -58,6 +59,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route path="/cronograma"      element={<CronogramaPage />} />
             <Route path="/sinapi"          element={<SinapiPage />} />
             <Route path="/relatorios"      element={<RelatoriosPage />} />
+            <Route path="/admin/cub"       element={<AdminCubPage />} />
             <Route path="*"                element={<PlaceholderPage title="404 — Página não encontrada" icon="🔍" />} />
           </Route>
         </Routes>

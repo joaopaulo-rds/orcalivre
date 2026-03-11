@@ -90,4 +90,6 @@ export interface ImportarCubResultado {
     cubTotal?: number;
     motivo?: string;
   }>;
+  /** Caminho do arquivo salvo no servidor (retornado apenas pelo endpoint upload-pdf) */
+  arquivoSalvo?: string;
 }

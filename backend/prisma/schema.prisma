@@ -277,6 +277,7 @@ model CalculadoraResultado {
   id              String   @id @default(uuid())
 
   // Contexto da estimativa
+  clienteId       String?            // vínculo com o cliente (sem FK para não modificar model Cliente)
   tipoObra        TipoObra
   estado          String             // UF usada para busca do CUB
   projetoPadraoId String?            // projeto-padrão ABNT selecionado (opcional)

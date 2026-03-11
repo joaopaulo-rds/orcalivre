@@ -501,6 +501,24 @@ export const cubApi = {
   importarRelatorioCub: (dados: ImportarCubPayload): Promise<ImportarCubResultado> =>
     api.post<ImportarCubResultado>('/cub/importar', dados).then(r => r.data),
 
+  /** Monta a URL para servir o PDF de um relatório importado */
+  cubPdfUrl: (estado: string, mes: number, ano: number, desonerado: boolean): string => {
+    const base = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
+    return `${base}/cub/arquivo-pdf?estado=${estado}&mes=${mes}&ano=${ano}&desonerado=${String(desonerado)}`;
+  },
+
+  /** Deleta todos os registros CUB de um estado+período+modalidade e o arquivo PDF */
+  deletarRegistrosCub: (estado: string, mes: number, ano: number, desonerado: boolean): Promise<{ deletados: number; arquivoDeletado: boolean }> =>
+    api.delete<{ deletados: number; arquivoDeletado: boolean }>('/cub/registros', {
+      params: { estado, mes, ano, desonerado },
+    }).then(r => r.data),
+
+  /** Envia um arquivo PDF do Relatório 5 para importação */
+  uploadPdfCub: (formData: FormData): Promise<ImportarCubResultado> =>
+    api.post<ImportarCubResultado>('/cub/upload-pdf', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then(r => r.data),
+
   /** Salva uma estimativa CUB no banco */
   salvarResultadoCub: (payload: {
     tipoObra:      string;
@@ -510,8 +528,59 @@ export const cubApi = {
     cubUnitario:   number;
     fatorCorrecao: number;
     valorEstimado: number;
+    clienteId?:    string | null;
     orcamentoId?:  string | null;
     parametros?:   Record<string, unknown>;
   }): Promise<{ id: string }> =>
     api.post<{ id: string }>('/cub/salvar-resultado', payload).then(r => r.data),
+
+  /** Lista estimativas paramétricas de um cliente */
+  listarEstimativasCub: (clienteId: string): Promise<EstimativaCub[]> =>
+    api.get<EstimativaCub[]>('/cub/estimativas', { params: { clienteId } }).then(r => r.data),
+
+  /** Exclui uma estimativa paramétrica */
+  deletarEstimativaCub: (id: string): Promise<{ ok: boolean }> =>
+    api.delete<{ ok: boolean }>(`/cub/estimativas/${id}`).then(r => r.data),
 };
+
+// ─── Tipos das estimativas paramétricas CUB ────────────────────────────────
+
+/** Dados armazenados no campo parametros da estimativa */
+export interface EstimativaParametrosCub {
+  clienteNome?:      string | null;
+  clienteEndereco?:  string | null;
+  clienteCnpjCpf?:   string | null;
+  projetoPadraoNome?: string | null;
+  bdi:               number;
+  desonerado:        boolean;
+  mes:               number;
+  ano:               number;
+  areaEquivalente:   number;
+  materiais:         number;
+  maoDeObra:         number;
+  despesasAdm:       number;
+  equipamentos:      number;
+  subtotal:          number;
+  bdiValor:          number;
+}
+
+/** Estimativa paramétrica retornada pelo GET /api/cub/estimativas */
+export interface EstimativaCub {
+  id:                 string;
+  projetoPadraoSigla: string | null;
+  projetoPadraoNome:  string | null;
+  estado:             string;
+  mesReferencia:      number | null;
+  anoReferencia:      number | null;
+  desonerado:         boolean;
+  areaConstruida:     number;
+  areaEquivalente:    number | null;
+  bdi:                number | null;
+  cubUtilizado:       number;
+  subtotal:           number | null;
+  bdiValor:           number | null;
+  total:              number;
+  criadoEm:           string;
+  clienteId:          string | null;
+  parametros:         EstimativaParametrosCub | null;
+}

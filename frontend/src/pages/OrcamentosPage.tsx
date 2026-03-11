@@ -7,8 +7,11 @@
 import { useState, useCallback, useId } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { orcamentosApi, clientesApi } from '../lib/api';
-import type { Orcamento, StatusOrcamento, TipoObra } from '../lib/api';
+import { pdf } from '@react-pdf/renderer';
+import { orcamentosApi, clientesApi, cubApi } from '../lib/api';
+import type { Orcamento, StatusOrcamento, TipoObra, EstimativaCub, EstimativaParametrosCub, Cliente } from '../lib/api';
+import EstimativaCubPDF from '../components/calculadora/EstimativaCubPDF';
+import type { ProjetoPadrao, CalculadoraResultado, CalculadoraInput } from '../types/cub';
 
 // ─── Constantes ────────────────────────────────────────────
 
@@ -46,6 +49,13 @@ const TIPO_LABEL: Record<TipoObra, string> = {
 function fmtBRL(v: number | null): string {
   if (v === null) return '—';
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+}
+
+function fmtN(v: number, decimais = 2): string {
+  return new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: decimais,
+    maximumFractionDigits: decimais,
+  }).format(v);
 }
 
 function fmtDate(iso: string): string {
@@ -202,6 +212,256 @@ function NovoOrcamentoModal({ onClose, onSuccess, addToast }: ModalProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+// ─── Helpers para reconstrução do PDF a partir de EstimativaCub ──────────────
+
+const MESES_ABBR = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+function buildResultado(est: EstimativaCub): CalculadoraResultado | null {
+  const p = est.parametros;
+  if (!p) return null;
+  return {
+    materiais:      p.materiais,
+    maoDeObra:      p.maoDeObra,
+    despesasAdm:    p.despesasAdm,
+    equipamentos:   p.equipamentos,
+    subtotal:       p.subtotal,
+    bdiValor:       p.bdiValor,
+    total:          est.total,
+    cubUtilizado:   est.cubUtilizado,
+    areaEquivalente: p.areaEquivalente,
+  };
+}
+
+function buildInput(est: EstimativaCub): CalculadoraInput | null {
+  const p = est.parametros;
+  if (!p || est.mesReferencia === null || est.anoReferencia === null) return null;
+  return {
+    sigla:           est.projetoPadraoSigla ?? '',
+    estado:          est.estado,
+    area:            est.areaConstruida,
+    areaEquivalente: p.areaEquivalente,
+    bdi:             p.bdi,
+    desonerado:      p.desonerado,
+    mes:             p.mes,
+    ano:             p.ano,
+  };
+}
+
+function buildProjeto(est: EstimativaCub): ProjetoPadrao | null {
+  if (!est.projetoPadraoSigla) return null;
+  return {
+    id:       '',
+    codigo:   est.projetoPadraoSigla,
+    nome:     est.parametros?.projetoPadraoNome ?? est.projetoPadraoNome ?? est.projetoPadraoSigla,
+    tipo:     'RESIDENCIAL',
+    padrao:   null,
+    descricao: null,
+  };
+}
+
+function buildCliente(est: EstimativaCub): Cliente | null {
+  const p = est.parametros;
+  if (!p?.clienteNome) return null;
+  return {
+    id:        est.clienteId ?? '',
+    nome:      p.clienteNome,
+    endereco:  p.clienteEndereco ?? undefined,
+    cnpjCpf:   p.clienteCnpjCpf  ?? undefined,
+    tipoObra:  'NAO_DEFINIDO',
+    createdAt: '',
+    updatedAt: '',
+  };
+}
+
+// ─── Seção de Estimativas Paramétricas CUB ────────────────────────────────────
+
+interface SecaoEstimativasProps {
+  clienteId: string;
+  addToast:  (msg: string, type: ToastType) => void;
+}
+
+function SecaoEstimativasCub({ clienteId, addToast }: SecaoEstimativasProps) {
+  const qc = useQueryClient();
+  const [deletandoId,  setDeletandoId]  = useState<string | null>(null);
+  const [confirmId,    setConfirmId]    = useState<string | null>(null);
+  const [pdfGerandoId, setPdfGerandoId] = useState<string | null>(null);
+
+  const { data: estimativas = [], isLoading } = useQuery({
+    queryKey: ['cub-estimativas', clienteId],
+    queryFn:  () => cubApi.listarEstimativasCub(clienteId),
+    staleTime: 30_000,
+  });
+
+  async function handleDownloadPdf(est: EstimativaCub) {
+    const resultado = buildResultado(est);
+    const input     = buildInput(est);
+    const projeto   = buildProjeto(est);
+    if (!resultado || !input || !projeto) return;
+    const cliente = buildCliente(est);
+    const nomeArq = `estimativa_cub_${est.projetoPadraoSigla ?? 'CUB'}_${est.estado}.pdf`;
+    setPdfGerandoId(est.id);
+    try {
+      const blob = await pdf(
+        <EstimativaCubPDF resultado={resultado} projetoSelecionado={projeto} input={input} cliente={cliente} />
+      ).toBlob();
+      const url  = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href     = url;
+      link.download = nomeArq;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (e: unknown) {
+      addToast(e instanceof Error ? e.message : 'Erro ao gerar PDF', 'error');
+    } finally {
+      setPdfGerandoId(null);
+    }
+  }
+
+  async function handleExcluir(id: string) {
+    setDeletandoId(id);
+    try {
+      await cubApi.deletarEstimativaCub(id);
+      qc.invalidateQueries({ queryKey: ['cub-estimativas', clienteId] });
+      addToast('Estimativa excluída', 'success');
+    } catch (e: unknown) {
+      addToast(e instanceof Error ? e.message : 'Erro ao excluir', 'error');
+    } finally {
+      setDeletandoId(null);
+      setConfirmId(null);
+    }
+  }
+
+  return (
+    <>
+      <style>{CUB_CSS}</style>
+      <div className="cub-section">
+        <div className="cub-header">
+          <h2 className="cub-title">Estimativas Paramétricas (CUB)</h2>
+          {isLoading && <span className="cub-loading">carregando…</span>}
+        </div>
+
+        {!isLoading && estimativas.length === 0 && (
+          <div className="cub-empty">
+            Nenhuma estimativa paramétrica salva para este cliente.
+          </div>
+        )}
+
+        {estimativas.length > 0 && (
+          <div className="orc-table-wrap">
+            <table className="orc-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th style={{ minWidth: 160 }}>Projeto-padrão</th>
+                  <th className="right">Área</th>
+                  <th className="right">CUB (R$/m²)</th>
+                  <th className="right">Total estimado</th>
+                  <th style={{ whiteSpace: 'nowrap', minWidth: 120 }}>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {estimativas.map(est => {
+                  const periodo = (est.mesReferencia !== null && est.anoReferencia !== null)
+                    ? `${MESES_ABBR[est.mesReferencia - 1]}/${est.anoReferencia}`
+                    : '—';
+                  const pdfOk = buildResultado(est) !== null && buildInput(est) !== null && buildProjeto(est) !== null;
+
+                  return (
+                    <tr key={est.id} className="cub-row">
+                      <td className="cub-td">
+                        {new Date(est.criadoEm).toLocaleDateString('pt-BR')}
+                      </td>
+                      <td className="cub-td">
+                        <div className="cub-projeto-wrap">
+                          <span className="cub-sigla">{est.projetoPadraoSigla ?? '—'}</span>
+                          {est.projetoPadraoNome && (
+                            <span className="cub-nome-projeto">{est.projetoPadraoNome}</span>
+                          )}
+                          <span className="cub-estado-periodo">{est.estado} / {periodo}</span>
+                        </div>
+                      </td>
+                      <td className="cub-td right">
+                        <span className="cub-area">
+                          {fmtN(est.areaConstruida)} m²
+                          {est.areaEquivalente !== null && (
+                            <> → {fmtN(est.areaEquivalente)} m²</>
+                          )}
+                        </span>
+                      </td>
+                      <td className="cub-td right cub-mono">{fmtBRL(est.cubUtilizado)}</td>
+                      <td className="cub-td right">
+                        <div className="cub-total-wrap">
+                          <span className="cub-mono cub-total">{fmtBRL(est.total)}</span>
+                          {est.bdi !== null && (
+                            <span className="cub-bdi-sub">BDI {fmtN(est.bdi, 1)}%</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="cub-td">
+                        <div className="cub-actions">
+                          <button
+                            type="button"
+                            disabled={!pdfOk || pdfGerandoId === est.id}
+                            className="cub-btn cub-btn-pdf"
+                            title={pdfOk ? 'Baixar PDF' : 'Dados incompletos'}
+                            onClick={() => handleDownloadPdf(est)}
+                          >
+                            {pdfGerandoId === est.id ? '…' : '⬇ PDF'}
+                          </button>
+                          <button
+                            type="button"
+                            className="cub-btn cub-btn-del"
+                            disabled={deletandoId === est.id}
+                            onClick={() => setConfirmId(est.id)}
+                            title="Excluir estimativa"
+                          >
+                            {deletandoId === est.id ? '…' : 'Excluir'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Modal de confirmação de exclusão */}
+      {confirmId !== null && (
+        <div className="modal-overlay" onClick={() => setConfirmId(null)}>
+          <div className="modal-box" style={{ maxWidth: 380 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header" style={{ background: '#7f1d1d' }}>
+              <h2 className="modal-title">Confirmar exclusão</h2>
+              <button className="modal-close-btn" onClick={() => setConfirmId(null)}>✕</button>
+            </div>
+            <div className="modal-body">
+              <p style={{ fontSize: 14, color: '#334155' }}>
+                Esta estimativa será excluída permanentemente. Esta ação não pode ser desfeita.
+              </p>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => setConfirmId(null)}
+                disabled={deletandoId !== null}>
+                Cancelar
+              </button>
+              <button
+                className="btn"
+                style={{ background: '#dc2626', color: 'white' }}
+                onClick={() => handleExcluir(confirmId)}
+                disabled={deletandoId !== null}
+              >
+                {deletandoId !== null ? 'Excluindo…' : 'Confirmar exclusão'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -375,6 +635,14 @@ export default function OrcamentosPage() {
         )}
       </div>
 
+      {/* Estimativas Paramétricas CUB — só quando filtrando por cliente */}
+      {filtroClienteId && (
+        <SecaoEstimativasCub
+          clienteId={filtroClienteId}
+          addToast={addToast}
+        />
+      )}
+
       {/* Toast */}
       <div className="toast-container">
         {toasts.map(t => (
@@ -412,7 +680,7 @@ const PAGE_CSS = `
   .orc-filter-clear:hover { color:var(--purple-800); }
 
   /* ── Tabela de orçamentos ── */
-  .orc-table-wrap { background:white; border-radius:12px; border:1px solid var(--slate-200); overflow:hidden; box-shadow:0 1px 4px rgba(15,23,42,.06); }
+  .orc-table-wrap { background:white; border-radius:12px; border:1px solid var(--slate-200); overflow-x:auto; box-shadow:0 1px 4px rgba(15,23,42,.06); }
   .orc-table { width:100%; border-collapse:collapse; font-size:13px; }
   .orc-table thead { background:var(--slate-900); }
   .orc-table th { padding:10px 16px; text-align:left; font-size:10px; font-weight:600; color:var(--slate-400); text-transform:uppercase; letter-spacing:.8px; white-space:nowrap; border-bottom:2px solid var(--purple-700); }
@@ -454,4 +722,43 @@ const PAGE_CSS = `
   .field-input-error { border-color:var(--red-600); }
   .field-input-error:focus { box-shadow:0 0 0 3px rgba(220,38,38,.1); }
   .field-error  { font-size:12px; color:var(--red-600); }
+`;
+
+const CUB_CSS = `
+  /* ── Seção CUB ── */
+  .cub-section { padding:0 24px 32px; }
+  .cub-header  { display:flex; align-items:center; gap:12px; padding:24px 0 12px; border-top:1px solid var(--slate-200); margin-top:8px; }
+  .cub-title   { font-size:16px; font-weight:700; color:var(--slate-800); }
+  .cub-loading { font-size:12px; color:var(--slate-400); }
+  .cub-empty   { padding:20px 0; font-size:13px; color:var(--slate-400); font-style:italic; }
+
+  /* ── Linhas da tabela CUB (herda orc-table-wrap / orc-table) ── */
+  .cub-row { border-bottom:1px solid var(--slate-100); }
+  .cub-row:last-child { border-bottom:none; }
+  .cub-td  { padding:10px 16px; font-size:13px; color:var(--slate-700); vertical-align:middle; }
+  .cub-td.right { text-align:right; }
+
+  /* ── Célula Projeto-padrão ── */
+  .cub-projeto-wrap   { display:flex; flex-direction:column; gap:2px; }
+  .cub-sigla          { font-weight:700; font-size:13px; color:var(--blue-700,#1d4ed8); }
+  .cub-nome-projeto   { font-size:11px; color:var(--slate-500); }
+  .cub-estado-periodo { font-size:11px; color:var(--slate-400); }
+
+  /* ── Área construída → equivalente ── */
+  .cub-area { font-family:'DM Mono',monospace; white-space:nowrap; }
+
+  /* ── Total + BDI ── */
+  .cub-total-wrap { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+  .cub-mono  { font-family:'DM Mono',monospace; }
+  .cub-total { font-weight:700; color:var(--slate-900); }
+  .cub-bdi-sub { font-size:11px; color:var(--slate-400); }
+
+  /* ── Botões de ação ── */
+  .cub-actions { display:flex; align-items:center; gap:6px; }
+  .cub-btn { padding:4px 10px; border-radius:6px; border:none; font-size:11px; font-weight:600; cursor:pointer; transition:opacity .15s; white-space:nowrap; }
+  .cub-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .cub-btn-pdf { background:var(--blue-50,#eff6ff); color:var(--blue-700,#1d4ed8); border:1px solid var(--blue-200,#bfdbfe); }
+  .cub-btn-pdf:hover:not(:disabled) { background:var(--blue-100,#dbeafe); }
+  .cub-btn-del { background:#fff5f5; color:#b91c1c; border:1px solid #fecaca; }
+  .cub-btn-del:hover:not(:disabled) { background:#fee2e2; }
 `;

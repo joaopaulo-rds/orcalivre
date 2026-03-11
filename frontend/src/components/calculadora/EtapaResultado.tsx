@@ -200,8 +200,11 @@ export default function EtapaResultado({
             <span className="text-sm text-blue-600">{projetoSelecionado.nome}</span>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-blue-500">
-            <span>Área construída: <strong>{fmtN(input.area)} m²</strong></span>
-            <span>Área equiv.: <strong>{fmtN(areaEquivalente)} m²</strong></span>
+            <span>
+              Área construída: <strong>{fmtN(input.area)} m²</strong>
+              {' → '}
+              Área equivalente: <strong>{fmtN(areaEquivalente)} m²</strong>
+            </span>
             <span>Estado: <strong>{input.estado}</strong></span>
             <span>Referência: <strong>{periodoRef}</strong></span>
             <span>BDI: <strong>{fmtN(input.bdi, 1)}%</strong></span>

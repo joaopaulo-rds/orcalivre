@@ -21,7 +21,16 @@ const PORT = process.env.PORT || 3001;
 // ─── Middlewares ───────────────────────────────────────────
 app.use(helmet());
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: (origin, callback) => {
+    // Sem origin = curl / health checks / mesmo servidor → permitir
+    if (!origin) return callback(null, true);
+    // Qualquer localhost em qualquer porta → permitir em desenvolvimento
+    if (/^http:\/\/localhost(:\d+)?$/.test(origin)) return callback(null, true);
+    // FRONTEND_URL explícito (produção)
+    if (process.env.FRONTEND_URL && origin === process.env.FRONTEND_URL) return callback(null, true);
+    console.warn(`[CORS] origem bloqueada: ${origin}`);
+    callback(new Error(`CORS: origem não permitida: ${origin}`));
+  },
   credentials: true,
 }));
 app.use(morgan('dev'));

@@ -1,8 +1,22 @@
 'use strict';
 // routes/cub.js — Calculadora CUB / Relatório 5
 const express  = require('express');
+const multer   = require('multer');
+const pdfParse = require('pdf-parse');
+const fs       = require('fs');
+const path     = require('path');
 const prisma   = require('../lib/prisma');
 const { parseCub } = require('../src/services/cubParser');
+
+// multer: armazena o PDF em memória para processar antes de salvar no disco
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits:  { fileSize: 20 * 1024 * 1024 }, // 20 MB
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype === 'application/pdf') cb(null, true);
+    else cb(new Error('Apenas arquivos PDF são aceitos'));
+  },
+});
 
 const router = express.Router();
 
@@ -21,7 +35,7 @@ function mesAnoParaDate(mes, ano) {
 
 // ─── GET /api/cub/projetos-padrao ────────────────────────────
 // Lista todos os projetos-padrão ABNT cadastrados no banco.
-router.get('/projetos-padrao', async (req, res) => {
+router.get('/projetos-padrao', async (_req, res) => {
   try {
     const projetos = await prisma.cubProjetoPadrao.findMany({
       where:   { ativo: true },
@@ -249,12 +263,12 @@ function arredondar(n) { return Math.round(n * 100) / 100; }
 // ─── POST /api/cub/salvar-resultado ──────────────────────────
 // Salva uma estimativa CUB em CalculadoraResultado.
 // Body: { tipoObra, estado, sigla, areaM2, cubUnitario, fatorCorrecao,
-//         valorEstimado, orcamentoId, parametros }
+//         valorEstimado, clienteId, orcamentoId, parametros }
 router.post('/salvar-resultado', async (req, res) => {
   try {
     const {
       tipoObra, estado, sigla, areaM2, cubUnitario,
-      fatorCorrecao, valorEstimado, orcamentoId, parametros,
+      fatorCorrecao, valorEstimado, clienteId, orcamentoId, parametros,
     } = req.body;
 
     if (!tipoObra || !estado || areaM2 == null || cubUnitario == null || valorEstimado == null) {
@@ -277,6 +291,7 @@ router.post('/salvar-resultado', async (req, res) => {
 
     const resultado = await prisma.calculadoraResultado.create({
       data: {
+        clienteId:       clienteId ?? null,
         tipoObra,
         estado:          estado.toUpperCase(),
         projetoPadraoId,
@@ -303,6 +318,72 @@ router.post('/salvar-resultado', async (req, res) => {
     }
     console.error('[cub] salvar-resultado:', err);
     res.status(500).json({ error: 'Erro ao salvar resultado' });
+  }
+});
+
+// ─── GET /api/cub/estimativas ─────────────────────────────────
+// Lista estimativas paramétricas de um cliente.
+// Query: { clienteId: string }
+router.get('/estimativas', async (req, res) => {
+  try {
+    const { clienteId } = req.query;
+    if (!clienteId) {
+      return res.status(400).json({ error: 'clienteId é obrigatório' });
+    }
+
+    const registros = await prisma.calculadoraResultado.findMany({
+      where:   { clienteId: String(clienteId) },
+      include: { projetoPadrao: { select: { codigo: true, nome: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const resposta = registros.map(r => {
+      // parametros é JSON livre — extraímos com verificação de tipo
+      const p = (r.parametros && typeof r.parametros === 'object' && !Array.isArray(r.parametros))
+        ? r.parametros
+        : {};
+
+      return {
+        id:                 r.id,
+        projetoPadraoSigla: r.projetoPadrao?.codigo ?? null,
+        projetoPadraoNome:  r.projetoPadrao?.nome   ?? null,
+        estado:             r.estado,
+        mesReferencia:      typeof p.mes === 'number'     ? p.mes       : null,
+        anoReferencia:      typeof p.ano === 'number'     ? p.ano       : null,
+        desonerado:         typeof p.desonerado === 'boolean' ? p.desonerado : false,
+        areaConstruida:     toNum(r.areaM2),
+        areaEquivalente:    typeof p.areaEquivalente === 'number' ? p.areaEquivalente : null,
+        bdi:                typeof p.bdi === 'number'     ? p.bdi       : null,
+        cubUtilizado:       toNum(r.cubUnitario),
+        subtotal:           typeof p.subtotal === 'number' ? p.subtotal  : null,
+        bdiValor:           typeof p.bdiValor === 'number' ? p.bdiValor  : null,
+        total:              toNum(r.valorEstimado),
+        criadoEm:           r.createdAt,
+        clienteId:          r.clienteId,
+        parametros:         r.parametros,
+      };
+    });
+
+    res.json(resposta);
+  } catch (err) {
+    console.error('[cub] estimativas GET:', err);
+    res.status(500).json({ error: 'Erro ao buscar estimativas' });
+  }
+});
+
+// ─── DELETE /api/cub/estimativas/:id ─────────────────────────
+// Exclui uma estimativa paramétrica pelo id.
+router.delete('/estimativas/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await prisma.calculadoraResultado.delete({ where: { id } });
+    res.json({ ok: true });
+  } catch (err) {
+    if (err.code === 'P2025') {
+      return res.status(404).json({ error: 'Estimativa não encontrada' });
+    }
+    console.error('[cub] estimativas DELETE:', err);
+    res.status(500).json({ error: 'Erro ao excluir estimativa' });
   }
 });
 
@@ -391,9 +472,241 @@ router.post('/importar', async (req, res) => {
   }
 });
 
+// ─── POST /api/cub/upload-pdf ────────────────────────────────
+// Recebe um arquivo PDF (Relatório 5), extrai o texto, faz upsert no banco
+// e salva o arquivo em dados-cub/ESTADO/.
+// Form-data: arquivo (PDF), estado, mes, ano, desonerado
+router.post('/upload-pdf', upload.single('arquivo'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Arquivo PDF é obrigatório (campo "arquivo")' });
+    }
+
+    const { estado: estadoOverride, mes, ano, desonerado: desoneradoStr } = req.body;
+
+    // Extrai texto do buffer PDF
+    const pdfData = await pdfParse(req.file.buffer);
+    const texto   = pdfData.text;
+
+    if (!texto || texto.trim().length === 0) {
+      return res.status(422).json({ error: 'Não foi possível extrair texto do PDF' });
+    }
+
+    const dados = parseCub(texto);
+
+    // Captura valores detectados pelo parser antes de aplicar overrides
+    const estadoDetectado     = dados.estado;
+    const desoneradoDetectado = dados.desonerado;
+    const mesRefDetectado     = dados.mesReferencia;
+
+    // Verifica divergência entre o conteúdo do PDF e os metadados informados pelo admin
+    const forcarImportacao = req.body.forcarImportacao === 'true';
+    if (!forcarImportacao && estadoOverride) {
+      const desoneradoInformado = desoneradoStr === 'true';
+      const divergencias = [];
+
+      if (estadoDetectado && estadoDetectado !== estadoOverride.toUpperCase()) {
+        divergencias.push('estado');
+      }
+      if (desoneradoDetectado !== undefined && desoneradoDetectado !== desoneradoInformado) {
+        divergencias.push('desonerado');
+      }
+
+      if (divergencias.length > 0) {
+        const modDetectada  = desoneradoDetectado ? 'Com desoneração' : 'Sem desoneração';
+        const modInformada  = desoneradoInformado  ? 'Com desoneração' : 'Sem desoneração';
+        const mesDetectado  = mesRefDetectado ? mesRefDetectado.getUTCMonth() + 1      : parseInt(mes, 10);
+        const anoDetectado  = mesRefDetectado ? mesRefDetectado.getUTCFullYear()       : parseInt(ano, 10);
+
+        return res.status(409).json({
+          divergencia: true,
+          detectado:   { estado: estadoDetectado, desonerado: desoneradoDetectado, mes: mesDetectado, ano: anoDetectado },
+          informado:   { estado: estadoOverride.toUpperCase(), desonerado: desoneradoInformado, mes: parseInt(mes, 10), ano: parseInt(ano, 10) },
+          mensagem:    `O PDF contém dados de ${estadoDetectado} / ${modDetectada}, mas você selecionou ${estadoOverride.toUpperCase()} / ${modInformada}.`,
+        });
+      }
+    }
+
+    // Overrides opcionais (mesmos do endpoint /importar)
+    if (estadoOverride) dados.estado = estadoOverride.toUpperCase();
+    if (mes && ano) {
+      const d = mesAnoParaDate(mes, ano);
+      if (!d) return res.status(400).json({ error: 'Mês ou ano inválidos' });
+      dados.mesReferencia = d;
+    }
+    if (desoneradoStr !== undefined) dados.desonerado = desoneradoStr === 'true';
+
+    if (!dados.estado)        return res.status(422).json({ error: 'Estado (UF) não detectado no PDF' });
+    if (!dados.mesReferencia) return res.status(422).json({ error: 'Mês/ano de referência não detectado no PDF' });
+    if (dados.registros.length === 0) return res.status(422).json({ error: 'Nenhum dado de projeto encontrado no PDF' });
+
+    // Upsert — mesmo padrão do endpoint /importar
+    let inseridos = 0, atualizados = 0, ignorados = 0;
+    const detalhes = [];
+
+    for (const reg of dados.registros) {
+      const projeto = await prisma.cubProjetoPadrao.findUnique({ where: { codigo: reg.codigo } });
+
+      if (!projeto) {
+        ignorados++;
+        detalhes.push({ codigo: reg.codigo, acao: 'ignorado', motivo: 'código não encontrado' });
+        continue;
+      }
+
+      const chave = {
+        estado:          dados.estado,
+        mesReferencia:   dados.mesReferencia,
+        projetoPadraoId: projeto.id,
+        desonerado:      dados.desonerado,
+      };
+
+      const payload = {
+        materiais:               reg.materiais,
+        maoDeObra:               reg.maoDeObra,
+        despesasAdministrativas: reg.despesasAdministrativas,
+        equipamentos:            reg.equipamentos,
+        cubTotal:                reg.cubTotal,
+        fonte:                   dados.fonte,
+      };
+
+      const existente = await prisma.cubValor.findUnique({
+        where: { estado_mesReferencia_projetoPadraoId_desonerado: chave },
+      });
+
+      if (existente) {
+        await prisma.cubValor.update({ where: { id: existente.id }, data: payload });
+        atualizados++;
+        detalhes.push({ codigo: reg.codigo, acao: 'atualizado', cubTotal: reg.cubTotal });
+      } else {
+        await prisma.cubValor.create({ data: { ...chave, ...payload } });
+        inseridos++;
+        detalhes.push({ codigo: reg.codigo, acao: 'inserido', cubTotal: reg.cubTotal });
+      }
+    }
+
+    // Salva o PDF no disco apenas após upsert bem-sucedido
+    const mesRef    = dados.mesReferencia;
+    const anoNum    = mesRef.getUTCFullYear();
+    const mesNum    = String(mesRef.getUTCMonth() + 1).padStart(2, '0');
+    const modalidade = dados.desonerado ? 'com-desoneracao' : 'sem-desoneracao';
+    const nomeArquivo = `${anoNum}-${mesNum}-${dados.estado}-${modalidade}.pdf`;
+
+    const pastaBase = path.join(__dirname, '..', 'dados-cub', dados.estado);
+    fs.mkdirSync(pastaBase, { recursive: true });
+    const caminhoArquivo = path.join(pastaBase, nomeArquivo);
+    fs.writeFileSync(caminhoArquivo, req.file.buffer);
+
+    res.status(200).json({
+      estado:        dados.estado,
+      mesReferencia: dados.mesReferencia,
+      desonerado:    dados.desonerado,
+      inseridos,
+      atualizados,
+      ignorados,
+      detalhes,
+      arquivoSalvo:  caminhoArquivo,
+    });
+  } catch (err) {
+    console.error('[cub] upload-pdf:', err);
+    // Erro específico do fileFilter do multer
+    if (err.message === 'Apenas arquivos PDF são aceitos') {
+      return res.status(400).json({ error: err.message });
+    }
+    res.status(500).json({ error: 'Erro ao processar PDF' });
+  }
+});
+
+// ─── GET /api/cub/arquivo-pdf ────────────────────────────────
+// Serve o arquivo PDF de um relatório importado.
+// Query: estado, mes, ano, desonerado (todos obrigatórios)
+router.get('/arquivo-pdf', (req, res) => {
+  const { estado, mes, ano, desonerado } = req.query;
+
+  if (!estado || !mes || !ano || desonerado === undefined) {
+    return res.status(400).json({ error: 'Parâmetros obrigatórios: estado, mes, ano, desonerado' });
+  }
+
+  const estadoUpper  = String(estado).toUpperCase();
+  const modalidade   = desonerado === 'true' ? 'com-desoneracao' : 'sem-desoneracao';
+  const mesNum       = parseInt(String(mes), 10);
+  const mesComZero   = String(mesNum).padStart(2, '0');
+  const mesSemZero   = String(mesNum);
+  const pastaEstado  = path.join(__dirname, '..', 'dados-cub', estadoUpper);
+
+  // Tenta as duas variações de formato do mês (com e sem zero à esquerda)
+  const candidatos = [
+    path.join(pastaEstado, `${ano}-${mesComZero}-${estadoUpper}-${modalidade}.pdf`),
+    path.join(pastaEstado, `${ano}-${mesSemZero}-${estadoUpper}-${modalidade}.pdf`),
+  ];
+
+  console.log(`[cub] arquivo-pdf — procurando:\n  ${candidatos.join('\n  ')}`);
+
+  const encontrado = candidatos.find(c => fs.existsSync(c));
+
+  if (!encontrado) {
+    console.log(`[cub] arquivo-pdf — não encontrado`);
+    return res.status(404).json({
+      error:              'Arquivo PDF não encontrado',
+      caminhosProcurados: candidatos,
+    });
+  }
+
+  console.log(`[cub] arquivo-pdf — servindo: ${encontrado}`);
+  const nomeArquivo = path.basename(encontrado);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${nomeArquivo}"`);
+  res.sendFile(encontrado, err => {
+    if (err && !res.headersSent) {
+      console.error('[cub] arquivo-pdf sendFile error:', err);
+      res.status(500).json({ error: 'Erro ao enviar arquivo PDF' });
+    }
+  });
+});
+
+// ─── DELETE /api/cub/registros ───────────────────────────────
+// Deleta todos os CubValor de uma combinação estado+período+modalidade e o arquivo PDF.
+// Query: estado, mes, ano, desonerado (todos obrigatórios)
+router.delete('/registros', async (req, res) => {
+  try {
+    const { estado, mes, ano, desonerado } = req.query;
+
+    if (!estado || !mes || !ano || desonerado === undefined) {
+      return res.status(400).json({ error: 'Parâmetros obrigatórios: estado, mes, ano, desonerado' });
+    }
+
+    const mesRef = mesAnoParaDate(mes, ano);
+    if (!mesRef) return res.status(400).json({ error: 'Mês ou ano inválidos' });
+
+    const estadoUpper    = String(estado).toUpperCase();
+    const desoneradoBool = desonerado === 'true';
+
+    // Remove registros do banco
+    const resultado = await prisma.cubValor.deleteMany({
+      where: { estado: estadoUpper, mesReferencia: mesRef, desonerado: desoneradoBool },
+    });
+
+    // Remove arquivo PDF se existir
+    const modalidade  = desoneradoBool ? 'com-desoneracao' : 'sem-desoneracao';
+    const mesStr      = String(parseInt(String(mes), 10)).padStart(2, '0');
+    const nomeArquivo = `${ano}-${mesStr}-${estadoUpper}-${modalidade}.pdf`;
+    const caminho     = path.join(__dirname, '..', 'dados-cub', estadoUpper, nomeArquivo);
+
+    let arquivoDeletado = false;
+    if (fs.existsSync(caminho)) {
+      fs.unlinkSync(caminho);
+      arquivoDeletado = true;
+    }
+
+    res.json({ deletados: resultado.count, arquivoDeletado });
+  } catch (err) {
+    console.error('[cub] deletar-registros:', err);
+    res.status(500).json({ error: 'Erro ao deletar registros' });
+  }
+});
+
 // ─── GET /api/cub/estados-disponiveis ────────────────────────
 // Lista estados e períodos que têm dados importados no banco.
-router.get('/estados-disponiveis', async (req, res) => {
+router.get('/estados-disponiveis', async (_req, res) => {
   try {
     // Agrupa por estado + mesReferencia + desonerado
     const grupos = await prisma.cubValor.groupBy({

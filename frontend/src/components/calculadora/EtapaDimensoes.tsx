@@ -2,6 +2,7 @@
 // Etapa 3 do wizard da Calculadora CUB — dimensões, estado e parâmetros do cálculo
 import React, { useEffect, useState } from 'react';
 import type { ProjetoPadrao, EstadoDisponivel, CalculadoraInput } from '../../types/cub';
+import { calcularAreaEquivalente, FATORES_EQUIVALENCIA } from '../../hooks/useCub';
 
 // ─── Constantes ───────────────────────────────────────────────
 
@@ -59,6 +60,15 @@ function Campo({ label, htmlFor, children, dica }: CampoProps) {
   );
 }
 
+// ─── Helper de formatação ─────────────────────────────────────
+
+function fmtN(v: number, decimais = 2): string {
+  return new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: decimais,
+    maximumFractionDigits: decimais,
+  }).format(v);
+}
+
 // ─── Estilos comuns ───────────────────────────────────────────
 
 const inputCls =
@@ -76,13 +86,12 @@ interface Props {
 }
 
 interface FormState {
-  area:            string;
-  areaEquivalente: string;
-  estado:          string;
-  mes:             number;
-  ano:             number;
-  desonerado:      boolean;
-  bdi:             string;
+  area:       string;
+  estado:     string;
+  mes:        number;
+  ano:        number;
+  desonerado: boolean;
+  bdi:        string;
 }
 
 export default function EtapaDimensoes({
@@ -95,24 +104,22 @@ export default function EtapaDimensoes({
   const anos    = anosUnicos(estadosDisponiveis);
 
   const [form, setForm] = useState<FormState>({
-    area:            '',
-    areaEquivalente: projetoSelecionado.areaEquivalente?.toString() ?? '',
-    estado:          estados[0] ?? '',
-    mes:             mesAtual(),
-    ano:             anos[0] ?? new Date().getFullYear(),
-    desonerado:      false,
-    bdi:             '25',
+    area:       '',
+    estado:     estados[0] ?? '',
+    mes:        mesAtual(),
+    ano:        anos[0] ?? new Date().getFullYear(),
+    desonerado: false,
+    bdi:        '25',
   });
 
   const [erros, setErros] = useState<Partial<Record<keyof FormState, string>>>({});
 
-  // Atualiza areaEquivalente quando o projeto muda na etapa anterior
-  useEffect(() => {
-    setForm(prev => ({
-      ...prev,
-      areaEquivalente: projetoSelecionado.areaEquivalente?.toString() ?? '',
-    }));
-  }, [projetoSelecionado.id, projetoSelecionado.areaEquivalente]);
+  // Área equivalente calculada automaticamente a partir da área construída e do projeto
+  const areaNum          = parseFloat(form.area);
+  const areaEquivCalc    = !isNaN(areaNum) && areaNum > 0
+    ? calcularAreaEquivalente(areaNum, projetoSelecionado.codigo)
+    : null;
+  const fatorEquivalencia = FATORES_EQUIVALENCIA[projetoSelecionado.codigo] ?? 1.0;
 
   // Atualiza estado padrão quando estadosDisponiveis carrega pela primeira vez
   useEffect(() => {
@@ -129,8 +136,8 @@ export default function EtapaDimensoes({
   function validar(): boolean {
     const novosErros: Partial<Record<keyof FormState, string>> = {};
 
-    const areaNum = parseFloat(form.area);
-    if (!form.area || isNaN(areaNum) || areaNum < 1) {
+    const areaNumVal = parseFloat(form.area);
+    if (!form.area || isNaN(areaNumVal) || areaNumVal < 1) {
       novosErros.area = 'Informe a área construída (mínimo 1 m²)';
     }
 
@@ -150,14 +157,13 @@ export default function EtapaDimensoes({
   function handleCalcular() {
     if (!validar()) return;
 
-    const areaEquivNum = parseFloat(form.areaEquivalente);
+    const areaConstruida = parseFloat(form.area);
 
     onCalcular({
       sigla:           projetoSelecionado.codigo,
       estado:          form.estado,
-      area:            parseFloat(form.area),
-      // Se areaEquivalente não informada, usa a mesma área construída
-      areaEquivalente: isNaN(areaEquivNum) ? parseFloat(form.area) : areaEquivNum,
+      area:            areaConstruida,
+      areaEquivalente: areaEquivCalc ?? areaConstruida,
       bdi:             parseFloat(form.bdi),
       desonerado:      form.desonerado,
       mes:             form.mes,
@@ -194,24 +200,22 @@ export default function EtapaDimensoes({
           {erros.area && <p className="text-xs text-red-500">{erros.area}</p>}
         </Campo>
 
-        {/* Área equivalente */}
+        {/* Área equivalente — calculada automaticamente */}
         <Campo
           htmlFor="areaEquivalente"
           label="Área equivalente (m²)"
-          dica="Área virtual cujo custo equivale ao da área real. Pode diferir da área construída em garagens, pilotis e áreas descobertas."
+          dica="Calculada automaticamente: Área Construída × Fator de Equivalência do projeto-padrão ABNT."
         >
-          <input
+          <div
             id="areaEquivalente"
-            type="number"
-            min={1}
-            step="0.01"
-            placeholder="Preenchida automaticamente"
-            value={form.areaEquivalente}
-            onChange={e => setField('areaEquivalente', e.target.value)}
-            className={inputCls}
-          />
+            className={`${inputCls} bg-gray-50 text-gray-500 cursor-default select-none`}
+            aria-readonly="true"
+          >
+            {areaEquivCalc !== null ? fmtN(areaEquivCalc) : '—'}
+          </div>
           <p className="text-xs text-gray-400">
-            Valor padrão do projeto ABNT. Edite se necessário.
+            Fator de equivalência {projetoSelecionado.codigo}:{' '}
+            {fmtN(fatorEquivalencia, 4).replace('.', ',')}
           </p>
         </Campo>
 

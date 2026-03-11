@@ -133,10 +133,13 @@ function detectarMes(lines) {
 
 /**
  * Detecta se o relatório é desonerado.
- * Identificação: linha contém "desonerado" (case-insensitive).
+ * Regra: linha contém "Encargos Sociais Desonerados" → true (com desoneração).
+ *        linha contém "Encargos Sociais" mas NÃO "Desonerados" → false (sem desoneração).
+ * A busca usa o texto completo concatenado para cobrir variações de layout.
  */
 function detectarDesonerado(lines) {
-  return lines.some(l => /desonerado/i.test(l));
+  const texto = lines.join(' ');
+  return /Encargos\s+Sociais\s+Desonerados/i.test(texto);
 }
 
 // ─── Parser principal ────────────────────────────────────────

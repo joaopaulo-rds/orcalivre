@@ -256,7 +256,7 @@ export default function EstimativaCubPDF({
             <Text style={s.infoLabel}>Parâmetros do cálculo</Text>
             <Text style={s.infoValue}>{projetoSelecionado.codigo} — {projetoSelecionado.nome}</Text>
             <Text style={[s.infoValueNormal, { marginTop: 3 }]}>
-              Área: {fmtN(input.area)} m²  ·  Área equiv.: {fmtN(areaEquivalente)} m²
+              Área construída: {fmtN(input.area)} m²  →  Área equivalente: {fmtN(areaEquivalente)} m²
             </Text>
             <Text style={[s.infoValueNormal, { marginTop: 2 }]}>
               Estado: {input.estado}  ·  Referência: {periodo}
