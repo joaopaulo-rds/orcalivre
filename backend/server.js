@@ -14,6 +14,8 @@ const bdiRouter           = require('./routes/bdi');
 const calculadorasRouter  = require('./routes/calculadoras');
 const matchingRouter      = require('./routes/matching');
 const cubRouter           = require('./routes/cub');
+const composicoesRouter   = require('./routes/composicoes');
+const sinapiRouter        = require('./routes/sinapi');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -55,6 +57,8 @@ app.use('/api/bdi',          bdiRouter);
 app.use('/api/calculadoras', calculadorasRouter);
 app.use('/api/matching',     matchingRouter);
 app.use('/api/cub',          cubRouter);
+app.use('/api/composicoes',  composicoesRouter);
+app.use('/api/sinapi',       sinapiRouter);
 
 // ─── Erro 404 ──────────────────────────────────────────────
 app.use((req, res) => {

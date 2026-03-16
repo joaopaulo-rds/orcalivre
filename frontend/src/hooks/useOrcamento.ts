@@ -67,10 +67,10 @@ export function useOrcamentoResumo(id: string) {
  * Busca na base de insumos SINAPI/TCPO.
  * Debounce externo recomendado (já aplicado no componente).
  */
-export function useInsumos(busca: string, estado?: string) {
+export function useInsumos(busca: string, uf?: string, desonerado?: boolean) {
   return useQuery({
-    queryKey: KEYS.insumos(busca + (estado ?? '')),
-    queryFn:  () => insumosApi.buscar({ busca, estado, limit: 40 }),
+    queryKey: KEYS.insumos(busca + (uf ?? '') + (desonerado ? 'des' : 'sem')),
+    queryFn:  () => insumosApi.buscar({ busca, uf, desonerado, limit: 40 }),
     enabled:  busca.length >= 2,   // só busca com 2+ caracteres
     staleTime: 60_000,             // insumos mudam raramente
     placeholderData: (prev) => prev, // mantém resultado anterior durante nova busca
@@ -243,6 +243,7 @@ export function useVincularInsumo(orcamentoId: string) {
       // Invalida em background para confirmar consistência com o servidor
       qc.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
       qc.invalidateQueries({ queryKey: KEYS.resumo(orcamentoId) });
+      qc.refetchQueries({ queryKey: KEYS.orcamento(orcamentoId) });
     },
   });
 }

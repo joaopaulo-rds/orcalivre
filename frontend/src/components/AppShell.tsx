@@ -132,7 +132,7 @@ const CSS = `
     --amber-600:#d97706; --amber-100:#fef3c7;
     --blue-600:#2563eb;  --blue-100:#dbeafe;
     --red-600:#dc2626;
-    --sidebar-w:220px;
+    --sidebar-w:180px;
   }
   body { font-family:'DM Sans',sans-serif; background:var(--slate-100); color:var(--slate-900); }
   .app { display:flex; height:100vh; overflow:hidden; }

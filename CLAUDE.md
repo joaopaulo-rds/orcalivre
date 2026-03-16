@@ -341,4 +341,21 @@ npm run import:insumos -- --arquivo=../../planilha.xlsx --estado=SP
 
 ---
 
+## 14. ESTADO ATUAL DA TELA SINAPI
+
+### Implementado e funcionando:
+- Tela /sinapi completa com busca de composições e insumos
+- Filtro por estado (27 UFs) e modalidade (desonerado/não desonerado)
+- Campo "não contém" funcionando via API (filtro no backend)
+- Modal de detalhamento analítico com badge ref. SP no custo total
+- Paginação sticky no rodapé
+- Sugestões rápidas na tela inicial
+- Badge "ref. SP" funcionando no modal
+
+### Bugs pendentes na tela /sinapi:
+- BUG A: Cabeçalho da tabela não é sticky — o overflow:auto no div container da tabela bloqueia o position:sticky dos th. O overflow deve estar apenas no div pai da página (flex-1 overflow-auto), não no div imediato da tabela.
+- BUG B: Badge "ref. SP" não aparece na listagem principal — o fallback SP está sendo buscado mas os itens atualizados não estão refletindo na tela (possível problema de mutação de array ou re-render).
+
+---
+
 *Última atualização: 24/02/2026 — Fase 1 em andamento*

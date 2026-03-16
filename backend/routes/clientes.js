@@ -18,15 +18,27 @@ router.get('/', async (req, res) => {
     const skip = (Number(page) - 1) * Number(limit);
 
     const where = {
-      ...(busca && {
-        OR: [
-          { nome:     { contains: busca, mode: 'insensitive' } },
-          { email:    { contains: busca, mode: 'insensitive' } },
-          { telefone: { contains: busca, mode: 'insensitive' } },
-          { celular:  { contains: busca, mode: 'insensitive' } },
-          { cnpjCpf:  { contains: busca, mode: 'insensitive' } },
-        ],
-      }),
+      ...(busca && (() => {
+        const palavras = busca.trim().split(/\s+/).filter(p => p.length > 0);
+        if (palavras.length === 1) {
+          return {
+            OR: [
+              { nome:     { contains: palavras[0], mode: 'insensitive' } },
+              { email:    { contains: palavras[0], mode: 'insensitive' } },
+              { cnpjCpf:  { contains: palavras[0], mode: 'insensitive' } },
+            ],
+          };
+        }
+        return {
+          AND: palavras.map(palavra => ({
+            OR: [
+              { nome:    { contains: palavra, mode: 'insensitive' } },
+              { email:   { contains: palavra, mode: 'insensitive' } },
+              { cnpjCpf: { contains: palavra, mode: 'insensitive' } },
+            ],
+          })),
+        };
+      })()),
       ...(tipoObra && { tipoObra }),
     };
 

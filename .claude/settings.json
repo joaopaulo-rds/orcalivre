@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cmd /c \"wmic process where \"\"name=''node.exe''\"\" get processid,commandline 2>nul | findstr /v /c:\"\"wmic\"\"\")",
+      "Bash(cmd /c \"wmic process where name=''node.exe'' delete\")",
+      "Bash(cmd /c \"netstat -ano | findstr LISTENING | findstr :3001\")",
+      "Bash(powershell -Command \"Get-NetTCPConnection -LocalPort 3001 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess\")",
+      "Bash(powershell -Command \"Stop-Process -Id 15376 -Force\")",
+      "Bash(powershell -Command \"Get-NetTCPConnection -LocalPort 5173,5174,5175 -ErrorAction SilentlyContinue | Select-Object LocalPort,OwningProcess\")",
+      "Bash(powershell.exe -Command \"netstat -ano | findstr '':3001 \\\\|:5173 \\\\|:5174 \\\\|:5175 ''\")"
+    ]
+  }
+}

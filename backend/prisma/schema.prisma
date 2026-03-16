@@ -49,8 +49,17 @@ model Insumo {
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
+  mesReferencia  Int?
+  anoReferencia  Int?
+  classificacao  String?
+  origemPreco    String?
+  ativo          Boolean @default(true)
+
+  precos         InsumoPreco[]
   orcamentoItens OrcamentoItem[]
 
+  @@index([codigo])
+  @@index([descricao])
   @@map("insumos")
 }
 
@@ -69,6 +78,8 @@ model Orcamento {
   totalComBdi      Decimal?       @db.Decimal(14, 2)
   status           StatusOrcamento @default(RASCUNHO)
   observacoes      String?
+  enderecoObra     String?
+  areaM2           Decimal?        @db.Decimal(10, 2)
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
@@ -209,7 +220,12 @@ model SinapiAtualizacao {
   totalInsumos   Int?
   status         String   // 'SUCESSO' | 'ERRO' | 'PROCESSANDO'
   log            String?
-  executadoEm   DateTime @default(now())
+  executadoEm      DateTime @default(now())
+  mesReferencia    Int?
+  anoReferencia    Int?
+  ativa            Boolean  @default(false)
+  totalComposicoes Int?
+  observacoes      String?
 
   @@map("sinapi_atualizacoes")
 }
@@ -331,4 +347,80 @@ enum TipoEncargo {
   HORISTA
   MENSALISTA
   CONTRATADO
+}
+
+// ─────────────────────────────────────────────
+// INSUMO PREÇOS — preço por UF e modalidade
+// ─────────────────────────────────────────────
+model InsumoPreco {
+  id            String   @id @default(uuid())
+  insumoId      String
+  uf            String
+  desonerado    Boolean
+  precoUnitario Decimal? @db.Decimal(10, 2)
+
+  insumo        Insumo   @relation(fields: [insumoId], references: [id], onDelete: Cascade)
+
+  @@unique([insumoId, uf, desonerado])
+  @@index([insumoId, uf])
+  @@map("insumo_precos")
+}
+
+// ─────────────────────────────────────────────
+// COMPOSIÇÕES SINAPI
+// ─────────────────────────────────────────────
+model Composicao {
+  id             String   @id @default(uuid())
+  codigoSinapi   String
+  descricao      String
+  unidade        String
+  classificacao  String?
+  mesReferencia  Int
+  anoReferencia  Int
+  ativo          Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  precos         ComposicaoPreco[]
+  itens          ComposicaoInsumo[]
+
+  @@unique([codigoSinapi, mesReferencia, anoReferencia])
+  @@index([codigoSinapi])
+  @@index([descricao])
+  @@map("composicoes")
+}
+
+// ─────────────────────────────────────────────
+// COMPOSIÇÃO PREÇOS — preço por UF e modalidade
+// ─────────────────────────────────────────────
+model ComposicaoPreco {
+  id             String   @id @default(uuid())
+  composicaoId   String
+  uf             String
+  desonerado     Boolean
+  precoUnitario  Decimal? @db.Decimal(10, 2)
+
+  composicao     Composicao @relation(fields: [composicaoId], references: [id], onDelete: Cascade)
+
+  @@unique([composicaoId, uf, desonerado])
+  @@index([composicaoId, uf])
+  @@map("composicao_precos")
+}
+
+// ─────────────────────────────────────────────
+// COMPOSIÇÃO INSUMOS — insumos que compõem cada composição
+// ─────────────────────────────────────────────
+model ComposicaoInsumo {
+  id              String   @id @default(uuid())
+  composicaoId    String
+  itemCodigo      String
+  itemTipo        String
+  itemDescricao   String
+  unidade         String
+  coeficiente     Decimal  @db.Decimal(10, 6)
+
+  composicao      Composicao @relation(fields: [composicaoId], references: [id], onDelete: Cascade)
+
+  @@index([composicaoId])
+  @@map("composicao_insumos")
 }

@@ -5,19 +5,19 @@
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { PDFDownloadLink } from '@react-pdf/renderer';
-import OrcamentoPDF from '../components/OrcamentoPDF';
 import {
   useOrcamento,
   useAtualizarOrcamento,
   useEditarItem,
   useAdicionarItem,
   useExcluirItem,
-  useVincularInsumo,
-  useRenumerar,
-  useInsumos,
+  KEYS,
 } from '../hooks/useOrcamento';
-import type { OrcamentoItem, OrcamentoItemNode, Insumo } from '../lib/api';
+import { useQueryClient } from '@tanstack/react-query';
+import type { OrcamentoItemNode } from '../lib/api';
+import { sinapiApi } from '../lib/api';
+import type { Composicao } from '../types/sinapi';
+import { NOMES_UFS } from '../types/sinapi';
 
 // ═══════════════════════════════════════════════════════════
 // UTILITÁRIOS
@@ -37,20 +37,15 @@ function flattenTree(nodes: OrcamentoItemNode[], depth = 0): Array<OrcamentoItem
   const result: Array<OrcamentoItemNode & { depth: number }> = [];
   for (const node of nodes) {
     result.push({ ...node, depth });
-    if (node.filhos?.length) result.push(...flattenTree(node.filhos, depth + 1));
+    if (node.filhos?.length) {
+      // Grupos (nível 2) não incrementam o depth — itens filhos ficam com indentação de nível 1
+      const proximoDepth = node.nivel === 2 ? depth : depth + 1;
+      result.push(...flattenTree(node.filhos, proximoDepth));
+    }
   }
   return result;
 }
 
-// Debounce hook para a busca SINAPI
-function useDebounce<T>(value: T, ms: number): T {
-  const [deb, setDeb] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDeb(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return deb;
-}
 
 // ═══════════════════════════════════════════════════════════
 // SUB-COMPONENTES
@@ -98,113 +93,672 @@ function EditCell({
   );
 }
 
-// ─── Painel lateral SINAPI ─────────────────────────────────
-function SinapiPanel({
-  open, onClose, onAdd, selectedItemId,
+// ─── Modal SINAPI ─────────────────────────────────────────
+function SinapiModal({
+  open,
+  onClose,
+  orcamentoId,
+  uf,
+  desonerado,
+  capitulos,
+  onAdicionado,
 }: {
-  open: boolean; onClose: () => void;
-  onAdd: (insumo: Insumo) => void;
-  selectedItemId: string | null;
+  open: boolean;
+  onClose: () => void;
+  orcamentoId: string;
+  uf: string;
+  desonerado: boolean;
+  capitulos: Array<{ id: string; descricao: string; codigo: string | null }>;
+  onAdicionado: (msg: string) => void;
 }) {
   const [busca, setBusca] = useState('');
-  const buscaDeb = useDebounce(busca, 350);
-  const { data, isFetching } = useInsumos(buscaDeb);
-  const insumos = data?.data ?? [];
+  const [naoContem, setNaoContem] = useState('');
+  const [page, setPage] = useState(1);
+  const [composicoes, setComposicoes] = useState<Composicao[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [carregando, setCarregando] = useState(false);
+  const [buscaFeita, setBuscaFeita] = useState(false);
+  const [capituloSelecionado, setCapituloSelecionado] = useState('');
+  const [adicionando, setAdicionando] = useState<string | null>(null);
+  const [verDetalhe, setVerDetalhe] = useState<{ codigo: string; descricao: string } | null>(null);
+  const LIMIT = 20;
 
-  // Bug #9: fechar com Escape — overlay NÃO fecha ao clicar (tabela deve permanecer clicável)
+  // Selecionar primeiro capítulo por padrão quando modal abre
   useEffect(() => {
-    if (!open) return;
-    const handle = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', handle);
-    return () => document.removeEventListener('keydown', handle);
-  }, [open, onClose]);
+    if (open && capitulos.length > 0 && !capituloSelecionado) {
+      setCapituloSelecionado(capitulos[0].id);
+    }
+  }, [open, capitulos]);
+
+  // Resetar ao fechar
+  useEffect(() => {
+    if (!open) {
+      setBusca('');
+      setNaoContem('');
+      setComposicoes([]);
+      setBuscaFeita(false);
+      setPage(1);
+    }
+  }, [open]);
+
+  async function executarBusca(pagina = 1) {
+    if (!busca.trim()) return;
+    setCarregando(true);
+    setBuscaFeita(true);
+    try {
+      const resp = await sinapiApi.buscarComposicoes({
+        busca: busca.trim(),
+        naoContem: naoContem.trim() || undefined,
+        uf,
+        desonerado,
+        page: pagina,
+        limit: LIMIT,
+      });
+      setComposicoes(resp.data);
+      setTotal(resp.meta.total);
+      setTotalPages(resp.meta.totalPages);
+      setPage(pagina);
+    } catch {
+      setComposicoes([]);
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function handleAdicionar(comp: Composicao) {
+    if (!capituloSelecionado) return;
+    setAdicionando(comp.id);
+    try {
+      const preco = comp.precoUnitario ? Number(comp.precoUnitario) : 0;
+      await fetch(`/api/orcamentos/${orcamentoId}/itens`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nivel: 3,
+          parentId: capituloSelecionado,
+          descricao: comp.descricao,
+          unidade: comp.unidade,
+          quantidade: 1,
+          precoUnitario: preco,
+          codigo: comp.codigoSinapi,
+        }),
+      });
+      onAdicionado(`"${comp.descricao.substring(0, 40)}..." adicionado ao capítulo`);
+    } catch {
+      onAdicionado('Erro ao adicionar composição');
+    } finally {
+      setAdicionando(null);
+    }
+  }
+
+  if (!open) return null;
 
   return (
-    <>
-      {/* overlay: apenas visual (sem onClick) — pointer-events:none no CSS */}
-      <div className={`sinapi-overlay ${open ? 'open' : ''}`} />
-      <aside className={`sinapi-panel ${open ? 'open' : ''}`}>
-        <div className="sinapi-header">
-          <div>
-            <div className="sinapi-title">Base SINAPI</div>
-            <div className="sinapi-sub">Pesquise e adicione insumos ao orçamento</div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col"
+        style={{ width: '80vw', height: '70vh', maxWidth: 1200 }}>
+
+        {/* Header */}
+        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between rounded-t-xl flex-shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-violet-500 rounded-lg flex items-center justify-center text-sm">⊕</div>
+            <div>
+              <h2 className="font-bold text-sm">Adicionar Composição SINAPI</h2>
+              <p className="text-slate-400 text-xs mt-0.5">{NOMES_UFS[uf] ?? uf} · {desonerado ? 'Com desoneração' : 'Sem desoneração'}</p>
+            </div>
           </div>
-          <button className="sinapi-close" onClick={onClose}>✕</button>
+          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors text-lg leading-none">✕</button>
         </div>
 
-        {!selectedItemId && (
-          <div className="sinapi-tip">
-            ⓘ Selecione uma linha no orçamento antes de adicionar um insumo.
+        {/* Seletor de capítulo */}
+        <div className="px-6 py-3 border-b border-slate-200 bg-slate-50 flex-shrink-0">
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">
+              Adicionar ao capítulo:
+            </label>
+            <select
+              value={capituloSelecionado}
+              onChange={e => setCapituloSelecionado(e.target.value)}
+              className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
+            >
+              <option value="">— Selecione um capítulo —</option>
+              {capitulos.map(cap => (
+                <option key={cap.id} value={cap.id}>
+                  {cap.codigo ? `${cap.codigo} — ` : ''}{cap.descricao}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Barra de busca */}
+        <div className="px-6 py-3 border-b border-slate-200 flex-shrink-0">
+          <div className="flex gap-3 items-center">
+            <input
+              type="text"
+              value={busca}
+              onChange={e => setBusca(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && executarBusca(1)}
+              placeholder="Buscar composição (ex: alvenaria, concreto, fundação...)"
+              className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+              autoFocus={open}
+            />
+            <input
+              type="text"
+              value={naoContem}
+              onChange={e => setNaoContem(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && executarBusca(1)}
+              placeholder="Não contém (ex: telefônica...)"
+              className="w-48 border border-red-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
+            />
+            <button
+              onClick={() => executarBusca(1)}
+              disabled={carregando || !busca.trim()}
+              className="px-5 py-2 text-sm font-medium bg-violet-600 hover:bg-violet-700 disabled:bg-violet-300 text-white rounded-lg transition-colors whitespace-nowrap"
+            >
+              {carregando ? 'Buscando...' : 'Buscar'}
+            </button>
+          </div>
+        </div>
+
+        {/* Resultados */}
+        <div className="flex-1 overflow-auto">
+          {!buscaFeita && !carregando && (
+            <div className="flex flex-col items-center justify-center h-full text-slate-400">
+              <div className="text-4xl mb-3">🔍</div>
+              <p className="text-sm font-medium text-slate-500">Pesquise na base SINAPI</p>
+              <p className="text-xs mt-1">Digite um termo e clique em Buscar ou pressione Enter</p>
+            </div>
+          )}
+
+          {carregando && (
+            <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+              Buscando composições...
+            </div>
+          )}
+
+          {buscaFeita && !carregando && composicoes.length === 0 && (
+            <div className="flex flex-col items-center justify-center h-full text-slate-400">
+              <p className="text-sm">Nenhuma composição encontrada</p>
+              <p className="text-xs mt-1">Tente outros termos de busca</p>
+            </div>
+          )}
+
+          {!carregando && composicoes.length > 0 && (
+            <>
+              <div className="px-6 pt-3 pb-2 flex items-center justify-between">
+                <p className="text-xs text-slate-400">
+                  <strong className="text-slate-600">{total.toLocaleString('pt-BR')}</strong> resultados
+                  {total > LIMIT && ` — página ${page} de ${totalPages}`}
+                </p>
+              </div>
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 z-10">
+                  <tr className="text-left text-xs text-slate-400 uppercase bg-slate-50 border-b border-slate-200">
+                    <th className="px-4 py-2 font-medium">Código</th>
+                    <th className="px-4 py-2 font-medium">Descrição</th>
+                    <th className="px-4 py-2 font-medium text-center">Und</th>
+                    <th className="px-4 py-2 font-medium text-right">R$/Un</th>
+                    <th className="px-4 py-2 font-medium text-center">Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {composicoes.map(comp => {
+                    const preco = comp.precoUnitario
+                      ? `R$ ${Number(comp.precoUnitario).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+                      : '—';
+                    return (
+                      <tr key={comp.id} className="border-b border-slate-100 hover:bg-violet-50 transition-colors">
+                        <td className="px-4 py-2.5 font-mono text-xs text-slate-500">{comp.codigoSinapi}</td>
+                        <td className="px-4 py-2.5 text-slate-700 max-w-xs">
+                          <span className="line-clamp-2 text-xs">{comp.descricao}</span>
+                        </td>
+                        <td className="px-4 py-2.5 text-center text-slate-500 text-xs">{comp.unidade}</td>
+                        <td className="px-4 py-2.5 text-right font-medium text-emerald-700 text-xs">{preco}</td>
+                        <td className="px-4 py-2.5 text-center">
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              onClick={() => setVerDetalhe({ codigo: comp.codigoSinapi, descricao: comp.descricao })}
+                              className="px-2 py-1 text-xs border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded-lg transition-colors"
+                              title="Ver detalhamento analítico"
+                            >
+                              👁
+                            </button>
+                            <button
+                              onClick={() => handleAdicionar(comp)}
+                              disabled={!capituloSelecionado || adicionando === comp.id}
+                              className="px-3 py-1 text-xs font-semibold bg-violet-600 hover:bg-violet-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg transition-colors whitespace-nowrap"
+                            >
+                              {adicionando === comp.id ? '...' : '+ Adicionar'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </>
+          )}
+        </div>
+
+        {/* Paginação */}
+        {!carregando && totalPages > 1 && (
+          <div className="border-t border-slate-200 bg-white px-6 py-3 flex items-center justify-center gap-2 flex-shrink-0 rounded-b-xl">
+            <button
+              onClick={() => executarBusca(page - 1)}
+              disabled={page === 1}
+              className="px-3 py-1.5 text-sm rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition-colors"
+            >← Anterior</button>
+            <span className="text-sm text-slate-500">{page} / {totalPages}</span>
+            <button
+              onClick={() => executarBusca(page + 1)}
+              disabled={page === totalPages}
+              className="px-3 py-1.5 text-sm rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition-colors"
+            >Próxima →</button>
+          </div>
+        )}
+      </div>
+      {verDetalhe && (
+        <ModalDetalhamento
+          open={verDetalhe !== null}
+          onClose={() => setVerDetalhe(null)}
+          codigoSinapi={verDetalhe.codigo}
+          descricao={verDetalhe.descricao}
+          uf={uf}
+          desonerado={desonerado}
+        />
+      )}
+    </div>
+  );
+}
+
+// ─── Modal de detalhamento analítico (somente visualização) ──
+function ModalDetalhamento({
+  open,
+  onClose,
+  codigoSinapi,
+  descricao,
+  uf,
+  desonerado,
+}: {
+  open: boolean;
+  onClose: () => void;
+  codigoSinapi: string | null;
+  descricao: string;
+  uf: string;
+  desonerado: boolean;
+}) {
+  const [composicao, setComposicao] = useState<import('../types/sinapi').Composicao | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [precosItens, setPrecosItens] = useState<Record<string, { preco: string | null; fallback: boolean }>>({});
+
+  useEffect(() => {
+    if (!open || !codigoSinapi) return;
+    async function carregar() {
+      setCarregando(true);
+      setErro(null);
+      try {
+        const data = await sinapiApi.detalheComposicao(codigoSinapi!, uf, desonerado);
+        if (!data.precoTotal && uf !== 'SP') {
+          const dataSP = await sinapiApi.detalheComposicao(codigoSinapi!, 'SP', desonerado);
+          setComposicao({ ...data, precoTotal: dataSP.precoTotal, usouFallbackSP: true });
+        } else {
+          setComposicao(data);
+        }
+
+        // Buscar preços individuais dos itens filhos
+        const itensParaBuscar = data.itens ?? [];
+        if (itensParaBuscar.length > 0) {
+          const api = sinapiApi;
+          const mapa: Record<string, { preco: string | null; fallback: boolean }> = {};
+          await Promise.all(itensParaBuscar.map(async (item) => {
+            try {
+              let precoEncontrado: string | null = null;
+              let usouFallback = false;
+              const ufBusca = uf;
+              if (item.itemTipo === 'INSUMO') {
+                const insumo = await api.buscarInsumoPorCodigo(item.itemCodigo, ufBusca, desonerado);
+                precoEncontrado = insumo?.precoUnitario ?? null;
+                if (!precoEncontrado && ufBusca !== 'SP') {
+                  const insumoSP = await api.buscarInsumoPorCodigo(item.itemCodigo, 'SP', desonerado);
+                  if (insumoSP?.precoUnitario) { precoEncontrado = insumoSP.precoUnitario; usouFallback = true; }
+                }
+              } else {
+                try {
+                  const comp = await api.detalheComposicao(item.itemCodigo, ufBusca, desonerado);
+                  const preco = comp.precoTotal ?? comp.precoUnitario;
+                  precoEncontrado = preco ? String(preco) : null;
+                } catch { precoEncontrado = null; }
+                if (!precoEncontrado && ufBusca !== 'SP') {
+                  try {
+                    const compSP = await api.detalheComposicao(item.itemCodigo, 'SP', desonerado);
+                    const precoSP = compSP.precoTotal ?? compSP.precoUnitario;
+                    if (precoSP) { precoEncontrado = String(precoSP); usouFallback = true; }
+                  } catch { /* sem preço */ }
+                }
+              }
+              mapa[item.itemCodigo] = { preco: precoEncontrado, fallback: usouFallback };
+            } catch {
+              mapa[item.itemCodigo] = { preco: null, fallback: false };
+            }
+          }));
+          setPrecosItens(mapa);
+        }
+      } catch {
+        setErro('Não foi possível carregar o detalhamento desta composição.');
+      } finally {
+        setCarregando(false);
+      }
+    }
+    carregar();
+  }, [open, codigoSinapi, uf, desonerado]);
+
+  useEffect(() => {
+    if (!open) { setComposicao(null); setErro(null); setPrecosItens({}); }
+  }, [open]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col"
+        style={{ width: '80vw', height: '70vh', maxWidth: 1100 }}>
+
+        {/* Header */}
+        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between rounded-t-xl flex-shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-slate-600 rounded-lg flex items-center justify-center text-sm">👁</div>
+            <div>
+              <h2 className="font-bold text-sm">Detalhamento Analítico</h2>
+              <p className="text-slate-400 text-xs mt-0.5 line-clamp-1">{descricao}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors text-lg leading-none">✕</button>
+        </div>
+
+        {/* Info da composição */}
+        {composicao && !carregando && (
+          <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 flex items-center gap-6 text-sm flex-shrink-0">
+            <span className="text-slate-500">Código: <strong className="text-slate-700 font-mono">{codigoSinapi}</strong></span>
+            <span className="text-slate-500">Unidade: <strong className="text-slate-700">{composicao.unidade}</strong></span>
+            <span className="text-slate-500">Estado: <strong className="text-slate-700">{uf}</strong></span>
+            <span className="text-slate-500">
+              Custo total:{' '}
+              <strong className="text-emerald-700">
+                {composicao.precoTotal
+                  ? `R$ ${Number(composicao.precoTotal).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+                  : '—'}
+              </strong>
+              {composicao.usouFallbackSP && (
+                <span className="ml-1 px-1.5 py-0.5 rounded text-xs bg-amber-100 text-amber-700 border border-amber-200">ref. SP</span>
+              )}
+            </span>
           </div>
         )}
 
-        <div className="sinapi-search-wrap">
-          <span className="sinapi-search-icon">⌕</span>
-          <input
-            className="sinapi-search"
-            placeholder="Código ou descrição (mín. 2 caracteres)..."
-            value={busca}
-            onChange={e => setBusca(e.target.value)}
-            autoFocus={open}
-          />
-          {busca && <button className="sinapi-clear" onClick={() => setBusca('')}>✕</button>}
+        {/* Conteúdo */}
+        <div className="flex-1 overflow-auto">
+          {carregando && (
+            <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+              Carregando detalhamento...
+            </div>
+          )}
+          {erro && (
+            <div className="flex items-center justify-center h-full text-slate-400 text-sm">{erro}</div>
+          )}
+          {composicao && !carregando && composicao.itens && composicao.itens.length > 0 && (
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10">
+                <tr className="text-left text-xs text-slate-400 uppercase bg-slate-50 border-b border-slate-200">
+                  <th className="px-4 py-3 font-medium">Tipo</th>
+                  <th className="px-4 py-3 font-medium">Código</th>
+                  <th className="px-4 py-3 font-medium">Descrição</th>
+                  <th className="px-4 py-3 font-medium text-center">Und</th>
+                  <th className="px-4 py-3 font-medium text-right">Coeficiente</th>
+                  <th className="px-4 py-3 font-medium text-right">R$/Un</th>
+                  <th className="px-4 py-3 font-medium text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {composicao.itens.map(item => (
+                  <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50">
+                    <td className="px-4 py-2.5">
+                      <span className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${
+                        item.itemTipo === 'INSUMO' ? 'bg-blue-50 text-blue-600' : 'bg-purple-50 text-purple-600'
+                      }`}>
+                        {item.itemTipo === 'INSUMO' ? 'Insumo' : 'Composição'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-slate-500">{item.itemCodigo}</td>
+                    <td className="px-4 py-2.5 text-slate-700 text-xs">{item.itemDescricao}</td>
+                    <td className="px-4 py-2.5 text-center text-slate-500 text-xs">{item.unidade}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-slate-600 text-xs">
+                      {Number(item.coeficiente).toLocaleString('pt-BR', { maximumFractionDigits: 6 })}
+                    </td>
+                    <td className="px-4 py-2.5 text-right text-xs">
+                      {precosItens[item.itemCodigo] !== undefined ? (
+                        precosItens[item.itemCodigo].preco ? (
+                          <span className="text-slate-500 font-medium">
+                            R$ {Number(precosItens[item.itemCodigo].preco).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        ) : <span className="text-slate-300">—</span>
+                      ) : <span className="text-slate-300 text-xs">...</span>}
+                    </td>
+                    <td className="px-4 py-2.5 text-right text-xs" style={{ minWidth: 110 }}>
+                      {precosItens[item.itemCodigo]?.preco && item.coeficiente ? (
+                        <div className="flex flex-col items-end gap-1">
+                          <span className={precosItens[item.itemCodigo].fallback ? 'text-amber-600 font-medium whitespace-nowrap' : 'text-emerald-700 font-medium whitespace-nowrap'}>
+                            R$ {(Number(precosItens[item.itemCodigo].preco) * Number(item.coeficiente)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                          {precosItens[item.itemCodigo].fallback && (
+                            <span style={{ whiteSpace: 'nowrap', padding: '1px 5px', borderRadius: 3, fontSize: 10, fontWeight: 600, background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
+                              ref. SP
+                            </span>
+                          )}
+                        </div>
+                      ) : <span className="text-slate-300">—</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {composicao && !carregando && (!composicao.itens || composicao.itens.length === 0) && (
+            <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+              Detalhamento analítico não disponível para esta composição.
+            </div>
+          )}
         </div>
 
-        <div className="sinapi-count">
-          {isFetching
-            ? 'Buscando...'
-            : buscaDeb.length < 2
-            ? 'Digite para buscar na base de insumos'
-            : `${insumos.length} insumos encontrados`
-          }
+        {/* Rodapé */}
+        <div className="p-4 border-t border-slate-200 flex justify-end flex-shrink-0 rounded-b-xl">
+          <button onClick={onClose}
+            className="px-4 py-2 text-sm rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">
+            Fechar
+          </button>
         </div>
+      </div>
+    </div>
+  );
+}
 
-        <div className="sinapi-list">
-          {isFetching && (
-            <div className="sinapi-loading">
-              {[...Array(4)].map((_, i) => <div key={i} className="sinapi-skeleton" />)}
-            </div>
-          )}
-          {!isFetching && insumos.map(s => (
-            <div key={s.id} className="sinapi-item">
-              <div className="sinapi-item-top">
-                <span className="sinapi-codigo">{s.codigo}</span>
-                <span className="sinapi-fonte">{s.fonte}/{s.estado ?? 'BR'}</span>
-              </div>
-              <div className="sinapi-item-desc">{s.descricao}</div>
-              <div className="sinapi-item-bottom">
-                <div>
-                  <div className="sinapi-preco">{fmtMoeda(s.precoDesonerado)} <span style={{ fontSize: 10, color: '#94a3b8' }}>desonerado</span></div>
-                  {s.precoNaoDesonerado && (
-                    <div style={{ fontSize: 11, color: '#64748b' }}>{fmtMoeda(s.precoNaoDesonerado)} / {s.unidade}</div>
-                  )}
-                </div>
-                <button
-                  className={`sinapi-add-btn ${!selectedItemId ? 'disabled' : ''}`}
-                  onClick={() => selectedItemId && onAdd(s)}
-                  title={selectedItemId ? 'Adicionar ao item selecionado' : 'Selecione um item primeiro'}
-                  disabled={!selectedItemId}
-                >
-                  {selectedItemId ? '+ Vincular' : 'Selecione linha'}
-                </button>
-              </div>
-            </div>
-          ))}
-          {!isFetching && buscaDeb.length >= 2 && insumos.length === 0 && (
-            <div className="sinapi-empty">
-              <div style={{ fontSize: 24, marginBottom: 8 }}>🔍</div>
-              Nenhum insumo encontrado para "{buscaDeb}"
-            </div>
-          )}
-          {!isFetching && buscaDeb.length < 2 && (
-            <div className="sinapi-empty">
-              <div style={{ fontSize: 32, marginBottom: 8 }}>📋</div>
-              Busque por código SINAPI, TCPO ou descrição do serviço
-            </div>
-          )}
+// ─── Menu de ações da linha (sanduíche) ───────────────────
+function MenuAcoes({
+  onEditar,
+  onMover,
+  onExcluir,
+}: {
+  onEditar: () => void;
+  onMover: () => void;
+  onExcluir: () => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!aberto) return;
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setAberto(false);
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [aberto]);
+
+  return (
+    <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
+      <button
+        className="action-btn-menu"
+        onClick={e => { e.stopPropagation(); setAberto(v => !v); }}
+        title="Ações"
+      >
+        ☰
+      </button>
+      {aberto && (
+        <div className="menu-acoes-dropdown">
+          <button className="menu-acoes-item" onClick={e => { e.stopPropagation(); setAberto(false); onEditar(); }}>
+            <span className="menu-acoes-icon">✏</span> Editar
+          </button>
+          <button className="menu-acoes-item" onClick={e => { e.stopPropagation(); setAberto(false); onMover(); }}>
+            <span className="menu-acoes-icon">↔</span> Mover capítulo
+          </button>
+          <div className="menu-acoes-divider" />
+          <button className="menu-acoes-item danger" onClick={e => { e.stopPropagation(); setAberto(false); onExcluir(); }}>
+            <span className="menu-acoes-icon">✕</span> Excluir
+          </button>
         </div>
-      </aside>
-    </>
+      )}
+    </div>
+  );
+}
+
+// ─── Modal de confirmação de exclusão ─────────────────────
+function ConfirmarExclusaoModal({
+  open,
+  onClose,
+  onConfirmar,
+  itemDesc,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirmar: () => void;
+  itemDesc: string;
+}) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
+        <div className="bg-red-900 text-white px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-red-500 rounded-lg flex items-center justify-center text-sm">✕</div>
+            <h2 className="font-bold text-sm">Confirmar exclusão</h2>
+          </div>
+          <button onClick={onClose} className="text-red-300 hover:text-white transition-colors text-lg leading-none">✕</button>
+        </div>
+        <div className="p-6 space-y-4">
+          <p className="text-sm text-slate-600">Tem certeza que deseja excluir este item do orçamento?</p>
+          <div className="bg-slate-50 rounded-lg px-4 py-3">
+            <p className="text-xs text-slate-400 mb-1 font-semibold uppercase tracking-wide">Item</p>
+            <p className="text-sm text-slate-700 font-medium line-clamp-2">{itemDesc}</p>
+          </div>
+          <p className="text-xs text-slate-400">Esta ação não pode ser desfeita.</p>
+          <div className="flex gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() => { onConfirmar(); onClose(); }}
+              className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
+            >
+              Sim, excluir
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Modal de mover item entre capítulos ──────────────────
+function MoverItemModal({
+  open,
+  onClose,
+  itemDesc,
+  capitulos,
+  onMover,
+}: {
+  open: boolean;
+  onClose: () => void;
+  itemDesc: string;
+  capitulos: Array<{ id: string; descricao: string; codigo: string | null }>;
+  onMover: (novoCapituloId: string) => void;
+}) {
+  const [capituloDestino, setCapituloDestino] = useState('');
+
+  useEffect(() => {
+    if (!open) setCapituloDestino('');
+  }, [open]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center text-sm">↔</div>
+            <h2 className="font-bold text-sm">Mover para outro capítulo</h2>
+          </div>
+          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors text-lg leading-none">✕</button>
+        </div>
+        <div className="p-6 space-y-4">
+          <div className="bg-slate-50 rounded-lg px-4 py-3">
+            <p className="text-xs text-slate-400 mb-1 font-semibold uppercase tracking-wide">Item</p>
+            <p className="text-sm text-slate-700 font-medium line-clamp-2">{itemDesc}</p>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+              Mover para o capítulo
+            </label>
+            <select
+              value={capituloDestino}
+              onChange={e => setCapituloDestino(e.target.value)}
+              className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
+            >
+              <option value="">— Selecione o capítulo destino —</option>
+              {capitulos.map(cap => (
+                <option key={cap.id} value={cap.id}>
+                  {cap.codigo ? `${cap.codigo} — ` : ''}{cap.descricao}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex gap-3 pt-1">
+            <button type="button" onClick={onClose}
+              className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+              Cancelar
+            </button>
+            <button type="button"
+              onClick={() => { if (capituloDestino) { onMover(capituloDestino); onClose(); } }}
+              disabled={!capituloDestino}
+              className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors">
+              Mover item
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -256,29 +810,42 @@ export default function OrcamentoPage() {
   const editarItem    = useEditarItem(orcamentoId);
   const adicionarItem = useAdicionarItem(orcamentoId);
   const excluirItem   = useExcluirItem(orcamentoId);
-  const vincularInsumo = useVincularInsumo(orcamentoId);
   const atualizarOrc  = useAtualizarOrcamento(orcamentoId);
-  const renumerar     = useRenumerar(orcamentoId);
+  const queryClient   = useQueryClient();
 
   // ─── UI state ─────────────────────────────────────────────
   const [collapsed, setCollapsed]   = useState<Set<string>>(new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sinapiOpen, setSinapiOpen] = useState(false);
+  const [modalBasePropriaOpen, setModalBasePropriaOpen] = useState(false);
+  const [versaoSinapi, setVersaoSinapi] = useState<{ mes: number; ano: number } | null>(null);
   const [bdiEdit, setBdiEdit]       = useState(false);
   const [toasts, setToasts]         = useState<ToastItem[]>([]);
   const toastRef   = useRef(0);
   // ─── Estado de edição inline da descrição ─────────────────
   const [editRowId, setEditRowId]   = useState<string | null>(null);
   const [editValue, setEditValue]   = useState('');
+  const [moverItem, setMoverItem]   = useState<{ id: string; descricao: string } | null>(null);
+  const [confirmarExclusao, setConfirmarExclusao] = useState<{ id: string; descricao: string } | null>(null);
+  const [verDetalhamento, setVerDetalhamento] = useState<{ codigo: string; descricao: string } | null>(null);
   // Ref para cancelar o onBlur quando Escape é pressionado
   const editCancelledRef            = useRef(false);
-  // Ref para abrir edição automática no capítulo recém-criado (Bug #14)
-  const pendingEditRef              = useRef<string | null>(null);
 
   const toast = useCallback((msg: string, type: ToastItem['type'] = 'success') => {
     const id = ++toastRef.current;
     setToasts(p => [...p, { id, msg, type }]);
     setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 3500);
+  }, []);
+
+  // Busca a versão SINAPI ativa ao montar a página
+  useEffect(() => {
+    sinapiApi.versaoAtiva()
+      .then(v => {
+        if (v.mesReferencia && v.anoReferencia) {
+          setVersaoSinapi({ mes: v.mesReferencia, ano: v.anoReferencia });
+        }
+      })
+      .catch(() => null);
   }, []);
 
   const toggleCollapse = (id: string) =>
@@ -291,19 +858,6 @@ export default function OrcamentoPage() {
       { onError: (e: any) => toast(e.message, 'error') }
     );
   }, [editarItem, toast]);
-
-  const handleVincularInsumo = useCallback((insumo: Insumo) => {
-    if (!selectedId) { toast('Selecione uma linha no orçamento primeiro', 'info'); return; }
-    vincularInsumo.mutate(
-      { itemId: selectedId, insumo, desonerado: orc?.desonerado ?? true },
-      {
-        // Toast só dispara após onSuccess do hook atualizar o cache (setQueryData)
-        onSuccess: () => toast(`SINAPI ${insumo.codigo} vinculado com sucesso`, 'success'),
-        onError: (e: any) => toast(e.message, 'error'),
-      }
-    );
-    // Painel permanece aberto para permitir vincular mais insumos em sequência
-  }, [selectedId, vincularInsumo, orc?.desonerado, toast]);
 
   const handleExcluirItem = useCallback((itemId: string) => {
     excluirItem.mutate(itemId, {
@@ -322,23 +876,21 @@ export default function OrcamentoPage() {
     );
   }, [atualizarOrc, toast]);
 
-  const handleRenumerar = useCallback(() => {
-    renumerar.mutate(undefined, {
-      onSuccess: () => toast('Códigos renumerados automaticamente'),
-      onError: (e: any) => toast(e.message, 'error'),
-    });
-  }, [renumerar, toast]);
-
-  const handleAdicionarCapitulo = useCallback(() => {
-    adicionarItem.mutate(
-      { nivel: 1, descricao: 'NOVO CAPÍTULO' },
-      {
-        // Guarda o ID para abrir edição automática quando a árvore atualizar (Bug #14)
-        onSuccess: (item: OrcamentoItem) => { pendingEditRef.current = item.id; },
-        onError: (e: any) => toast(e.message, 'error'),
-      }
-    );
-  }, [adicionarItem, toast]);
+  const handleMoverItem = useCallback(async (itemId: string, novoCapituloId: string) => {
+    try {
+      const resp = await fetch(`/api/orcamentos/${orcamentoId}/itens/${itemId}/mover`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ novoCapituloId }),
+      });
+      if (!resp.ok) throw new Error('Erro ao mover item');
+      toast('Item movido com sucesso', 'success');
+      queryClient.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+      queryClient.refetchQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+    } catch {
+      toast('Erro ao mover item', 'error');
+    }
+  }, [orcamentoId, queryClient, toast]);
 
   // Confirma a edição inline da descrição e salva no backend
   const commitEdit = useCallback((rowId: string, origDesc: string, value: string) => {
@@ -355,27 +907,31 @@ export default function OrcamentoPage() {
 
   // ─── Flatten tree com filtro de collapse ──────────────────
   const arvore   = orc?.arvore ?? [];
+  const capitulosPCI = arvore.filter(n => n.nivel === 1).map(n => ({
+    id: n.id,
+    descricao: n.descricao,
+    codigo: n.codigo ?? null,
+  }));
   const allFlat  = flattenTree(arvore);
   const totalAtual = arvore.reduce((s, c) => s + calcCapituloTotal(c), 0);
   const bdi      = Number(orc?.bdiPercentual ?? 0);
   const totalComBdi = totalAtual * (1 + bdi / 100);
 
-  // Bug #14: quando um novo capítulo é criado, abrir automaticamente em modo de edição
-  useEffect(() => {
-    if (!pendingEditRef.current) return;
-    const found = allFlat.find(r => r.id === pendingEditRef.current);
-    if (found) {
-      setEditRowId(found.id);
-      setEditValue(found.descricao);
-      pendingEditRef.current = null;
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allFlat.length]);
 
   const skipSet = new Set<string>();
   const visibleRows: Array<OrcamentoItemNode & { depth: number }> = [];
   for (const row of allFlat) {
     if (skipSet.has(row.parentId ?? '')) { skipSet.add(row.id); continue; }
+    // Ocultar grupos (nível 2) da visualização — existem no banco mas não são exibidos
+    if (row.nivel === 2) {
+      // Se o capítulo pai estiver colapsado, ocultar os filhos também
+      if (collapsed.has(row.parentId ?? '')) {
+        skipSet.add(row.id);
+      }
+      // Não adiciona o grupo ao visibleRows mas propaga o collapse
+      if (collapsed.has(row.id) && row.filhos?.length) skipSet.add(row.id);
+      continue;
+    }
     visibleRows.push(row);
     if (collapsed.has(row.id) && row.filhos?.length) skipSet.add(row.id);
   }
@@ -429,75 +985,93 @@ export default function OrcamentoPage() {
                 <span>›</span>
               </div>
               <div className="topbar-title">{orc?.nome}</div>
-              <span className={`status-badge status-${orc?.status?.toLowerCase()}`}>
-                <span className="status-dot" />
-                {orc?.status === 'RASCUNHO' ? 'Rascunho'
-                  : orc?.status === 'APROVADO' ? 'Aprovado'
-                  : orc?.status === 'ENVIADO' ? 'Enviado' : orc?.status}
-              </span>
+              {orc && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 4 }}>
+                  <span style={{ fontSize: 11, color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
+                    Criado: <strong style={{ color: 'var(--slate-500)' }}>
+                      {new Date(orc.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                    </strong>
+                  </span>
+                  <span style={{ color: 'var(--slate-300)', fontSize: 11 }}>·</span>
+                  <span style={{ fontSize: 11, color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
+                    Mod: <strong style={{ color: 'var(--slate-500)' }}>
+                      {new Date(orc.updatedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                    </strong>
+                  </span>
+                </div>
+              )}
             </div>
             <div className="topbar-actions">
-              <button className="btn btn-ghost btn-sm" onClick={handleRenumerar} disabled={renumerar.isPending}>
-                {renumerar.isPending ? '⏳' : '↺'} Renumerar
-              </button>
-              <PDFDownloadLink
-                document={
-                  <OrcamentoPDF
-                    orc={orc!}
-                    arvore={arvore}
-                    totalAtual={totalAtual}
-                    bdi={bdi}
-                    totalComBdi={totalComBdi}
-                  />
-                }
-                fileName={`orcamento_${orc!.nome.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`}
-                style={{ textDecoration: 'none' }}
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={() => setModalBasePropriaOpen(true)}
               >
-                {({ loading }) => (
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    disabled={loading}
-                    onClick={!loading ? () => toast('PDF gerado ✓') : undefined}
-                  >
-                    {loading ? '⏳ Gerando...' : '⇓ PDF'}
-                  </button>
-                )}
-              </PDFDownloadLink>
+                + Base Própria
+              </button>
               <button className="btn btn-outline btn-sm" onClick={() => setSinapiOpen(true)}>
                 ⊕ Base SINAPI
               </button>
-              <button className="btn btn-ghost btn-sm" onClick={handleAdicionarCapitulo} disabled={adicionarItem.isPending}>
-                + Capítulo
-              </button>
-              {orc?.status === 'APROVADO' ? (
-                <button
-                  className="btn btn-outline btn-sm"
-                  onClick={() => atualizarOrc.mutate({ status: 'RASCUNHO' }, { onSuccess: () => toast('Orçamento reaberto como rascunho') })}
-                  disabled={atualizarOrc.isPending}
-                >
-                  ↩ Reabrir
-                </button>
-              ) : (
-                <button
-                  className="btn btn-primary btn-sm"
-                  onClick={() => atualizarOrc.mutate({ status: 'APROVADO' }, { onSuccess: () => toast('Orçamento aprovado! ✓') })}
-                  disabled={atualizarOrc.isPending}
-                >
-                  ✓ Aprovar
-                </button>
-              )}
             </div>
+          </div>
+
+          {/* Barra do Cliente */}
+          <div style={{
+            background: 'white',
+            borderBottom: '1px solid var(--slate-200)',
+            padding: '6px 24px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+            flexShrink: 0,
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--slate-400)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
+                Cliente
+              </span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--slate-800)' }}>
+                {orc?.cliente?.nome ?? '— Sem cliente —'}
+              </span>
+            </div>
+            {orc?.enderecoObra && (
+              <>
+                <span style={{ color: 'var(--slate-200)', fontSize: 16 }}>|</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--slate-400)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
+                    Endereço da Obra
+                  </span>
+                  <span style={{ fontSize: 13, color: 'var(--slate-600)' }}>
+                    {orc.enderecoObra}
+                  </span>
+                </div>
+              </>
+            )}
+            {orc?.areaM2 && (
+              <>
+                <span style={{ color: 'var(--slate-200)', fontSize: 16 }}>|</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--slate-400)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
+                    Área
+                  </span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--slate-700)' }}>
+                    {Number(orc.areaM2).toLocaleString('pt-BR')} m²
+                  </span>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Info bar */}
           <div className="infobar">
+            {/* Bloco 1: SINAPI + Estado */}
             <div className="infobar-block">
-              <div className="infobar-label">Cliente</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--slate-800)' }}>
-                {orc?.cliente?.nome ?? '— Sem cliente —'}
+              <div className="infobar-label">Referência SINAPI</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--slate-800)', whiteSpace: 'nowrap' }}>
+                {versaoSinapi ? `${String(versaoSinapi.mes).padStart(2, '0')}/${versaoSinapi.ano}` : '—'}
               </div>
-              <div className="infobar-sub">{orc?.estado ?? 'BR'} · {orc?.desonerado ? 'Desonerado' : 'Não desonerado'}</div>
+              <div className="infobar-sub">{orc?.estado ?? 'BR'} · {orc?.desonerado ? 'Com desoneração' : 'Sem desoneração'}</div>
             </div>
+
+            {/* Bloco 2: Total sem BDI */}
             <div className="infobar-block">
               <div className="infobar-label">Total sem BDI</div>
               <div className="infobar-value">{fmtMoeda(totalAtual)}</div>
@@ -505,6 +1079,8 @@ export default function OrcamentoPage() {
                 {arvore.length} cap. · {visibleRows.filter(r => r.nivel === 3).length} itens
               </div>
             </div>
+
+            {/* Bloco 3: BDI */}
             <div className="infobar-block">
               <div className="infobar-label">BDI (%)</div>
               <div className="bdi-edit-wrap">
@@ -528,6 +1104,8 @@ export default function OrcamentoPage() {
               </div>
               <div className="infobar-sub">TCU / ABNT NBR 12721</div>
             </div>
+
+            {/* Bloco 4: Total com BDI */}
             <div className="infobar-block">
               <div className="infobar-label">Total com BDI</div>
               <div className="infobar-value highlight">{fmtMoeda(totalComBdi)}</div>
@@ -535,6 +1113,19 @@ export default function OrcamentoPage() {
                 + {fmtMoeda(totalComBdi - totalAtual)} de BDI
               </div>
             </div>
+
+            {/* Bloco 5: Custo por m² */}
+            {orc?.areaM2 && Number(orc.areaM2) > 0 && (
+              <div className="infobar-block">
+                <div className="infobar-label">Custo / m²</div>
+                <div className="infobar-value" style={{ color: 'var(--slate-700)' }}>
+                  {fmtMoeda(totalComBdi / Number(orc.areaM2))}
+                </div>
+                <div className="infobar-sub">
+                  {Number(orc.areaM2).toLocaleString('pt-BR')} m² · com BDI
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Tabela */}
@@ -544,12 +1135,14 @@ export default function OrcamentoPage() {
                 <thead>
                   <tr>
                     <th style={{ width: 80 }}>Código</th>
+                    <th style={{ width: 90 }}>Base</th>
                     <th>Descrição</th>
                     <th style={{ width: 52 }}>UN</th>
                     <th className="right" style={{ width: 100 }}>Qtd.</th>
-                    <th className="right" style={{ width: 120 }}>Preço Unit.</th>
-                    <th className="right" style={{ width: 130 }}>Total</th>
-                    <th style={{ width: 80 }}></th>
+                    <th className="right" style={{ width: 140, whiteSpace: 'nowrap' }}>Preço Unit.</th>
+                    <th className="right" style={{ width: 150, whiteSpace: 'nowrap' }}>Total</th>
+                    <th style={{ width: 48 }}></th>
+                    <th style={{ width: 48 }}></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -560,9 +1153,6 @@ export default function OrcamentoPage() {
                           <div style={{ fontSize: 32, marginBottom: 12 }}>📋</div>
                           <div style={{ fontWeight: 600, marginBottom: 8, color: '#475569' }}>Orçamento vazio</div>
                           <div style={{ fontSize: 13 }}>Adicione capítulos e importe insumos da base SINAPI</div>
-                          <button className="btn btn-outline" style={{ marginTop: 16 }} onClick={handleAdicionarCapitulo}>
-                            + Adicionar primeiro capítulo
-                          </button>
                         </div>
                       </td>
                     </tr>
@@ -586,7 +1176,28 @@ export default function OrcamentoPage() {
                         {/* Código */}
                         <td>
                           <div className="td-inner indent-0">
-                            <span className="codigo-chip">{row.codigo}</span>
+                            {row.nivel === 1 ? (
+                              <span className="codigo-chip" style={{ fontSize: 14, fontWeight: 700, color: 'var(--purple-700)' }}>
+                                {row.codigo}
+                              </span>
+                            ) : (
+                              <span className="codigo-chip">{row.codigo}</span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Base */}
+                        <td>
+                          <div className="td-inner">
+                            {row.nivel === 3 && (() => {
+                              const codigo = row.codigo ?? '';
+                              const editado = codigo.startsWith('E');
+                              const fonte = row.insumo?.fonte ?? 'SINAPI';
+                              if (editado) return <span className="base-badge base-editado">Editado</span>;
+                              if (fonte === 'SINAPI') return <span className="base-badge base-sinapi">SINAPI</span>;
+                              if (fonte === 'TCPO') return <span className="base-badge base-tcpo">TCPO</span>;
+                              return <span className="base-badge base-manual">Manual</span>;
+                            })()}
                           </div>
                         </td>
 
@@ -642,14 +1253,6 @@ export default function OrcamentoPage() {
                             {row.insumo && (
                               <span className="sinapi-tag">✓ {row.insumo.fonte}</span>
                             )}
-                            {row.nivel === 1 && totalAtual > 0 && (
-                              <div className="cap-progress-wrap">
-                                <div className="cap-progress-bar-track">
-                                  <div className="cap-progress-bar-fill" style={{ width: `${pct}%` }} />
-                                </div>
-                                <div className="cap-pct">{pct.toFixed(1)}%</div>
-                              </div>
-                            )}
                           </div>
                         </td>
 
@@ -667,14 +1270,14 @@ export default function OrcamentoPage() {
                               <EditCell value={row.quantidade} onSave={v => handleEditItem(row.id, 'quantidade', v)} />
                             ) : row.nivel === 1 ? (
                               <span style={{ fontSize: 11, color: '#94a3b8' }}>
-                                {(row.filhos ?? []).reduce((a, g) => a + (g.filhos?.length ?? 0), 0)} itens
+                                {(row.filhos ?? []).reduce((a, g) => a + (g.filhos?.length ?? 0) + (g.nivel === 3 ? 1 : 0), 0)} itens
                               </span>
                             ) : null}
                           </div>
                         </td>
 
                         {/* Preço Unit. */}
-                        <td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
                           <div className="td-inner right">
                             {row.nivel === 3 && (
                               <EditCell value={row.precoUnitario} prefix="R$ " onSave={v => handleEditItem(row.id, 'precoUnitario', v)} />
@@ -683,30 +1286,53 @@ export default function OrcamentoPage() {
                         </td>
 
                         {/* Total */}
-                        <td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
                           <div className="td-inner right">
-                            <span className="total-cell">
+                            <span className="total-cell" style={{ whiteSpace: 'nowrap' }}>
                               {row.nivel === 1 ? fmtMoeda(capTotal) : row.nivel === 3 ? fmtMoeda(row.total) : null}
                             </span>
                           </div>
                         </td>
 
-                        {/* Ações */}
+                        {/* Ver detalhamento */}
                         <td>
-                          <div className="td-inner">
-                            <div className="row-actions">
-                              {row.nivel === 3 && (
-                                <button className="action-btn" title="Buscar na SINAPI"
-                                  onClick={e => { e.stopPropagation(); setSelectedId(row.id); setSinapiOpen(true); }}>
-                                  ⊕
-                                </button>
-                              )}
-                              <button className="action-btn danger" title="Excluir"
-                                onClick={e => { e.stopPropagation(); handleExcluirItem(row.id); }}
-                                disabled={excluirItem.isPending}>
-                                ✕
+                          <div className="td-inner" style={{ justifyContent: 'center' }}>
+                            {row.nivel === 3 && row.codigo && (
+                              <button
+                                className="action-btn-olho"
+                                title="Ver detalhamento analítico"
+                                onClick={e => { e.stopPropagation(); setVerDetalhamento({ codigo: row.codigo!, descricao: row.descricao }); }}
+                              >
+                                👁
                               </button>
-                            </div>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Ações / Percentual */}
+                        <td>
+                          <div className="td-inner" style={{ justifyContent: 'center' }}>
+                            {row.nivel === 1 && totalAtual > 0 ? (
+                              <div style={{
+                                display: 'flex', flexDirection: 'column', alignItems: 'center',
+                                background: 'var(--purple-100)', borderRadius: 8,
+                                padding: '4px 8px', minWidth: 52, maxWidth: 64,
+                                margin: '0 8px 0 0',
+                              }}>
+                                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--purple-700)', whiteSpace: 'nowrap' }}>
+                                  {pct.toFixed(1)}%
+                                </span>
+                                <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--purple-400)', letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+                                  do total
+                                </span>
+                              </div>
+                            ) : row.nivel === 3 ? (
+                              <MenuAcoes
+                                onEditar={() => toast('Funcionalidade de edição em breve', 'info')}
+                                onMover={() => setMoverItem({ id: row.id, descricao: row.descricao })}
+                                onExcluir={() => setConfirmarExclusao({ id: row.id, descricao: row.descricao })}
+                              />
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -717,33 +1343,76 @@ export default function OrcamentoPage() {
             </div>
           </div>
 
-          {/* Footer — padding-right cresce quando o painel SINAPI está aberto para não ficar oculto */}
-          <div className="table-footer" style={sinapiOpen ? { paddingRight: 'calc(var(--panel-w) + 24px)' } : undefined}>
-            <div className="footer-block">
-              <div className="footer-label">Total sem BDI</div>
-              <div className="footer-value">{fmtMoeda(totalAtual)}</div>
-            </div>
-            <div className="footer-sep" />
-            <div className="footer-block">
-              <div className="footer-label">BDI ({bdi.toFixed(2)}%)</div>
-              <div className="footer-value">+ {fmtMoeda(totalComBdi - totalAtual)}</div>
-            </div>
-            <div className="footer-sep" />
-            <div className="footer-block">
-              <div className="footer-label">Total com BDI</div>
-              <div className="footer-value highlight">{fmtMoeda(totalComBdi)}</div>
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* Painel SINAPI */}
-      <SinapiPanel
+      {/* Modal SINAPI */}
+      <SinapiModal
         open={sinapiOpen}
         onClose={() => setSinapiOpen(false)}
-        onAdd={handleVincularInsumo}
-        selectedItemId={selectedId}
+        orcamentoId={orcamentoId}
+        uf={orc?.estado ?? 'SP'}
+        desonerado={orc?.desonerado ?? false}
+        capitulos={capitulosPCI}
+        onAdicionado={(msg) => {
+          toast(msg, 'success');
+          queryClient.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+          queryClient.refetchQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+        }}
       />
+
+      <MoverItemModal
+        open={moverItem !== null}
+        onClose={() => setMoverItem(null)}
+        itemDesc={moverItem?.descricao ?? ''}
+        capitulos={capitulosPCI}
+        onMover={(novoCapituloId) => handleMoverItem(moverItem!.id, novoCapituloId)}
+      />
+      <ModalDetalhamento
+        open={verDetalhamento !== null}
+        onClose={() => setVerDetalhamento(null)}
+        codigoSinapi={verDetalhamento?.codigo ?? null}
+        descricao={verDetalhamento?.descricao ?? ''}
+        uf={orc?.estado ?? 'SP'}
+        desonerado={orc?.desonerado ?? false}
+      />
+      <ConfirmarExclusaoModal
+        open={confirmarExclusao !== null}
+        onClose={() => setConfirmarExclusao(null)}
+        itemDesc={confirmarExclusao?.descricao ?? ''}
+        onConfirmar={() => {
+          if (confirmarExclusao) handleExcluirItem(confirmarExclusao.id);
+        }}
+      />
+
+      {modalBasePropriaOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setModalBasePropriaOpen(false)} />
+          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-violet-500 rounded-lg flex items-center justify-center text-sm">📦</div>
+                <h2 className="font-bold text-sm">Base Própria</h2>
+              </div>
+              <button onClick={() => setModalBasePropriaOpen(false)} className="text-slate-400 hover:text-white transition-colors text-lg leading-none">✕</button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="flex items-center justify-center text-5xl py-4">🚧</div>
+              <h3 className="text-center text-lg font-bold text-slate-800">Funcionalidade em desenvolvimento</h3>
+              <p className="text-center text-sm text-slate-500 leading-relaxed">
+                A <strong>Base Própria</strong> permitirá que você crie e gerencie um banco de composições personalizadas com preços e serviços da sua realidade regional — funcionando igual à Base SINAPI, mas com seus próprios dados.
+              </p>
+              <p className="text-center text-xs text-slate-400">Esta funcionalidade estará disponível em breve.</p>
+              <button
+                onClick={() => setModalBasePropriaOpen(false)}
+                className="w-full px-4 py-2.5 text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 rounded-lg transition-colors"
+              >
+                Entendi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Toast toasts={toasts} />
     </>
@@ -820,7 +1489,7 @@ const CSS = `
     --green-600:#16a34a; --green-100:#dcfce7;
     --amber-600:#d97706; --amber-100:#fef3c7;
     --red-600:#dc2626;
-    --sidebar-w:220px; --panel-w:380px;
+    --sidebar-w:180px; --panel-w:380px;
   }
   body { font-family:'DM Sans',sans-serif; background:var(--slate-100); color:var(--slate-900); }
   .app { display:flex; height:100vh; overflow:hidden; }
@@ -868,23 +1537,17 @@ const CSS = `
   .btn-primary:hover:not(:disabled) { background:var(--purple-700); }
   .btn-sm { padding:5px 10px; font-size:12px; border-radius:6px; }
 
-  /* Status badges */
-  .status-badge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600; }
-  .status-rascunho { background:var(--amber-100); color:var(--amber-600); }
-  .status-aprovado  { background:var(--green-100); color:var(--green-600); }
-  .status-dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
-
   /* Infobar */
-  .infobar { background:white; border-bottom:1px solid var(--slate-200); padding:12px 24px; display:flex; align-items:center; flex-shrink:0; }
-  .infobar-block { flex:1; display:flex; flex-direction:column; gap:3px; padding:0 20px; border-right:1px solid var(--slate-200); }
+  .infobar { background:white; border-bottom:1px solid var(--slate-200); padding:8px 24px; display:flex; align-items:center; flex-shrink:0; }
+  .infobar-block { flex:1; display:flex; flex-direction:column; gap:2px; padding:0 16px; border-right:1px solid var(--slate-200); }
   .infobar-block:first-child { padding-left:0; }
   .infobar-block:last-child  { border-right:none; }
-  .infobar-label { font-size:10px; font-weight:600; color:var(--slate-500); text-transform:uppercase; letter-spacing:.5px; }
-  .infobar-value { font-size:18px; font-weight:700; color:var(--slate-900); font-family:'DM Mono',monospace; cursor:default; }
+  .infobar-label { font-size:9px; font-weight:600; color:var(--slate-400); text-transform:uppercase; letter-spacing:.5px; }
+  .infobar-value { font-size:15px; font-weight:700; color:var(--slate-900); font-family:'DM Mono',monospace; cursor:default; white-space:nowrap; }
   .infobar-value.highlight { color:var(--purple-600); }
-  .infobar-sub   { font-size:11px; color:var(--slate-500); }
+  .infobar-sub   { font-size:10px; color:var(--slate-500); }
   .bdi-edit-wrap { display:flex; align-items:center; gap:6px; }
-  .bdi-input { font-family:'DM Mono',monospace; font-size:18px; font-weight:700; color:var(--purple-600); border:none; width:64px; border-bottom:2px solid var(--purple-400); outline:none; background:transparent; }
+  .bdi-input { font-family:'DM Mono',monospace; font-size:15px; font-weight:700; color:var(--purple-600); border:none; width:56px; border-bottom:2px solid var(--purple-400); outline:none; background:transparent; }
 
   /* Table */
   .table-area { flex:1; overflow:hidden; display:flex; }
@@ -935,14 +1598,25 @@ const CSS = `
   .action-btn:hover:not(:disabled) { background:var(--slate-100); color:var(--slate-700); }
   .action-btn.danger:hover:not(:disabled) { background:#fee2e2; color:var(--red-600); }
   .action-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .action-btn-menu { padding:4px 8px; border-radius:6px; border:none; background:var(--purple-600); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; color:white; transition:all .1s; font-family:'DM Sans',sans-serif; opacity:0; }
+  tr:hover .action-btn-menu { opacity:1; }
+  .action-btn-menu:hover { background:var(--purple-700); }
+  .menu-acoes-dropdown { position:absolute; right:0; top:calc(100% + 4px); background:white; border:1px solid var(--slate-200); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.12); z-index:100; min-width:160px; padding:4px; }
+  .menu-acoes-item { width:100%; display:flex; align-items:center; gap:8px; padding:8px 12px; border:none; background:transparent; cursor:pointer; font-size:13px; color:var(--slate-700); border-radius:7px; transition:background .1s; font-family:'DM Sans',sans-serif; text-align:left; }
+  .menu-acoes-item:hover { background:var(--slate-100); }
+  .menu-acoes-item.danger { color:var(--red-600); }
+  .menu-acoes-item.danger:hover { background:#fee2e2; }
+  .menu-acoes-icon { font-size:12px; width:16px; text-align:center; flex-shrink:0; }
+  .menu-acoes-divider { height:1px; background:var(--slate-200); margin:4px 0; }
+  .base-badge { display:inline-flex; align-items:center; padding:2px 7px; border-radius:4px; font-size:10px; font-weight:700; letter-spacing:.3px; text-transform:uppercase; flex-shrink:0; }
+  .base-sinapi { background:#dcfce7; color:#166534; }
+  .base-editado { background:#fef3c7; color:#92400e; }
+  .base-tcpo { background:#dbeafe; color:#1e40af; }
+  .base-manual { background:#f1f5f9; color:#475569; }
+  .action-btn-olho { padding:4px 8px; border-radius:6px; border:1px solid var(--slate-200); background:var(--slate-50); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--slate-500); transition:all .1s; font-family:'DM Sans',sans-serif; }
+  tr:hover .action-btn-olho { opacity:1; }
+  .action-btn-olho:hover { background:var(--slate-100); color:var(--slate-600); }
 
-  /* Footer */
-  .table-footer { background:var(--slate-900); border-top:2px solid var(--purple-700); padding:12px 24px; display:flex; align-items:center; justify-content:flex-end; gap:32px; flex-shrink:0; }
-  .footer-block { text-align:right; }
-  .footer-label { font-size:10px; font-weight:600; color:var(--slate-500); text-transform:uppercase; letter-spacing:.5px; }
-  .footer-value { font-family:'DM Mono',monospace; font-size:15px; font-weight:700; color:white; margin-top:2px; }
-  .footer-value.highlight { color:var(--purple-400); }
-  .footer-sep { width:1px; background:rgba(255,255,255,.08); height:36px; }
 
   /* SINAPI Panel */
   .sinapi-overlay { position:fixed; inset:0; z-index:40; background:rgba(15,23,42,.4); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:opacity .25s; }

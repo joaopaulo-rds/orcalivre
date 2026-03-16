@@ -14,6 +14,30 @@ const prisma   = require('../lib/prisma');
 
 const router = express.Router();
 
+// ─── 20 Capítulos PCI da Caixa ────────────────────────────
+const CAPITULOS_PCI = [
+  'BARRACÃO+LIG. PROVISÓRIA(ÁGUA/LUZ)+PROJETO/APROVS.',
+  'INFRAESTRUTURA (ESTACAS, BROCAS, BALDRAME, SAPATAS)',
+  'SUPRAESTRUTURA (VIGAS, PILARES, CINTAS, ESCADAS)',
+  'PAREDES E PAINÉIS',
+  'ESQUADRIAS',
+  'VIDROS E PLÁSTICOS',
+  'COBERTURAS (ESTRUTURA E TELHAS)',
+  'IMPERMEABILIZAÇÕES',
+  'REVESTIMENTOS INTERNOS',
+  'FORROS',
+  'REVESTIMENTOS EXTERNOS',
+  'PINTURAS',
+  'PISOS',
+  'ACABAMENTOS (SOLEIRAS, RODAPÉS, PEITORIL ETC)',
+  'INSTALAÇÕES ELÉTRICAS E TELEFÔNICAS',
+  'INSTALAÇÕES HIDRÁULICAS',
+  'INSTALAÇÕES: ESGOTO E ÁGUAS PLUVIAIS',
+  'LOUÇAS E METAIS',
+  'COMPLEMENTOS (LIMPEZA FINAL E CALAFETE)',
+  'OUTROS',
+];
+
 const validate = (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
@@ -143,7 +167,30 @@ router.get('/', async (req, res) => {
       },
       orderBy: { createdAt: 'desc' },
     });
-    res.json({ data });
+
+    // Contar apenas itens nível 3 (composições reais) para cada orçamento
+    const orcamentoIds = data.map(o => o.id);
+    const contagemNivel3 = await prisma.orcamentoItem.groupBy({
+      by: ['orcamentoId'],
+      where: {
+        orcamentoId: { in: orcamentoIds },
+        nivel: 3,
+      },
+      _count: { id: true },
+    });
+
+    // Mapear contagens por orcamentoId
+    const mapaContagem = Object.fromEntries(
+      contagemNivel3.map(c => [c.orcamentoId, c._count.id])
+    );
+
+    // Substituir _count.itens pelo total de nível 3
+    const dataCorrigida = data.map(o => ({
+      ...o,
+      _count: { itens: mapaContagem[o.id] ?? 0 },
+    }));
+
+    res.json({ data: dataCorrigida });
   } catch { res.status(500).json({ error: 'Erro ao listar orçamentos' }); }
 });
 
@@ -178,7 +225,7 @@ router.post('/', [
   body('bdiPercentual').optional().isFloat({ min: 0, max: 100 }),
 ], validate, async (req, res) => {
   try {
-    const { clienteId, nome, tipoObra, estado, desonerado, bdiPercentual, observacoes } = req.body;
+    const { clienteId, nome, tipoObra, estado, desonerado, bdiPercentual, observacoes, tipoPCI, enderecoObra, areaM2 } = req.body;
     const orc = await prisma.orcamento.create({
       data: {
         clienteId: clienteId || null, nome,
@@ -187,10 +234,27 @@ router.post('/', [
         desonerado: desonerado ?? true,
         bdiPercentual: bdiPercentual || null,
         observacoes: observacoes || null,
+        enderecoObra: enderecoObra || null,
+        areaM2: areaM2 ? Number(areaM2) : null,
         status: 'RASCUNHO',
       },
       include: { cliente: { select: { id: true, nome: true } } },
     });
+
+    // Auto-criar os 20 capítulos PCI quando solicitado
+    if (tipoPCI === true || tipoPCI === 'true') {
+      await prisma.orcamentoItem.createMany({
+        data: CAPITULOS_PCI.map((descricao, idx) => ({
+          orcamentoId: orc.id,
+          parentId:    null,
+          nivel:       1,
+          ordem:       idx,
+          codigo:      String(idx + 1).padStart(2, '0'),
+          descricao,
+        })),
+      });
+    }
+
     res.status(201).json(orc);
   } catch { res.status(500).json({ error: 'Erro ao criar orçamento' }); }
 });
@@ -200,7 +264,7 @@ router.post('/', [
 // ─────────────────────────────────────────────────────────
 router.put('/:id', [param('id').isUUID()], validate, async (req, res) => {
   try {
-    const { nome, clienteId, tipoObra, estado, desonerado, bdiPercentual, status, observacoes } = req.body;
+    const { nome, clienteId, tipoObra, estado, desonerado, bdiPercentual, status, observacoes, enderecoObra, areaM2 } = req.body;
     const orc = await prisma.orcamento.update({
       where: { id: req.params.id },
       data: {
@@ -212,6 +276,8 @@ router.put('/:id', [param('id').isUUID()], validate, async (req, res) => {
         ...(bdiPercentual !== undefined && { bdiPercentual }),
         ...(status        !== undefined && { status }),
         ...(observacoes   !== undefined && { observacoes }),
+        ...(enderecoObra  !== undefined && { enderecoObra }),
+        ...(areaM2        !== undefined && { areaM2: areaM2 ? Number(areaM2) : null }),
       },
       include: { cliente: { select: { id: true, nome: true } } },
     });
@@ -273,9 +339,39 @@ router.post('/:id/itens', [
       if (!parent) return res.status(400).json({ error: 'Pai inválido' });
     }
 
+    // Se item nível 3 tem parentId apontando para nível 1 (capítulo),
+    // criar grupo intermediário nível 2 automaticamente
+    let parentIdReal = parentId || null;
+    if (Number(nivel) === 3 && parentId) {
+      const pai = await prisma.orcamentoItem.findFirst({ where: { id: parentId, orcamentoId } });
+      if (pai && pai.nivel === 1) {
+        // Buscar grupo existente ou criar novo
+        let grupo = await prisma.orcamentoItem.findFirst({
+          where: { parentId: pai.id, nivel: 2, orcamentoId },
+          orderBy: { ordem: 'asc' },
+        });
+        if (!grupo) {
+          const aggGrp = await prisma.orcamentoItem.aggregate({
+            where: { orcamentoId, parentId: pai.id },
+            _max: { ordem: true },
+          });
+          grupo = await prisma.orcamentoItem.create({
+            data: {
+              orcamentoId,
+              parentId: pai.id,
+              nivel: 2,
+              ordem: (aggGrp._max.ordem ?? -1) + 1,
+              descricao: 'Grupo de serviços',
+            },
+          });
+        }
+        parentIdReal = grupo.id;
+      }
+    }
+
     // Próxima posição de ordem
     const agg = await prisma.orcamentoItem.aggregate({
-      where: { orcamentoId, parentId: parentId || null },
+      where: { orcamentoId, parentId: parentIdReal },
       _max:  { ordem: true },
     });
     const ordem = (agg._max.ordem ?? -1) + 1;
@@ -286,7 +382,7 @@ router.post('/:id/itens', [
     const item = await prisma.orcamentoItem.create({
       data: {
         orcamentoId,
-        parentId:     parentId || null,
+        parentId:      parentIdReal,
         nivel:        Number(nivel),
         ordem, codigo, descricao, unidade,
         quantidade:    qtd,
@@ -312,24 +408,29 @@ router.put('/:id/itens/:itemId', [
   param('id').isUUID(), param('itemId').isUUID(),
 ], validate, async (req, res) => {
   try {
-    const { descricao, unidade, quantidade, precoUnitario, codigo, insumoId } = req.body;
+    const { descricao, unidade, codigo, ordem, quantidade, precoUnitario, insumoId } = req.body;
     const atual = await prisma.orcamentoItem.findUnique({ where: { id: req.params.itemId } });
     if (!atual) return res.status(404).json({ error: 'Item não encontrado' });
 
-    const qtd  = quantidade    !== undefined ? Number(quantidade)    : Number(atual.quantidade   ?? 0);
-    const pUnit = precoUnitario !== undefined ? Number(precoUnitario) : Number(atual.precoUnitario ?? 0);
-
     const item = await prisma.orcamentoItem.update({
       where: { id: req.params.itemId },
-      data: {
-        ...(descricao     !== undefined && { descricao }),
-        ...(unidade       !== undefined && { unidade }),
-        ...(quantidade    !== undefined && { quantidade: Number(quantidade) }),
-        ...(precoUnitario !== undefined && { precoUnitario: Number(precoUnitario) }),
-        ...(codigo        !== undefined && { codigo }),
-        ...(insumoId      !== undefined && { insumoId }),
-        total: qtd && pUnit ? qtd * pUnit : null,
-      },
+      data: (() => {
+        const update = {};
+        if (descricao     !== undefined) update.descricao     = descricao;
+        if (unidade       !== undefined) update.unidade       = unidade;
+        if (codigo        !== undefined) update.codigo        = codigo;
+        if (ordem         !== undefined) update.ordem         = Number(ordem);
+        if (quantidade    !== undefined) update.quantidade    = quantidade    ? Number(quantidade)    : null;
+        if (precoUnitario !== undefined) update.precoUnitario = precoUnitario ? Number(precoUnitario) : null;
+        if (insumoId      !== undefined) update.insumoId      = insumoId;
+        // Recalcular total apenas se pelo menos um dos dois foi enviado
+        if (quantidade !== undefined || precoUnitario !== undefined) {
+          const qtd   = quantidade    !== undefined ? Number(quantidade)    : Number(atual.quantidade    ?? 0);
+          const pUnit = precoUnitario !== undefined ? Number(precoUnitario) : Number(atual.precoUnitario ?? 0);
+          update.total = qtd && pUnit ? qtd * pUnit : null;
+        }
+        return update;
+      })(),
     });
 
     if (atual.nivel === 3) await recalcularTotais(req.params.id);
@@ -396,12 +497,21 @@ router.post('/:id/itens/:itemId/vincular-insumo', [
     const { insumoId, desonerado = true } = req.body;
     const orcamentoId = req.params.id;
 
-    const insumo = await prisma.insumo.findUnique({ where: { id: insumoId } });
+    const insumo = await prisma.insumo.findUnique({
+      where:   { id: insumoId },
+      include: { precos: { orderBy: { createdAt: 'desc' }, take: 1 } },
+    });
     if (!insumo) return res.status(404).json({ error: 'Insumo não encontrado' });
 
-    const preco = desonerado
-      ? Number(insumo.precoDesonerado ?? insumo.precoNaoDesonerado ?? 0)
-      : Number(insumo.precoNaoDesonerado ?? 0);
+    // Tenta usar relação precos (nova estrutura), com fallback para campos legados
+    const precoReg = insumo.precos?.[0];
+    const preco = precoReg
+      ? (desonerado
+          ? Number(precoReg.precoDesonerado ?? precoReg.precoNaoDesonerado ?? precoReg.precoUnitario ?? 0)
+          : Number(precoReg.precoNaoDesonerado ?? precoReg.precoUnitario ?? 0))
+      : (desonerado
+          ? Number(insumo.precoDesonerado ?? insumo.precoNaoDesonerado ?? 0)
+          : Number(insumo.precoNaoDesonerado ?? 0));
 
     const itemAlvo = await prisma.orcamentoItem.findUnique({ where: { id: req.params.itemId } });
     if (!itemAlvo) return res.status(404).json({ error: 'Item não encontrado' });
@@ -569,6 +679,74 @@ router.post('/:id/itens/lote', [param('id').isUUID()], validate, async (req, res
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erro ao adicionar itens em lote' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────
+// PUT /api/orcamentos/:id/itens/:itemId/mover
+// Move um item para outro capítulo (cria grupo de serviços se necessário)
+// Body: { novoCapituloId: string }
+// ─────────────────────────────────────────────────────────
+router.put('/:id/itens/:itemId/mover', [
+  param('id').isUUID(),
+  param('itemId').isUUID(),
+  body('novoCapituloId').isUUID(),
+], validate, async (req, res) => {
+  try {
+    const { novoCapituloId } = req.body;
+    const orcamentoId = req.params.id;
+    const itemId = req.params.itemId;
+
+    const item = await prisma.orcamentoItem.findFirst({
+      where: { id: itemId, orcamentoId },
+    });
+    if (!item) return res.status(404).json({ error: 'Item não encontrado' });
+
+    const novoCapitulo = await prisma.orcamentoItem.findFirst({
+      where: { id: novoCapituloId, orcamentoId, nivel: 1 },
+    });
+    if (!novoCapitulo) return res.status(404).json({ error: 'Capítulo destino não encontrado' });
+
+    let grupoDestino = await prisma.orcamentoItem.findFirst({
+      where: { parentId: novoCapituloId, nivel: 2, orcamentoId },
+      orderBy: { ordem: 'asc' },
+    });
+
+    if (!grupoDestino) {
+      const aggGrp = await prisma.orcamentoItem.aggregate({
+        where: { orcamentoId, parentId: novoCapituloId },
+        _max: { ordem: true },
+      });
+      grupoDestino = await prisma.orcamentoItem.create({
+        data: {
+          orcamentoId,
+          parentId: novoCapituloId,
+          nivel: 2,
+          ordem: (aggGrp._max.ordem ?? -1) + 1,
+          descricao: 'Grupo de serviços',
+        },
+      });
+    }
+
+    const aggItem = await prisma.orcamentoItem.aggregate({
+      where: { orcamentoId, parentId: grupoDestino.id },
+      _max: { ordem: true },
+    });
+
+    const itemAtualizado = await prisma.orcamentoItem.update({
+      where: { id: itemId },
+      data: {
+        parentId: grupoDestino.id,
+        ordem: (aggItem._max.ordem ?? -1) + 1,
+      },
+      include: { insumo: { select: { codigo: true, fonte: true } } },
+    });
+
+    await recalcularTotais(orcamentoId);
+    res.json(itemAtualizado);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erro ao mover item' });
   }
 });
 

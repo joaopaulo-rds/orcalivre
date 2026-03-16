@@ -4,9 +4,9 @@
 // Sidebar e CSS base são fornecidos pelo AppShell.
 // ============================================================
 
-import { useState, useCallback, useId } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { pdf } from '@react-pdf/renderer';
 import { orcamentosApi, clientesApi, cubApi } from '../lib/api';
 import type { Orcamento, StatusOrcamento, TipoObra, EstimativaCub, EstimativaParametrosCub, Cliente } from '../lib/api';
@@ -72,108 +72,112 @@ function useToast() {
   const add = useCallback((msg: string, type: ToastType = 'info') => {
     const id = Date.now();
     setToasts(t => [...t, { id, msg, type }]);
-    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3000);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 12000);
   }, []);
   return { toasts, add };
 }
 
 // ─── Modal "Novo Orçamento" ────────────────────────────────
 
-interface ModalProps {
-  onClose:   () => void;
-  onSuccess: (id: string) => void;
-  addToast:  (msg: string, type: ToastType) => void;
-}
-
-function NovoOrcamentoModal({ onClose, onSuccess, addToast }: ModalProps) {
-  const qc = useQueryClient();
-  const formId = useId();
-
-  const [nome,      setNome]      = useState('');
+function NovoOrcamentoModal({
+  open, onClose, onCriado,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCriado: (id: string) => void;
+}) {
+  const [nome, setNome] = useState('');
   const [clienteId, setClienteId] = useState('');
-  const [estado,    setEstado]    = useState('');
-  const [tipoObra,  setTipoObra]  = useState<TipoObra>('NAO_DEFINIDO');
-  const [nomeErro,  setNomeErro]  = useState('');
+  const [estado, setEstado] = useState('GO');
+  const [desonerado, setDesonerado] = useState(false);
+  const [tipoPCI, setTipoPCI] = useState(true);
+  const [enderecoObra, setEnderecoObra] = useState('');
+  const [areaM2, setAreaM2] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const { data: clientesData, isLoading: loadingClientes } = useQuery({
-    queryKey: ['clientes-modal-orc'],
-    queryFn:  () => clientesApi.listar({ page: 1 }),
+  const { data: clientesData } = useQuery({
+    queryKey: ['clientes', 'dropdown'],
+    queryFn: () => clientesApi.listar(),
+    staleTime: 60_000,
   });
   const clientes = clientesData?.data ?? [];
 
-  const criar = useMutation({
-    mutationFn: (d: Parameters<typeof orcamentosApi.criar>[0]) =>
-      orcamentosApi.criar(d),
-    onSuccess: (orc) => {
-      qc.invalidateQueries({ queryKey: ['orcamentos'] });
-      addToast(`Orçamento "${orc.nome}" criado com sucesso`, 'success');
-      onSuccess(orc.id);
-    },
-    onError: (e: Error) => addToast(e.message, 'error'),
-  });
+  const ESTADOS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 
-  const handleSubmit = useCallback(() => {
-    const nomeTrim = nome.trim();
-    if (!nomeTrim) { setNomeErro('Nome é obrigatório'); return; }
-    setNomeErro('');
-    criar.mutate({
-      nome:      nomeTrim,
-      tipoObra,
-      clienteId: clienteId || null,
-      estado:    estado    || null,
-    } as Parameters<typeof orcamentosApi.criar>[0]);
-  }, [nome, tipoObra, clienteId, estado, criar]);
+  async function handleSubmit() {
+    if (!nome.trim()) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const orc = await orcamentosApi.criar({
+        nome: nome.trim(),
+        tipoObra: 'NAO_DEFINIDO',
+        clienteId: clienteId || null,
+        estado: estado || null,
+        desonerado,
+        tipoPCI,
+        enderecoObra: enderecoObra.trim() || null,
+        areaM2: areaM2 ? Number(areaM2) : null,
+      } as Parameters<typeof orcamentosApi.criar>[0] & { tipoPCI?: boolean; enderecoObra?: string | null; areaM2?: number | null });
+      onCriado(orc.id);
+    } catch (err: unknown) {
+      setError((err as Error).message ?? 'Erro ao criar orçamento.');
+      setLoading(false);
+    }
+  }
+
+  if (!open) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-box" onClick={e => e.stopPropagation()}>
-        <div className="modal-header">
-          <div>
-            <div className="modal-supra">NOVO ORÇAMENTO</div>
-            <h2 className="modal-title">Criar orçamento</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
+
+        {/* Header */}
+        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-violet-500 rounded-lg flex items-center justify-center text-base">
+              🏗
+            </div>
+            <h2 className="font-bold text-sm tracking-wide">Novo Orçamento</h2>
           </div>
-          <button className="modal-close-btn" onClick={onClose}>✕</button>
+          <button
+            onClick={onClose}
+            className="text-slate-400 hover:text-white transition-colors text-lg leading-none"
+          >
+            ✕
+          </button>
         </div>
 
-        <div className="modal-body">
-          <div className="field-group">
-            <label htmlFor={`${formId}-nome`} className="field-label">
-              Nome do orçamento <span className="required-star">*</span>
+        {/* Body */}
+        <div className="p-6 space-y-4">
+
+          {/* Nome */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+              Nome do Orçamento <span className="text-red-500">*</span>
             </label>
             <input
-              id={`${formId}-nome`}
-              className={`field-input ${nomeErro ? 'field-input-error' : ''}`}
-              type="text"
-              placeholder="Ex: CASA 01 — João Silva"
-              value={nome}
-              onChange={e => { setNome(e.target.value); if (nomeErro) setNomeErro(''); }}
               autoFocus
+              type="text"
+              value={nome}
+              onChange={e => setNome(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleSubmit()}
+              placeholder="Ex: Casa Residencial — João Silva"
+              className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
             />
-            {nomeErro && <span className="field-error">{nomeErro}</span>}
           </div>
 
-          <div className="field-group">
-            <label htmlFor={`${formId}-tipo`} className="field-label">Tipo de Obra</label>
+          {/* Cliente */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+              Cliente
+            </label>
             <select
-              id={`${formId}-tipo`}
-              className="field-input"
-              value={tipoObra}
-              onChange={e => setTipoObra(e.target.value as TipoObra)}
-            >
-              {TIPOS_OBRA.map(t => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field-group">
-            <label htmlFor={`${formId}-cliente`} className="field-label">Cliente (opcional)</label>
-            <select
-              id={`${formId}-cliente`}
-              className="field-input"
               value={clienteId}
               onChange={e => setClienteId(e.target.value)}
-              disabled={loadingClientes}
+              className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
             >
               <option value="">— Sem cliente —</option>
               {clientes.map(c => (
@@ -182,33 +186,137 @@ function NovoOrcamentoModal({ onClose, onSuccess, addToast }: ModalProps) {
             </select>
           </div>
 
-          <div className="field-group">
-            <label htmlFor={`${formId}-estado`} className="field-label">Estado UF (opcional)</label>
-            <select
-              id={`${formId}-estado`}
-              className="field-input"
-              value={estado}
-              onChange={e => setEstado(e.target.value)}
-            >
-              <option value="">— Selecione —</option>
-              {ESTADOS_BR.map(uf => (
-                <option key={uf} value={uf}>{uf}</option>
-              ))}
-            </select>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+              Endereço da Obra
+            </label>
+            <input
+              type="text"
+              value={enderecoObra}
+              onChange={e => setEnderecoObra(e.target.value)}
+              placeholder="Ex: Rua das Flores, 123 — Goiânia/GO"
+              className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
+            />
           </div>
-        </div>
 
-        <div className="modal-footer">
-          <button className="btn btn-ghost" onClick={onClose} disabled={criar.isPending}>
-            Cancelar
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={handleSubmit}
-            disabled={criar.isPending}
-          >
-            {criar.isPending ? 'Criando…' : '+ Criar Orçamento'}
-          </button>
+          {/* Tipo de Orçamento */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+              Tipo de Orçamento
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { value: true,  label: 'PCI Caixa', desc: '20 capítulos fixos', icon: '🏦' },
+                { value: false, label: 'Livre',     desc: 'Capítulos personalizados', icon: '📋' },
+              ].map(opt => (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  onClick={() => setTipoPCI(opt.value)}
+                  className={`p-3 rounded-lg border-2 text-left transition-all ${
+                    tipoPCI === opt.value
+                      ? 'border-violet-500 bg-violet-50'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="text-lg mb-1">{opt.icon}</div>
+                  <div className={`text-sm font-semibold ${tipoPCI === opt.value ? 'text-violet-700' : 'text-slate-700'}`}>
+                    {opt.label}
+                  </div>
+                  <div className="text-xs text-slate-400 mt-0.5">{opt.desc}</div>
+                </button>
+              ))}
+            </div>
+            {tipoPCI && (
+              <p className="mt-2 text-xs text-slate-400 bg-slate-50 rounded-lg px-3 py-2">
+                ℹ Os 20 capítulos da planilha PCI da Caixa serão criados automaticamente.
+              </p>
+            )}
+          </div>
+
+          {/* Estado + Desonerado */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                Estado (UF)
+              </label>
+              <select
+                value={estado}
+                onChange={e => setEstado(e.target.value)}
+                className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
+              >
+                {ESTADOS.map(uf => (
+                  <option key={uf} value={uf}>{uf}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                Tabela SINAPI
+              </label>
+              <button
+                type="button"
+                onClick={() => setDesonerado(v => !v)}
+                className={`w-full h-10 rounded-lg border-2 text-sm font-medium transition-all flex items-center justify-between px-3 ${
+                  desonerado
+                    ? 'border-violet-500 bg-violet-50 text-violet-700'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                }`}
+              >
+                <span>{desonerado ? 'Com desoneração' : 'Sem desoneração'}</span>
+                <div className={`w-8 h-4 rounded-full relative transition-colors ${desonerado ? 'bg-violet-500' : 'bg-slate-200'}`}>
+                  <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white shadow transition-all ${desonerado ? 'left-4' : 'left-0.5'}`} />
+                </div>
+              </button>
+              <p className="text-xs text-slate-400 mt-1">
+                {desonerado ? 'INSS sobre faturamento' : 'INSS sobre folha'}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+              Área Total da Obra (m²)
+            </label>
+            <div className="relative">
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={areaM2}
+                onChange={e => setAreaM2(e.target.value)}
+                placeholder="Ex: 120"
+                className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent pr-12"
+              />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">m²</span>
+            </div>
+          </div>
+
+          {/* Erro */}
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-sm text-red-600">
+              ⚠ {error}
+            </div>
+          )}
+
+          {/* Botões */}
+          <div className="flex gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={!nome.trim() || loading}
+              className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
+            >
+              {loading ? 'Criando…' : '+ Criar Orçamento'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -465,6 +573,78 @@ function SecaoEstimativasCub({ clienteId, addToast }: SecaoEstimativasProps) {
   );
 }
 
+// ─── Menu de ações por orçamento ───────────────────────────
+
+function MenuAcoesOrcamento({
+  onDuplicar,
+  onRenomear,
+  onTrocarCliente,
+  onExcluir,
+}: {
+  onDuplicar: () => void;
+  onRenomear: () => void;
+  onTrocarCliente: () => void;
+  onExcluir: () => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const [pos, setPos] = useState({ top: 0, right: 0 });
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!aberto) return;
+    function handleClick(e: MouseEvent) {
+      if (
+        menuRef.current && !menuRef.current.contains(e.target as Node) &&
+        btnRef.current && !btnRef.current.contains(e.target as Node)
+      ) setAberto(false);
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [aberto]);
+
+  function handleOpen(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (aberto) { setAberto(false); return; }
+    const rect = btnRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const menuHeight = 160;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top = spaceBelow < menuHeight ? rect.top - menuHeight - 4 : rect.bottom + 4;
+    setPos({ top, right: window.innerWidth - rect.right });
+    setAberto(true);
+  }
+
+  return (
+    <div style={{ position: 'relative', display: 'inline-block' }}>
+      <button ref={btnRef} onClick={handleOpen} className="orc-menu-btn" title="Ações">
+        ☰
+      </button>
+      {aberto && (
+        <div
+          ref={menuRef}
+          style={{ position: 'fixed', top: pos.top, right: pos.right, zIndex: 1000 }}
+          className="orc-menu-dropdown"
+        >
+          <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onRenomear(); }}>
+            <span>✏</span> Renomear
+          </button>
+          <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onTrocarCliente(); }}>
+            <span>👤</span> Trocar cliente
+          </button>
+          <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onDuplicar(); }}>
+            <span>⧉</span> Duplicar
+          </button>
+          <div style={{ height: 1, background: '#e2e8f0', margin: '4px 0' }} />
+          <button className="orc-menu-item orc-menu-danger" onClick={e => { e.stopPropagation(); setAberto(false); onExcluir(); }}>
+            <span>✕</span> Excluir
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Skeleton de loading ───────────────────────────────────
 
 function TableSkeleton() {
@@ -491,6 +671,172 @@ export default function OrcamentosPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { toasts, add: addToast } = useToast();
   const [showModal, setShowModal] = useState(false);
+  const qc = useQueryClient();
+  const [renomearOrc, setRenomearOrc] = useState<{ id: string; nome: string } | null>(null);
+  const [novoNome, setNovoNome] = useState('');
+  const [trocarClienteOrc, setTrocarClienteOrc] = useState<{ id: string; nome: string } | null>(null);
+  const [novoClienteId, setNovoClienteId] = useState('');
+  const [confirmarExclusao, setConfirmarExclusao] = useState<{ id: string; nome: string } | null>(null);
+  const [processando, setProcessando] = useState(false);
+
+  const { data: clientesData } = useQuery({
+    queryKey: ['clientes', 'dropdown'],
+    queryFn: () => clientesApi.listar(),
+    staleTime: 60_000,
+  });
+  const clientes = clientesData?.data ?? [];
+
+  async function handleDuplicar(orc: Orcamento) {
+    setProcessando(true);
+    addToast(`Duplicando "${orc.nome}"… aguarde`, 'info');
+    try {
+      // 1. Buscar orçamento original completo com todos os itens
+      const original = await orcamentosApi.buscarPorId(orc.id);
+
+      // 2. Criar novo orçamento com TODOS os campos relevantes
+      const novoOrc = await orcamentosApi.criar({
+        nome: (() => {
+          const nomeBase = orc.nome.replace(/ \(cópia(?: \d+)?\)$/, '');
+          const nomesExistentes = orcamentos.map(o => o.nome);
+          let candidato = `${nomeBase} (cópia)`;
+          let contador = 2;
+          while (nomesExistentes.includes(candidato)) {
+            candidato = `${nomeBase} (cópia ${contador})`;
+            contador++;
+          }
+          return candidato;
+        })(),
+        tipoObra: orc.tipoObra,
+        clienteId: orc.clienteId ?? null,
+        estado: orc.estado ?? null,
+        desonerado: orc.desonerado,
+        bdiPercentual: orc.bdiPercentual ?? null,
+        enderecoObra: (orc as Orcamento & { enderecoObra?: string | null }).enderecoObra ?? null,
+        areaM2: (orc as Orcamento & { areaM2?: string | null }).areaM2 ? Number((orc as Orcamento & { areaM2?: string | null }).areaM2) : null,
+      } as Parameters<typeof orcamentosApi.criar>[0] & { enderecoObra?: string | null; areaM2?: number | null });
+
+      // 3. Se não tem itens, termina aqui
+      if (!original.itens || original.itens.length === 0) {
+        addToast(`"${orc.nome}" duplicado com sucesso`, 'success');
+        qc.invalidateQueries({ queryKey: ['orcamentos', filtroClienteId] });
+        qc.refetchQueries({ queryKey: ['orcamentos', filtroClienteId] });
+        return;
+      }
+
+      // 4. Separar itens por nível
+      const itensOriginais = original.itens as Array<{
+        id: string; nivel: number; parentId: string | null;
+        ordem: number; codigo: string | null; descricao: string;
+        unidade: string | null; quantidade: number | null; precoUnitario: number | null;
+      }>;
+
+      const niveis1 = itensOriginais.filter(i => i.nivel === 1).sort((a, b) => a.ordem - b.ordem);
+      const niveis2 = itensOriginais.filter(i => i.nivel === 2).sort((a, b) => a.ordem - b.ordem);
+      const niveis3 = itensOriginais.filter(i => i.nivel === 3).sort((a, b) => a.ordem - b.ordem);
+
+      // 5. Mapa de IDs antigos → novos
+      const mapaIds: Record<string, string> = {};
+
+      // 6. Criar capítulos (nível 1)
+      for (const cap of niveis1) {
+        const novoItem = await orcamentosApi.adicionarItem(novoOrc.id, {
+          nivel: 1,
+          descricao: cap.descricao,
+          codigo: cap.codigo ?? undefined,
+          ordem: cap.ordem,
+        });
+        mapaIds[cap.id] = novoItem.id;
+      }
+
+      // 7. Criar grupos (nível 2)
+      for (const grp of niveis2) {
+        const novoParentId = grp.parentId ? mapaIds[grp.parentId] : undefined;
+        const novoItem = await orcamentosApi.adicionarItem(novoOrc.id, {
+          nivel: 2,
+          parentId: novoParentId,
+          descricao: grp.descricao,
+          codigo: grp.codigo ?? undefined,
+          ordem: grp.ordem,
+        });
+        mapaIds[grp.id] = novoItem.id;
+      }
+
+      // 8. Criar itens (nível 3)
+      for (const item of niveis3) {
+        const novoParentId = item.parentId ? mapaIds[item.parentId] : undefined;
+        await orcamentosApi.adicionarItem(novoOrc.id, {
+          nivel: 3,
+          parentId: novoParentId,
+          descricao: item.descricao,
+          codigo: item.codigo ?? undefined,
+          unidade: item.unidade ?? undefined,
+          quantidade: item.quantidade ?? undefined,
+          precoUnitario: item.precoUnitario ?? undefined,
+          ordem: item.ordem,
+        });
+      }
+
+      // 9. Sucesso — forçar reload da lista
+      addToast(`"${orc.nome}" duplicado com sucesso!`, 'success');
+      setTimeout(() => {
+        qc.invalidateQueries({ queryKey: ['orcamentos', filtroClienteId] });
+        qc.refetchQueries({ queryKey: ['orcamentos', filtroClienteId] });
+      }, 300);
+
+    } catch (err) {
+      console.error('Erro ao duplicar:', err);
+      addToast('Erro ao duplicar orçamento', 'error');
+    } finally {
+      setProcessando(false);
+    }
+  }
+
+  async function handleRenomear() {
+    if (!renomearOrc || !novoNome.trim()) return;
+    setProcessando(true);
+    try {
+      await orcamentosApi.atualizar(renomearOrc.id, { nome: novoNome.trim() });
+      qc.invalidateQueries({ queryKey: ['orcamentos', filtroClienteId] });
+      addToast('Orçamento renomeado', 'success');
+      setRenomearOrc(null);
+      setNovoNome('');
+    } catch {
+      addToast('Erro ao renomear', 'error');
+    } finally {
+      setProcessando(false);
+    }
+  }
+
+  async function handleTrocarCliente() {
+    if (!trocarClienteOrc) return;
+    setProcessando(true);
+    try {
+      await orcamentosApi.atualizar(trocarClienteOrc.id, { clienteId: novoClienteId || null });
+      qc.invalidateQueries({ queryKey: ['orcamentos', filtroClienteId] });
+      addToast('Cliente atualizado', 'success');
+      setTrocarClienteOrc(null);
+      setNovoClienteId('');
+    } catch {
+      addToast('Erro ao trocar cliente', 'error');
+    } finally {
+      setProcessando(false);
+    }
+  }
+
+  async function handleExcluir() {
+    if (!confirmarExclusao) return;
+    setProcessando(true);
+    try {
+      await orcamentosApi.excluir(confirmarExclusao.id);
+      qc.invalidateQueries({ queryKey: ['orcamentos', filtroClienteId] });
+      addToast('Orçamento excluído', 'info');
+      setConfirmarExclusao(null);
+    } catch {
+      addToast('Erro ao excluir orçamento', 'error');
+    } finally {
+      setProcessando(false);
+    }
+  }
 
   // Filtro por cliente (vindo de /clientes → "Ver orçamentos")
   const filtroClienteId   = searchParams.get('clienteId')   ?? undefined;
@@ -499,7 +845,7 @@ export default function OrcamentosPage() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['orcamentos', filtroClienteId],
     queryFn:  () => orcamentosApi.listar(filtroClienteId ? { clienteId: filtroClienteId } : undefined),
-    staleTime: 30_000,
+    staleTime: 0,
   });
 
   const orcamentos: Orcamento[] = data?.data ?? [];
@@ -581,54 +927,45 @@ export default function OrcamentosPage() {
                 <tr>
                   <th>Nome</th>
                   <th>Cliente</th>
-                  <th>Tipo</th>
                   <th>Data</th>
                   <th className="right">Total com BDI</th>
-                  <th>Status</th>
+                  <th style={{ width: 48 }}></th>
                 </tr>
               </thead>
               <tbody>
-                {orcamentos.map(orc => {
-                  const st = STATUS_CONFIG[orc.status] ?? STATUS_CONFIG.RASCUNHO;
-                  return (
-                    <tr
-                      key={orc.id}
-                      className="orc-row"
-                      onClick={() => handleRowClick(orc.id)}
-                    >
-                      <td>
-                        <div className="orc-td">
-                          <span className="orc-nome">{orc.nome}</span>
-                          {orc._count && orc._count.itens > 0 && (
-                            <span className="orc-itens-badge">{orc._count.itens} itens</span>
-                          )}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="orc-td orc-cliente">
-                          {orc.cliente?.nome ?? <span className="orc-empty-cell">—</span>}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="orc-td orc-tipo">{TIPO_LABEL[orc.tipoObra]}</div>
-                      </td>
-                      <td>
-                        <div className="orc-td orc-data">{fmtDate(orc.createdAt)}</div>
-                      </td>
-                      <td>
-                        <div className="orc-td orc-total right">{fmtBRL(orc.totalComBdi)}</div>
-                      </td>
-                      <td>
-                        <div className="orc-td">
-                          <span className={`status-badge ${st.cls}`}>
-                            <span className="status-dot" />
-                            {st.label}
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {orcamentos.map(orc => (
+                  <tr key={orc.id} className="orc-row" onClick={() => handleRowClick(orc.id)}>
+                    <td>
+                      <div className="orc-td">
+                        <span className="orc-nome">{orc.nome}</span>
+                        {orc._count && orc._count.itens > 0 && (
+                          <span className="orc-itens-badge">{orc._count.itens} itens</span>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="orc-td orc-cliente">
+                        {orc.cliente?.nome ?? <span className="orc-empty-cell">—</span>}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="orc-td orc-data">{fmtDate(orc.createdAt)}</div>
+                    </td>
+                    <td>
+                      <div className="orc-td orc-total right">{fmtBRL(orc.totalComBdi)}</div>
+                    </td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <div className="orc-td" style={{ justifyContent: 'center' }}>
+                        <MenuAcoesOrcamento
+                          onDuplicar={() => handleDuplicar(orc)}
+                          onRenomear={() => { setRenomearOrc({ id: orc.id, nome: orc.nome }); setNovoNome(orc.nome); }}
+                          onTrocarCliente={() => { setTrocarClienteOrc({ id: orc.id, nome: orc.nome }); setNovoClienteId(orc.clienteId ?? ''); }}
+                          onExcluir={() => setConfirmarExclusao({ id: orc.id, nome: orc.nome })}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -643,26 +980,128 @@ export default function OrcamentosPage() {
         />
       )}
 
+      {/* Modal Renomear */}
+      {renomearOrc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setRenomearOrc(null)} />
+          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-violet-500 rounded-lg flex items-center justify-center">✏</div>
+                <h2 className="font-bold text-sm">Renomear Orçamento</h2>
+              </div>
+              <button onClick={() => setRenomearOrc(null)} className="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Novo nome</label>
+                <input
+                  autoFocus type="text" value={novoNome}
+                  onChange={e => setNovoNome(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleRenomear()}
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                />
+              </div>
+              <div className="flex gap-3">
+                <button onClick={() => setRenomearOrc(null)} className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">Cancelar</button>
+                <button onClick={handleRenomear} disabled={!novoNome.trim() || processando} className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50 rounded-lg transition-colors">
+                  {processando ? 'Salvando…' : 'Salvar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Trocar Cliente */}
+      {trocarClienteOrc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setTrocarClienteOrc(null)} />
+          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">👤</div>
+                <h2 className="font-bold text-sm">Trocar Cliente</h2>
+              </div>
+              <button onClick={() => setTrocarClienteOrc(null)} className="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-slate-500">Orçamento: <strong className="text-slate-700">{trocarClienteOrc.nome}</strong></p>
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Cliente</label>
+                <select value={novoClienteId} onChange={e => setNovoClienteId(e.target.value)}
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white">
+                  <option value="">— Sem cliente —</option>
+                  {clientes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                </select>
+              </div>
+              <div className="flex gap-3">
+                <button onClick={() => setTrocarClienteOrc(null)} className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">Cancelar</button>
+                <button onClick={handleTrocarCliente} disabled={processando} className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50 rounded-lg transition-colors">
+                  {processando ? 'Salvando…' : 'Confirmar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Confirmar Exclusão */}
+      {confirmarExclusao && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setConfirmarExclusao(null)} />
+          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
+            <div className="bg-red-900 text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-red-500 rounded-lg flex items-center justify-center">✕</div>
+                <h2 className="font-bold text-sm">Confirmar exclusão</h2>
+              </div>
+              <button onClick={() => setConfirmarExclusao(null)} className="text-red-300 hover:text-white text-lg leading-none">✕</button>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-slate-600">Tem certeza que deseja excluir o orçamento:</p>
+              <div className="bg-slate-50 rounded-lg px-4 py-3">
+                <p className="text-sm font-semibold text-slate-700">{confirmarExclusao.nome}</p>
+              </div>
+              <p className="text-xs text-slate-400">Esta ação não pode ser desfeita. Todos os capítulos e itens serão excluídos permanentemente.</p>
+              <div className="flex gap-3">
+                <button onClick={() => setConfirmarExclusao(null)} className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">Cancelar</button>
+                <button onClick={handleExcluir} disabled={processando} className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-lg transition-colors">
+                  {processando ? 'Excluindo…' : 'Sim, excluir'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal criação */}
+      <NovoOrcamentoModal
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        onCriado={handleModalSuccess}
+      />
+
       {/* Toast */}
-      <div className="toast-container">
+      <div style={{ position: 'fixed', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: 8, pointerEvents: 'none', alignItems: 'center' }}>
         {toasts.map(t => (
-          <div key={t.id} className={`toast toast-${t.type}`}>
-            <span className="toast-icon">
+          <div key={t.id} style={{
+            display: 'flex', alignItems: 'center', gap: 12,
+            padding: '14px 24px', borderRadius: 12,
+            fontSize: 14, fontWeight: 600, color: 'white',
+            boxShadow: '0 8px 32px rgba(0,0,0,.25)',
+            minWidth: 320, maxWidth: 480,
+            background: t.type === 'success' ? '#16a34a' : t.type === 'error' ? '#dc2626' : '#7c3aed',
+            pointerEvents: 'auto',
+            whiteSpace: 'nowrap',
+          }}>
+            <span style={{ fontSize: 18, flexShrink: 0 }}>
               {t.type === 'success' ? '✓' : t.type === 'error' ? '✕' : 'ℹ'}
             </span>
             {t.msg}
           </div>
         ))}
       </div>
-
-      {/* Modal criação */}
-      {showModal && (
-        <NovoOrcamentoModal
-          onClose={() => setShowModal(false)}
-          onSuccess={handleModalSuccess}
-          addToast={addToast}
-        />
-      )}
     </>
   );
 }
@@ -722,6 +1161,20 @@ const PAGE_CSS = `
   .field-input-error { border-color:var(--red-600); }
   .field-input-error:focus { box-shadow:0 0 0 3px rgba(220,38,38,.1); }
   .field-error  { font-size:12px; color:var(--red-600); }
+  .orc-menu-btn { padding:4px 10px; border-radius:6px; border:1px solid var(--slate-200); background:var(--slate-50); cursor:pointer; font-size:13px; color:var(--slate-500); transition:all .1s; font-family:'DM Sans',sans-serif; }
+  .orc-menu-btn:hover { background:var(--slate-100); border-color:var(--slate-300); }
+  .orc-menu-dropdown { position:absolute; right:0; top:calc(100% + 4px); background:white; border:1px solid var(--slate-200); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.12); z-index:100; min-width:160px; padding:4px; }
+  .orc-menu-item { width:100%; display:flex; align-items:center; gap:8px; padding:8px 12px; border:none; background:transparent; cursor:pointer; font-size:13px; color:var(--slate-700); border-radius:7px; transition:background .1s; font-family:'DM Sans',sans-serif; text-align:left; }
+  .orc-menu-item:hover { background:var(--slate-100); }
+  .orc-menu-danger { color:var(--red-600); }
+  .orc-menu-danger:hover { background:#fee2e2; }
+  .toast-container { position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+  .toast { display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:10px; font-size:13px; font-weight:500; color:white; box-shadow:0 4px 16px rgba(0,0,0,.2); pointer-events:auto; animation:toast-in .2s ease; min-width:260px; max-width:380px; }
+  .toast-success { background:#16a34a; }
+  .toast-error   { background:#dc2626; }
+  .toast-info    { background:#7c3aed; }
+  .toast-icon    { font-size:14px; flex-shrink:0; }
+  @keyframes toast-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 `;
 
 const CUB_CSS = `

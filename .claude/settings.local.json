@@ -17,7 +17,20 @@
       "Bash(npm run dev:*)",
       "Bash(npx tsc --noEmit)",
       "Bash(npm install @react-pdf/renderer)",
-      "Bash(node -e \"const t = require\\(''@react-pdf/renderer''\\); console.log\\(Object.keys\\(t\\).filter\\(k => k.includes\\(''tyle''\\) || k.includes\\(''rop''\\)\\)\\)\")"
+      "Bash(node -e \"const t = require\\(''@react-pdf/renderer''\\); console.log\\(Object.keys\\(t\\).filter\\(k => k.includes\\(''tyle''\\) || k.includes\\(''rop''\\)\\)\\)\")",
+      "Bash(npx prisma migrate dev --name add_cub_models)",
+      "Bash(node src/scripts/seedProjetosPadrao.js)",
+      "Bash(node -e \":*)",
+      "Bash(npx prisma:*)",
+      "Bash(node -e \"require\\(''xlsx''\\); console.log\\(''xlsx OK''\\)\")",
+      "Bash(node scripts/importarSinapi.js --arquivo=\"F:\\\\00-ARQUIVOS-ANTIGOS\\\\00-OBRAS\\\\00-CUSTOS-DA-OBRA\\\\00-SINAPI\\\\SINAPI-2026-01-formato-xlsx\\\\SINAPI_Referência_2026_01.xlsx\" --mes=1 --ano=2026)",
+      "Bash(dir \"F:\\\\00-ARQUIVOS-ANTIGOS\\\\18-APP-CRIADOS\\\\MEU_APP_ORCAMENTO\\\\backend\" /s /b)",
+      "Bash(findstr \"insumos.js\")",
+      "Bash(dir \"F:\\\\00-ARQUIVOS-ANTIGOS\\\\18-APP-CRIADOS\\\\MEU_APP_ORCAMENTO\\\\frontend\\\\src\" /s /b)",
+      "Bash(npm run:*)",
+      "Bash(findstr /n \"enderecoObra\\\\|areaM2\\\\|endereco\\\\|area\" \"F:\\\\00-ARQUIVOS-ANTIGOS\\\\18-APP-CRIADOS\\\\MEU_APP_ORCAMENTO\\\\backend\\\\prisma\\\\schema.prisma\")",
+      "Bash(set PRISMA_MIGRATE_SKIP_GENERATE=1)",
+      "Bash(findstr /n \"_count\\\\|include\\\\|itens\\\\|nivel\" \"F:\\\\00-ARQUIVOS-ANTIGOS\\\\18-APP-CRIADOS\\\\MEU_APP_ORCAMENTO\\\\backend\\\\routes\\\\orcamentos.js\")"
     ]
   }
 }

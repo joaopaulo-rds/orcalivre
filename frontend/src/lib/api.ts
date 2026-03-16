@@ -43,12 +43,16 @@ export interface Insumo {
   codigo: string;
   descricao: string;
   unidade: string | null;
-  precoDesonerado: number | null;
-  precoNaoDesonerado: number | null;
+  // Campo achatado retornado pela API quando uf é informada
+  precoUnitario: string | null;
+  uf?: string | null;
   fonte: FonteInsumo;
-  estado: string | null;
-  categoria: string | null;
-  dataReferencia: string | null;
+  estado?: string | null;
+  classificacao: string | null;
+  origemPreco?: string | null;
+  // Campos legados (mantidos para compatibilidade com código existente)
+  precoDesonerado?: number | null;
+  precoNaoDesonerado?: number | null;
 }
 
 // ─── Item do orçamento (nó da árvore) ──────────────────────
@@ -89,6 +93,8 @@ export interface Orcamento {
   totalComBdi: number | null;
   status: StatusOrcamento;
   observacoes: string | null;
+  enderecoObra?: string | null;
+  areaM2?: string | null;
   createdAt: string;
   updatedAt: string;
   _count?: { itens: number };
@@ -235,7 +241,7 @@ export interface BuscaLivreResultado {
 // API — INSUMOS
 // ═══════════════════════════════════════════════════════════
 export const insumosApi = {
-  buscar: (params: { busca?: string; estado?: string; fonte?: string; page?: number; limit?: number }) =>
+  buscar: (params: { busca?: string; uf?: string; desonerado?: boolean; fonte?: string; page?: number; limit?: number }) =>
     api.get<PaginatedResponse<Insumo>>('/insumos', { params }).then(r => r.data),
 
   buscarPorId: (id: string) =>
@@ -284,6 +290,7 @@ export const orcamentosApi = {
     quantidade?: number;
     precoUnitario?: number;
     insumoId?: string;
+    ordem?: number;
   }) =>
     api.post<OrcamentoItem>(`/orcamentos/${orcamentoId}/itens`, data).then(r => r.data),
 
@@ -313,6 +320,11 @@ export const orcamentosApi = {
     quantidade?: number; precoUnitario?: number;
   }>) =>
     api.post(`/orcamentos/${orcamentoId}/itens/lote`, { itens }).then(r => r.data),
+
+  adicionarItensLote: async (id: string, itens: unknown[]) => {
+    const { data } = await api.post(`/orcamentos/${id}/itens/lote`, { itens });
+    return data;
+  },
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -583,4 +595,100 @@ export interface EstimativaCub {
   criadoEm:           string;
   clienteId:          string | null;
   parametros:         EstimativaParametrosCub | null;
+}
+
+// ─── SINAPI — Insumos, Composições e Versões ─────────────────────────────────
+
+import type {
+  Insumo as InsumoSinapi,
+  Composicao,
+  VersaoSinapi,
+  StatsSinapi,
+  RespostaPaginada,
+} from '../types/sinapi'
+
+export interface BuscarInsumosParams {
+  busca?: string
+  uf?: string
+  desonerado?: boolean
+  fonte?: string
+  naoContem?: string
+  page?: number
+  limit?: number
+}
+
+export interface BuscarComposicoesParams {
+  busca?: string
+  uf?: string
+  desonerado?: boolean
+  grupo?: string
+  naoContem?: string
+  page?: number
+  limit?: number
+}
+
+export const sinapiApi = {
+  async buscarInsumos(params: BuscarInsumosParams): Promise<RespostaPaginada<InsumoSinapi>> {
+    const { data } = await api.get<RespostaPaginada<InsumoSinapi>>('/insumos', {
+      params: {
+        ...params,
+        desonerado: params.desonerado !== undefined ? String(params.desonerado) : undefined,
+      },
+    })
+    return data
+  },
+
+  async buscarInsumoPorCodigo(codigo: string, uf?: string, desonerado?: boolean): Promise<InsumoSinapi | null> {
+    try {
+      const { data } = await api.get<InsumoSinapi>(`/insumos/por-codigo/${codigo}`, {
+        params: {
+          uf,
+          desonerado: desonerado !== undefined ? String(desonerado) : undefined,
+        },
+      })
+      return data
+    } catch {
+      return null
+    }
+  },
+
+  async buscarComposicoes(params: BuscarComposicoesParams): Promise<RespostaPaginada<Composicao>> {
+    const { data } = await api.get<RespostaPaginada<Composicao>>('/composicoes', {
+      params: {
+        ...params,
+        desonerado: params.desonerado !== undefined ? String(params.desonerado) : undefined,
+      },
+    })
+    return data
+  },
+
+  async detalheComposicao(codigo: string, uf?: string, desonerado?: boolean): Promise<Composicao> {
+    const { data } = await api.get<Composicao>(`/composicoes/${codigo}`, {
+      params: {
+        uf,
+        desonerado: desonerado !== undefined ? String(desonerado) : undefined,
+      },
+    })
+    return data
+  },
+
+  async buscarGrupos(): Promise<string[]> {
+    const { data } = await api.get<string[]>('/composicoes/grupos')
+    return data
+  },
+
+  async stats(): Promise<StatsSinapi> {
+    const { data } = await api.get<StatsSinapi>('/sinapi/stats')
+    return data
+  },
+
+  async versaoAtiva(): Promise<VersaoSinapi> {
+    const { data } = await api.get<VersaoSinapi>('/sinapi/versao/ativa')
+    return data
+  },
+
+  async versoes(): Promise<VersaoSinapi[]> {
+    const { data } = await api.get<VersaoSinapi[]>('/sinapi/versoes')
+    return data
+  },
 }
