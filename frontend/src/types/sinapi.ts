@@ -35,6 +35,8 @@ export interface ComposicaoInsumo {
   itemDescricao: string
   unidade: string
   coeficiente: string
+  // Preço unitário do insumo/sub-composição na UF solicitada (enriquecido pelo backend quando uf é informada)
+  precoUnitario?: string | null
 }
 
 export interface ComposicaoPreco {

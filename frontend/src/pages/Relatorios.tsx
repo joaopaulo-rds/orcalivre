@@ -4,12 +4,13 @@
 // Lista orçamentos com busca e exibe relatório completo.
 // ============================================================
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import * as XLSX from 'xlsx';
 import { orcamentosApi, sinapiApi } from '../lib/api';
 import type { Orcamento, OrcamentoDetalhe, OrcamentoItemNode, FonteInsumo } from '../lib/api';
 import type { VersaoSinapi } from '../types/sinapi';
+import { useRelatorioCache } from '../hooks/useRelatorioCache';
 
 // ─── Helpers ────────────────────────────────────────────────
 
@@ -32,6 +33,11 @@ function fmtDataLonga(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', {
     day: '2-digit', month: 'long', year: 'numeric',
   });
+}
+
+function fmtDataCache(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 }
 
 // Retorna todos os itens nível 3 descendentes de um nó
@@ -272,6 +278,113 @@ const PAGE_CSS = `
     border-color: var(--slate-300);
     color: var(--slate-800);
   }
+  .rel-btn-acao.outros {
+    border-color: var(--purple-300);
+    color: var(--purple-700);
+  }
+  .rel-btn-acao.outros:hover {
+    background: var(--purple-50);
+    border-color: var(--purple-400);
+    color: var(--purple-800);
+  }
+
+  /* ── Modal Outros Relatórios ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.5);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-box {
+    background: white;
+    border-radius: 14px;
+    width: 520px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 64px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  .modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--slate-100);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .modal-header-info { flex: 1; }
+  .modal-header-titulo {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--slate-900);
+    margin-bottom: 6px;
+  }
+  .modal-header-nome {
+    font-size: 13px;
+    color: var(--slate-600);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: var(--slate-400);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: color .12s, background .12s;
+  }
+  .modal-close:hover { color: var(--slate-700); background: var(--slate-100); }
+  .modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-card {
+    border: 1px solid var(--slate-200);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: background .1s, border-color .1s;
+  }
+  .modal-card:hover { background: var(--slate-50); border-color: var(--slate-300); }
+  .modal-card-icon { font-size: 22px; flex-shrink: 0; }
+  .modal-card-info { flex: 1; }
+  .modal-card-nome {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--slate-800);
+    margin-bottom: 2px;
+  }
+  .modal-card-desc { font-size: 12px; color: var(--slate-500); }
+  .modal-btn-gerar {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--purple-300);
+    background: var(--purple-50);
+    color: var(--purple-700);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background .12s;
+  }
+  .modal-btn-gerar:hover { background: var(--purple-100); }
 `;
 
 // CSS específico do relatório (isolado)
@@ -714,6 +827,32 @@ const RELATORIO_CSS = `
     margin: 0 28px;
   }
 
+  /* ── Badge de cache ── */
+  .rpt-cache-badge {
+    background: #f0fdf4;
+    border-bottom: 1px solid #bbf7d0;
+    padding: 5px 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #15803d;
+    font-family: 'DM Sans', sans-serif;
+    flex-shrink: 0;
+  }
+  .rpt-cache-recalcular {
+    background: none;
+    border: 1px solid #86efac;
+    border-radius: 5px;
+    color: #16a34a;
+    font-size: 11px;
+    padding: 2px 8px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background .12s;
+  }
+  .rpt-cache-recalcular:hover { background: #dcfce7; }
+
   /* ── Barra de ações (fora da impressão) ── */
   .rpt-action-bar {
     background: white;
@@ -743,6 +882,109 @@ const RELATORIO_CSS = `
     color: #7c3aed;
     background: #ede9fe;
     padding: 1px 7px;
+    border-radius: 4px;
+  }
+
+  /* ── Curva ABC ── */
+  .rpt-abc-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .rpt-abc-card {
+    border-radius: 8px;
+    padding: 12px 16px;
+  }
+  .rpt-abc-card-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .rpt-abc-card-value {
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 2px;
+  }
+  .rpt-abc-card-sub {
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .rpt-abc-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+  }
+  .rpt-abc-sep td {
+    padding: 5px 14px;
+    background: #f1f5f9;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    text-align: center;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  /* ── Tabela Resumo por Capítulo ── */
+  .rpt-resumo-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .rpt-resumo-table thead tr {
+    background: #1e293b;
+    color: white;
+  }
+  .rpt-resumo-table thead th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: white;
+  }
+  .rpt-resumo-table thead th.right { text-align: right; }
+  .rpt-resumo-table tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    vertical-align: middle;
+  }
+  .rpt-resumo-table tbody tr:hover td { background: #fafafa; }
+  .rpt-resumo-table tbody tr.cap-total td {
+    padding: 12px 14px;
+    background: #1e293b;
+    color: white;
+    font-weight: 700;
+    border-top: 2px solid #334155;
+    border-bottom: none;
+  }
+  .rpt-bar-bg {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    min-width: 80px;
+  }
+  .rpt-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #7c3aed, #a78bfa);
     border-radius: 4px;
   }
 
@@ -900,6 +1142,53 @@ const RELATORIO_CSS = `
     .rpt-rodape-col-esq  { page-break-inside: avoid !important; break-inside: avoid !important; }
     .rpt-footer-box.obs  { page-break-inside: avoid !important; break-inside: avoid !important; overflow: visible !important; height: auto !important; }
     .rpt-assinatura-bar  { page-break-inside: avoid !important; break-inside: avoid !important; }
+
+    /* ── Curva ABC (impressão) ── */
+    .rpt-abc-cards { gap: 6px !important; margin-bottom: 10px !important; }
+    .rpt-abc-card {
+      padding: 8px 10px !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rpt-abc-card-value { font-size: 12px !important; }
+    .rpt-abc-badge {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rpt-abc-sep td {
+      padding: 4px 8px !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* ── Tabela Resumo por Capítulo (impressão) ── */
+    .rpt-resumo-table { font-size: 10px !important; }
+    .rpt-resumo-table thead tr {
+      background: #334155 !important;
+      background-color: #334155 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rpt-resumo-table thead th {
+      padding: 7px 8px !important;
+      font-size: 8px !important;
+      color: white !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rpt-resumo-table tbody td { padding: 8px 10px !important; }
+    .rpt-resumo-table tbody tr.cap-total td {
+      background: #1e293b !important;
+      background-color: #1e293b !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rpt-bar-fill {
+      background: #7c3aed !important;
+      background-color: #7c3aed !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
 
     /* ── 8. Cores exatas na impressão ── */
     * {
@@ -1260,6 +1549,1233 @@ function RelatorioView({ orc, versaoSinapi, onVoltar, onExportarExcel, excelLoad
   );
 }
 
+// ─── Resumo por Capítulo ─────────────────────────────────────
+
+interface ResumoPorCapituloProps {
+  orc: OrcamentoDetalhe;
+  versaoSinapi: { mes: number; ano: number } | null;
+  onVoltar: () => void;
+  onExportarExcel: () => void;
+  excelLoading: boolean;
+  onRecalcular?: () => void;
+}
+
+function ResumoPorCapituloView({ orc, versaoSinapi, onVoltar, onExportarExcel, excelLoading, onRecalcular }: ResumoPorCapituloProps) {
+  const cache = useRelatorioCache<{ ok: true }>('resumo-capitulo', orc.id, orc.updatedAt);
+  const [cacheInfo, setCacheInfo] = useState<{ geradoEm: string } | null>(null);
+
+  useEffect(() => {
+    const c = cache.getCache();
+    if (c) { setCacheInfo({ geradoEm: c.geradoEm }); }
+    else    { cache.setCache({ ok: true }); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function recalcular() { cache.clearCache(); onRecalcular?.(); }
+
+  const hoje = new Date().toISOString();
+  const arvore = orc.arvore ?? [];
+
+  const totalSemBdi = Number(orc.totalSemBdi ?? 0);
+  const bdi         = Number(orc.bdiPercentual ?? 0);
+  const valorBdi    = totalSemBdi * (bdi / 100);
+  const totalComBdi = Number(orc.totalComBdi ?? 0) || (totalSemBdi + valorBdi);
+  const areaM2      = orc.areaM2 ? Number(orc.areaM2) : null;
+  const custoM2     = areaM2 && areaM2 > 0 ? totalComBdi / areaM2 : null;
+
+  const sinapiStr = versaoSinapi
+    ? `${String(versaoSinapi.mes).padStart(2, '0')}/${versaoSinapi.ano}`
+    : '—';
+
+  const capitulos = arvore.map((cap, idx) => {
+    const subtotal = subtotalCapitulo(cap);
+    const perc     = totalSemBdi > 0 ? (subtotal / totalSemBdi * 100) : 0;
+    return { cap, idx, subtotal, perc };
+  });
+
+  return (
+    <div className="rpt-print-root" style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+      <style>{RELATORIO_CSS}</style>
+
+      {/* Barra de ações */}
+      <div className="rpt-action-bar no-print">
+        <button className="btn btn-ghost btn-sm" onClick={onVoltar} style={{ padding: '4px 10px' }}>
+          ← Voltar
+        </button>
+        <div className="rpt-action-center">
+          <span className="rpt-action-title">Resumo por Capítulo</span>
+          <span style={{ fontSize: 12, color: '#64748b' }}>{orc.nome}</span>
+          {orc.numeroOrcamento && (
+            <span className="rpt-action-numero">{orc.numeroOrcamento}</span>
+          )}
+        </div>
+        <button
+          className="btn btn-ghost btn-sm"
+          onClick={onExportarExcel}
+          disabled={excelLoading}
+          style={{ padding: '4px 10px', opacity: excelLoading ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
+        >
+          {excelLoading ? '⏳ Gerando...' : '📊 Excel'}
+        </button>
+        <button
+          className="btn btn-primary btn-sm"
+          onClick={() => window.print()}
+          style={{ padding: '4px 12px' }}
+          title="Dica: no diálogo do Chrome, desmarque 'Cabeçalhos e rodapés'"
+        >
+          📄 PDF
+        </button>
+      </div>
+
+      {/* Badge de cache */}
+      {cacheInfo && (
+        <div className="rpt-cache-badge no-print">
+          ⚡ Carregado do cache · gerado em {fmtDataCache(cacheInfo.geradoEm)}
+          <button className="rpt-cache-recalcular" onClick={recalcular}>🔄 Recalcular</button>
+        </div>
+      )}
+
+      {/* Área rolável */}
+      <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
+        <div className="rpt-wrap">
+
+          {/* Cabeçalho roxo */}
+          <div className="rpt-header">
+            <div className="rpt-logo-row">
+              <div className="rpt-logo-icon">🏗</div>
+              <div>
+                <div className="rpt-logo-text">ObrasMais · Sistema de Orçamento de Obras</div>
+                <div className="rpt-logo-sub">Documento gerado automaticamente</div>
+              </div>
+            </div>
+            <div className="rpt-title">{orc.nome}</div>
+            <div className="rpt-subtitle">
+              Resumo por Capítulo · Emitido em {fmtDataLonga(hoje)}
+            </div>
+            <div className="rpt-meta-grid">
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Cliente</div>
+                <div className="rpt-meta-value">{orc.cliente?.nome ?? '—'}</div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Área da Obra</div>
+                <div className="rpt-meta-value">
+                  {areaM2 ? `${areaM2.toLocaleString('pt-BR')} m²` : '—'}
+                </div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Data de Emissão</div>
+                <div className="rpt-meta-value">{fmtData(hoje)}</div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Versão SINAPI</div>
+                <div className="rpt-meta-value">{sinapiStr}</div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Nº do Orçamento</div>
+                <div className="rpt-meta-value" style={{ fontFamily: 'monospace', letterSpacing: '.5px' }}>
+                  {orc.numeroOrcamento ?? '—'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Resumo executivo */}
+          <div
+            className="rpt-resumo"
+            style={{ gridTemplateColumns: `repeat(${custoM2 ? 5 : 4}, 1fr)` }}
+          >
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">Total sem BDI</div>
+              <div className="rpt-resumo-value">{fmtBRL(totalSemBdi)}</div>
+              <div className="rpt-resumo-sub">{arvore.length} capítulo{arvore.length !== 1 ? 's' : ''}</div>
+            </div>
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">BDI</div>
+              <div className="rpt-resumo-value">{bdi.toFixed(2).replace('.', ',')}%</div>
+              <div className="rpt-resumo-sub">{orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}</div>
+            </div>
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">Valor BDI</div>
+              <div className="rpt-resumo-value">{fmtBRL(valorBdi)}</div>
+              <div className="rpt-resumo-sub">Incidência sobre custo direto</div>
+            </div>
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">Total com BDI</div>
+              <div className="rpt-resumo-value destaque">{fmtBRL(totalComBdi)}</div>
+              <div className="rpt-resumo-sub">Valor final da proposta</div>
+            </div>
+            {custoM2 && (
+              <div className="rpt-resumo-card">
+                <div className="rpt-resumo-label">Custo/m²</div>
+                <div className="rpt-resumo-value destaque">{fmtBRL(custoM2)}</div>
+                <div className="rpt-resumo-sub">{areaM2?.toLocaleString('pt-BR')} m² de área</div>
+              </div>
+            )}
+          </div>
+
+          {/* Tabela de capítulos */}
+          <div className="rpt-table-wrap">
+            <div className="rpt-section-title">Distribuição por Capítulo</div>
+            <table className="rpt-resumo-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 40 }}>Nº</th>
+                  <th>Capítulo</th>
+                  <th className="right" style={{ width: 150 }}>Total (R$)</th>
+                  <th className="right" style={{ width: 90 }}>% do Total</th>
+                  <th style={{ width: 160 }}>Participação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {capitulos.map(({ cap, idx, subtotal, perc }) => (
+                  <tr key={cap.id}>
+                    <td style={{ color: '#64748b', fontFamily: "'DM Mono', monospace", fontSize: 12 }}>
+                      {String(idx + 1).padStart(2, '0')}
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span className="rpt-cap-badge" />
+                        <span style={{ fontWeight: 600, color: '#1e293b' }}>{cap.descricao}</span>
+                      </div>
+                    </td>
+                    <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
+                      {fmtBRL(subtotal)}
+                    </td>
+                    <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#6d28d9', fontWeight: 600 }}>
+                      {perc.toFixed(1)}%
+                    </td>
+                    <td>
+                      <div className="rpt-bar-bg">
+                        <div className="rpt-bar-fill" style={{ width: `${perc}%` }} />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {capitulos.length === 0 && (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: 'center', color: '#94a3b8', padding: '20px 14px', fontStyle: 'italic' }}>
+                      Nenhum capítulo encontrado
+                    </td>
+                  </tr>
+                )}
+                <tr className="cap-total">
+                  <td colSpan={2}>TOTAL GERAL</td>
+                  <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>{fmtBRL(totalSemBdi)}</td>
+                  <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>100,0%</td>
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Caixa de total geral */}
+          <div style={{ padding: '0 28px 28px' }}>
+            <div className="rpt-total-box">
+              <div className="rpt-total-topo">
+                <div className="rpt-total-label">
+                  Total Geral do Orçamento (com BDI {bdi.toFixed(2).replace('.', ',')}%)
+                </div>
+                <div className="rpt-total-sub">
+                  {arvore.length} capítulo{arvore.length !== 1 ? 's' : ''}
+                  {areaM2 ? ` · ${areaM2.toLocaleString('pt-BR')} m²` : ''} · SINAPI {sinapiStr}
+                </div>
+              </div>
+              <div className="rpt-total-centro">
+                <div className="rpt-total-value">{fmtBRL(totalComBdi)}</div>
+              </div>
+              {custoM2 ? (
+                <div className="rpt-total-rodape">
+                  <div className="rpt-total-m2">Custo/m²: {fmtBRL(custoM2)}</div>
+                </div>
+              ) : (
+                <div style={{ borderTop: '1px solid rgba(255,255,255,.2)', paddingTop: 8 }} />
+              )}
+            </div>
+          </div>
+
+          {/* Observações + Assinatura */}
+          <div className="rpt-assinatura-bar">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+              <div className="rpt-footer-box obs">
+                <div className="rpt-footer-title">Observações</div>
+                <ul className="rpt-obs-lista">
+                  <li>
+                    Orçamento elaborado com base na tabela SINAPI {sinapiStr}{' '}
+                    ({orc.estado ?? 'BR'}), modalidade {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
+                  </li>
+                  <li>BDI de {bdi.toFixed(2).replace('.', ',')}% calculado conforme metodologia TCU.</li>
+                  <li>Preços sujeitos a reajuste conforme variação do INCC.</li>
+                  <li>Quantitativos baseados em projeto fornecido pelo cliente.</li>
+                  <li>Não inclui custos de projeto, regularização ou licenças.</li>
+                </ul>
+                <div className="rpt-validade">
+                  Validade desta proposta: 30 dias a partir da data de emissão.
+                </div>
+              </div>
+              <div className="rpt-footer-box">
+                <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
+                <div className="rpt-assinatura-linha" />
+                <div className="rpt-assinatura-nome">Eng. Nakamura · Engenheiro Civil</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Linha final */}
+          <div className="rpt-doc-line">
+            Documento gerado pelo sistema ObrasMais v1.0 · {fmtDataLonga(hoje)}
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Curva ABC do Orçamento ──────────────────────────────────
+
+interface CurvaAbcProps extends ResumoPorCapituloProps {
+  tituloSecao?: string;
+  subtituloSecao?: string;
+  observacaoEspecifica?: string;
+  filtrarItens?: (item: OrcamentoItemNode) => boolean;
+}
+
+function CurvaAbcView({
+  orc, versaoSinapi, onVoltar, onExportarExcel, excelLoading, onRecalcular,
+  tituloSecao = 'Curva ABC do Orçamento',
+  subtituloSecao,
+  observacaoEspecifica,
+  filtrarItens,
+}: CurvaAbcProps) {
+  const cache = useRelatorioCache<{ ok: true }>('curva-abc', orc.id, orc.updatedAt);
+  const [cacheInfo, setCacheInfo] = useState<{ geradoEm: string } | null>(null);
+
+  useEffect(() => {
+    const c = cache.getCache();
+    if (c) { setCacheInfo({ geradoEm: c.geradoEm }); }
+    else    { cache.setCache({ ok: true }); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function recalcular() { cache.clearCache(); onRecalcular?.(); }
+
+  const hoje = new Date().toISOString();
+  const arvore = orc.arvore ?? [];
+
+  const totalSemBdi = Number(orc.totalSemBdi ?? 0);
+  const bdi         = Number(orc.bdiPercentual ?? 0);
+  const valorBdi    = totalSemBdi * (bdi / 100);
+  const totalComBdi = Number(orc.totalComBdi ?? 0) || (totalSemBdi + valorBdi);
+  const areaM2      = orc.areaM2 ? Number(orc.areaM2) : null;
+  const custoM2     = areaM2 && areaM2 > 0 ? totalComBdi / areaM2 : null;
+
+  const sinapiStr = versaoSinapi
+    ? `${String(versaoSinapi.mes).padStart(2, '0')}/${versaoSinapi.ano}`
+    : '—';
+
+  // Lógica ABC — ordena por valor total decrescente e classifica
+  const todosItens = arvore.flatMap(getItensNivel3).filter(filtrarItens ?? (() => true));
+  const itensOrdenados = todosItens
+    .map(item => ({
+      ...item,
+      totalCalc: Number(item.quantidade ?? 0) * Number(item.precoUnitario ?? 0),
+    }))
+    .sort((a, b) => b.totalCalc - a.totalCalc);
+
+  // totalBase: usa totalSemBdi do orçamento; fallback para soma dos itens calculados
+  const totalBase = totalSemBdi > 0
+    ? totalSemBdi
+    : itensOrdenados.reduce((s, i) => s + i.totalCalc, 0);
+
+  let acumulado = 0;
+  type ItemAbc = (typeof itensOrdenados)[number] & {
+    pos: number;
+    perc: number;
+    acumulado: number;
+    classe: 'A' | 'B' | 'C';
+  };
+  const itensAbc: ItemAbc[] = itensOrdenados.map((item, i) => {
+    const perc = totalBase > 0 ? (item.totalCalc / totalBase * 100) : 0;
+    const acumuladoAntes = acumulado;
+    acumulado += perc;
+    let classe: 'A' | 'B' | 'C';
+    if (acumuladoAntes < 80) classe = 'A';
+    else if (acumuladoAntes < 95) classe = 'B';
+    else classe = 'C';
+    return { ...item, pos: i + 1, perc, acumulado, classe };
+  });
+
+  // Estatísticas por classe
+  const statsAbc = (['A', 'B', 'C'] as const).map(cls => {
+    const items = itensAbc.filter(i => i.classe === cls);
+    const total = items.reduce((s, i) => s + i.totalCalc, 0);
+    const perc  = totalBase > 0 ? total / totalBase * 100 : 0;
+    return { cls, count: items.length, total, perc };
+  });
+
+  const classeConfig = {
+    A: { bg: '#fef2f2', border: '#fecaca', cor: '#dc2626', label: 'Classe A', desc: 'Alto impacto — aprox. 80% do valor total' },
+    B: { bg: '#fffbeb', border: '#fde68a', cor: '#d97706', label: 'Classe B', desc: 'Médio impacto — faixa de 80% a 95%' },
+    C: { bg: '#f0fdf4', border: '#bbf7d0', cor: '#16a34a', label: 'Classe C', desc: 'Baixo impacto — acima de 95% acumulado' },
+  };
+
+  return (
+    <div className="rpt-print-root" style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+      <style>{RELATORIO_CSS}</style>
+
+      {/* Barra de ações */}
+      <div className="rpt-action-bar no-print">
+        <button className="btn btn-ghost btn-sm" onClick={onVoltar} style={{ padding: '4px 10px' }}>
+          ← Voltar
+        </button>
+        <div className="rpt-action-center">
+          <span className="rpt-action-title">{tituloSecao}</span>
+          <span style={{ fontSize: 12, color: '#64748b' }}>{orc.nome}</span>
+          {orc.numeroOrcamento && (
+            <span className="rpt-action-numero">{orc.numeroOrcamento}</span>
+          )}
+        </div>
+        <button
+          className="btn btn-ghost btn-sm"
+          onClick={onExportarExcel}
+          disabled={excelLoading}
+          style={{ padding: '4px 10px', opacity: excelLoading ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
+        >
+          {excelLoading ? '⏳ Gerando...' : '📊 Excel'}
+        </button>
+        <button
+          className="btn btn-primary btn-sm"
+          onClick={() => window.print()}
+          style={{ padding: '4px 12px' }}
+          title="Dica: no diálogo do Chrome, desmarque 'Cabeçalhos e rodapés'"
+        >
+          📄 PDF
+        </button>
+      </div>
+
+      {/* Badge de cache */}
+      {cacheInfo && (
+        <div className="rpt-cache-badge no-print">
+          ⚡ Carregado do cache · gerado em {fmtDataCache(cacheInfo.geradoEm)}
+          <button className="rpt-cache-recalcular" onClick={recalcular}>🔄 Recalcular</button>
+        </div>
+      )}
+
+      {/* Área rolável */}
+      <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
+        <div className="rpt-wrap">
+
+          {/* Cabeçalho roxo */}
+          <div className="rpt-header">
+            <div className="rpt-logo-row">
+              <div className="rpt-logo-icon">🏗</div>
+              <div>
+                <div className="rpt-logo-text">ObrasMais · Sistema de Orçamento de Obras</div>
+                <div className="rpt-logo-sub">Documento gerado automaticamente</div>
+              </div>
+            </div>
+            <div className="rpt-title">{orc.nome}</div>
+            <div className="rpt-subtitle">
+              {tituloSecao} · Emitido em {fmtDataLonga(hoje)}
+            </div>
+            <div className="rpt-meta-grid">
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Cliente</div>
+                <div className="rpt-meta-value">{orc.cliente?.nome ?? '—'}</div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Área da Obra</div>
+                <div className="rpt-meta-value">
+                  {areaM2 ? `${areaM2.toLocaleString('pt-BR')} m²` : '—'}
+                </div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Data de Emissão</div>
+                <div className="rpt-meta-value">{fmtData(hoje)}</div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Versão SINAPI</div>
+                <div className="rpt-meta-value">{sinapiStr}</div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Nº do Orçamento</div>
+                <div className="rpt-meta-value" style={{ fontFamily: 'monospace', letterSpacing: '.5px' }}>
+                  {orc.numeroOrcamento ?? '—'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Resumo executivo */}
+          <div
+            className="rpt-resumo"
+            style={{ gridTemplateColumns: `repeat(${custoM2 ? 5 : 4}, 1fr)` }}
+          >
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">Total sem BDI</div>
+              <div className="rpt-resumo-value">{fmtBRL(totalSemBdi)}</div>
+              <div className="rpt-resumo-sub">{itensAbc.length} iten{itensAbc.length !== 1 ? 's' : ''}</div>
+            </div>
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">BDI</div>
+              <div className="rpt-resumo-value">{bdi.toFixed(2).replace('.', ',')}%</div>
+              <div className="rpt-resumo-sub">{orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}</div>
+            </div>
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">Valor BDI</div>
+              <div className="rpt-resumo-value">{fmtBRL(valorBdi)}</div>
+              <div className="rpt-resumo-sub">Incidência sobre custo direto</div>
+            </div>
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">Total com BDI</div>
+              <div className="rpt-resumo-value destaque">{fmtBRL(totalComBdi)}</div>
+              <div className="rpt-resumo-sub">Valor final da proposta</div>
+            </div>
+            {custoM2 && (
+              <div className="rpt-resumo-card">
+                <div className="rpt-resumo-label">Custo/m²</div>
+                <div className="rpt-resumo-value destaque">{fmtBRL(custoM2)}</div>
+                <div className="rpt-resumo-sub">{areaM2?.toLocaleString('pt-BR')} m² de área</div>
+              </div>
+            )}
+          </div>
+
+          {/* Tabela ABC */}
+          <div className="rpt-table-wrap">
+            <div className="rpt-section-title">{tituloSecao}</div>
+            {subtituloSecao && (
+              <div style={{ fontSize: 11, color: '#64748b', marginBottom: 12, marginTop: -6 }}>
+                {subtituloSecao}
+              </div>
+            )}
+
+            {/* Cards de resumo por classe */}
+            <div className="rpt-abc-cards">
+              {statsAbc.map(({ cls, count, perc }) => {
+                const cfg = classeConfig[cls];
+                return (
+                  <div
+                    key={cls}
+                    className="rpt-abc-card"
+                    style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}
+                  >
+                    <div className="rpt-abc-card-label" style={{ color: cfg.cor }}>{cfg.label}</div>
+                    <div className="rpt-abc-card-value" style={{ color: cfg.cor }}>
+                      {perc.toFixed(1)}% do valor
+                    </div>
+                    <div className="rpt-abc-card-sub" style={{ color: cfg.cor }}>
+                      {count} iten{count !== 1 ? 's' : ''}
+                    </div>
+                    <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>{cfg.desc}</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <table className="rpt-resumo-table" style={{ tableLayout: 'fixed' }}>
+              <colgroup>
+                <col style={{ width: 40 }} />
+                <col style={{ width: 70 }} />
+                <col />
+                <col style={{ width: 45 }} />
+                <col style={{ width: 90 }} />
+                <col style={{ width: 100 }} />
+                <col style={{ width: 110 }} />
+                <col style={{ width: 55 }} />
+                <col style={{ width: 65 }} />
+                <col style={{ width: 55 }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Pos.</th>
+                  <th>Código</th>
+                  <th>Descrição</th>
+                  <th>Un</th>
+                  <th className="right">Qtd</th>
+                  <th className="right">Preço Unit.</th>
+                  <th className="right">Total (R$)</th>
+                  <th className="right">%</th>
+                  <th className="right">% Acum.</th>
+                  <th>Classe</th>
+                </tr>
+              </thead>
+              <tbody>
+                {itensAbc.flatMap((item, i) => {
+                  const prevClasse = i > 0 ? itensAbc[i - 1].classe : null;
+                  const showSep = prevClasse !== null && prevClasse !== item.classe;
+                  const cfg = classeConfig[item.classe];
+                  const rows: JSX.Element[] = [];
+                  if (showSep) {
+                    rows.push(
+                      <tr key={`sep-${item.id}`} className="rpt-abc-sep">
+                        <td colSpan={10}>— CLASSE {item.classe} —</td>
+                      </tr>
+                    );
+                  }
+                  rows.push(
+                    <tr key={item.id}>
+                      <td style={{ color: '#64748b', fontFamily: "'DM Mono', monospace", fontSize: 11 }}>
+                        {String(item.pos).padStart(2, '0')}
+                      </td>
+                      <td style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: '#64748b' }}>
+                        {item.codigo ?? '—'}
+                      </td>
+                      <td style={{ color: '#1e293b', lineHeight: 1.4 }}>{item.descricao}</td>
+                      <td style={{ color: '#64748b', whiteSpace: 'nowrap' }}>{item.unidade ?? '—'}</td>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#475569' }}>
+                        {item.quantidade != null
+                          ? Number(item.quantidade).toLocaleString('pt-BR', { maximumFractionDigits: 4 })
+                          : '—'}
+                      </td>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#475569' }}>
+                        {fmtBRL(item.precoUnitario)}
+                      </td>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
+                        {fmtBRL(item.totalCalc)}
+                      </td>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#6d28d9' }}>
+                        {item.perc.toFixed(1)}%
+                      </td>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
+                        {item.acumulado.toFixed(1)}%
+                      </td>
+                      <td>
+                        <span className="rpt-abc-badge" style={{ background: cfg.cor }}>
+                          {item.classe}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                  return rows;
+                })}
+                {itensAbc.length === 0 && (
+                  <tr>
+                    <td colSpan={10} style={{ textAlign: 'center', color: '#94a3b8', padding: '20px 14px', fontStyle: 'italic' }}>
+                      Nenhum item encontrado
+                    </td>
+                  </tr>
+                )}
+                <tr className="cap-total">
+                  <td colSpan={7}>TOTAL GERAL</td>
+                  <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>{fmtBRL(totalBase)}</td>
+                  <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>100,0%</td>
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Caixa de total geral */}
+          <div style={{ padding: '0 28px 28px' }}>
+            <div className="rpt-total-box">
+              <div className="rpt-total-topo">
+                <div className="rpt-total-label">
+                  Total Geral do Orçamento (com BDI {bdi.toFixed(2).replace('.', ',')}%)
+                </div>
+                <div className="rpt-total-sub">
+                  {itensAbc.length} iten{itensAbc.length !== 1 ? 's' : ''} · {arvore.length} capítulo{arvore.length !== 1 ? 's' : ''}
+                  {areaM2 ? ` · ${areaM2.toLocaleString('pt-BR')} m²` : ''} · SINAPI {sinapiStr}
+                </div>
+              </div>
+              <div className="rpt-total-centro">
+                <div className="rpt-total-value">{fmtBRL(totalComBdi)}</div>
+              </div>
+              {custoM2 ? (
+                <div className="rpt-total-rodape">
+                  <div className="rpt-total-m2">Custo/m²: {fmtBRL(custoM2)}</div>
+                </div>
+              ) : (
+                <div style={{ borderTop: '1px solid rgba(255,255,255,.2)', paddingTop: 8 }} />
+              )}
+            </div>
+          </div>
+
+          {/* Observações + Assinatura */}
+          <div className="rpt-assinatura-bar">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+              <div className="rpt-footer-box obs">
+                <div className="rpt-footer-title">Observações</div>
+                <ul className="rpt-obs-lista">
+                  {observacaoEspecifica && <li>{observacaoEspecifica}</li>}
+                  <li>Itens classe A representam aprox. 80% do custo — recebem controle prioritário de preços e quantitativos.</li>
+                  <li>Itens classe B compõem a faixa de 80% a 95% do custo total.</li>
+                  <li>Itens classe C são de menor impacto financeiro individual (acima de 95% acumulado).</li>
+                  <li>
+                    Base SINAPI {sinapiStr} ({orc.estado ?? 'BR'}), modalidade{' '}
+                    {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
+                  </li>
+                </ul>
+              </div>
+              <div className="rpt-footer-box">
+                <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
+                <div className="rpt-assinatura-linha" />
+                <div className="rpt-assinatura-nome">Eng. Nakamura · Engenheiro Civil</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Linha final */}
+          <div className="rpt-doc-line">
+            Documento gerado pelo sistema ObrasMais v1.0 · {fmtDataLonga(hoje)}
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Curva ABC dos Materiais ──────────────────────────────────
+
+const PALAVRAS_MAO_DE_OBRA = [
+  // Ofícios básicos
+  'SERVENTE', 'PEDREIRO', 'CARPINTEIRO', 'ENCANADOR',
+  'ELETRICISTA', 'PINTOR', 'ARMADOR',
+  // Trabalhadores por regime / encargos
+  'HORISTA', 'ENCARGOS COMPLEMENTARES',
+  // Funções de operação e supervisão
+  'OPERADOR', 'OFICIAL', 'AJUDANTE', 'MOTORISTA', 'VIGIA',
+  'MESTRE', 'ENCARREGADO', 'TÉCNICO', 'ENGENHEIRO', 'TOPÓGRAFO', 'AUXILIAR',
+  // Ofícios especializados
+  'CALDEIREIRO', 'MONTADOR', 'SOLDADOR', 'SERRALHEIRO',
+  'IMPERMEABILIZADOR', 'AZULEJISTA', 'GESSEIRO', 'MARMORISTA',
+  'VIDRACEIRO', 'JARDINEIRO',
+];
+
+function isDescricaoMaterial(desc: string): boolean {
+  const upper = desc.toUpperCase();
+  return !PALAVRAS_MAO_DE_OBRA.some(p => upper.includes(p));
+}
+
+// Insumo já resolvido com quantidade real (coeficientes acumulados × qtd do orçamento)
+interface InsumoResolvido {
+  itemCodigo: string;
+  itemDescricao: string;
+  unidade: string;
+  quantidade: number;    // quantidade real = produto de todos os coeficientes até este nível
+  precoUnitario: number; // preço unitário do insumo na UF solicitada
+}
+
+/**
+ * Busca recursiva de insumos dentro de uma composição SINAPI.
+ * Desce em subcomposições (itemTipo === 'COMPOSICAO') até profundidade máxima 4.
+ * O set `visitados` previne loops em referências cíclicas.
+ * Cada ramo recebe uma cópia do set para não bloquear irmãos.
+ */
+async function resolverInsumosRecursivo(
+  codigo: string,
+  quantidadeParent: number,
+  uf: string,
+  desonerado: boolean,
+  profundidade = 0,
+  visitados: Set<string> = new Set(),
+): Promise<InsumoResolvido[]> {
+  if (profundidade > 4 || visitados.has(codigo)) return [];
+  visitados.add(codigo);
+
+  let comp;
+  try {
+    comp = await sinapiApi.detalheComposicao(codigo, uf || undefined, desonerado);
+  } catch {
+    return [];
+  }
+
+  const resultado: InsumoResolvido[] = [];
+
+  for (const it of comp.itens ?? []) {
+    const coef     = Number(it.coeficiente);
+    const qtdFilho = coef * quantidadeParent;
+
+    if (it.itemTipo === 'INSUMO') {
+      resultado.push({
+        itemCodigo:    it.itemCodigo,
+        itemDescricao: it.itemDescricao,
+        unidade:       it.unidade,
+        quantidade:    qtdFilho,
+        precoUnitario: Number(it.precoUnitario ?? 0),
+      });
+    } else if (it.itemTipo === 'COMPOSICAO') {
+      // Cópia do set para não bloquear ramos irmãos
+      const filhos = await resolverInsumosRecursivo(
+        it.itemCodigo,
+        qtdFilho,
+        uf,
+        desonerado,
+        profundidade + 1,
+        new Set(visitados),
+      );
+      resultado.push(...filhos);
+    }
+  }
+
+  return resultado;
+}
+
+interface MaterialAgrupado {
+  codigoInsumo: string;
+  descricao: string;
+  unidade: string;
+  quantidadeTotal: number;
+  custoTotal: number;
+  precoUnitarioMedio: number; // custoTotal / quantidadeTotal (preço médio ponderado)
+  percentual: number;
+  percentualAcumulado: number;
+  classe: 'A' | 'B' | 'C';
+}
+
+function CurvaAbcMateriaisView({
+  orc, versaoSinapi, onVoltar, onExportarExcel, excelLoading,
+}: ResumoPorCapituloProps) {
+  const cache = useRelatorioCache<MaterialAgrupado[]>('curva-abc-materiais-v3', orc.id, orc.updatedAt);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [materiais, setMateriais] = useState<MaterialAgrupado[]>([]);
+  const [progresso, setProgresso] = useState({ atual: 0, total: 0, descricao: '' });
+  const [cacheInfo, setCacheInfo] = useState<{ geradoEm: string } | null>(null);
+  const cancelRef = useRef(false);
+
+  const hoje = new Date().toISOString();
+  const arvore = orc.arvore ?? [];
+  const areaM2 = orc.areaM2 ? Number(orc.areaM2) : null;
+  const sinapiStr = versaoSinapi
+    ? `${String(versaoSinapi.mes).padStart(2, '0')}/${versaoSinapi.ano}`
+    : '—';
+
+  const classeConfig = {
+    A: { bg: '#fef2f2', border: '#fecaca', cor: '#dc2626', label: 'Classe A', desc: 'Alto impacto — aprox. 80% do custo de materiais' },
+    B: { bg: '#fffbeb', border: '#fde68a', cor: '#d97706', label: 'Classe B', desc: 'Médio impacto — faixa de 80% a 95%' },
+    C: { bg: '#f0fdf4', border: '#bbf7d0', cor: '#16a34a', label: 'Classe C', desc: 'Baixo impacto — acima de 95% acumulado' },
+  };
+
+  useEffect(() => {
+    const c = cache.getCache();
+    if (c) {
+      setMateriais(c.dados);
+      setCacheInfo({ geradoEm: c.geradoEm });
+      setStatus('done');
+    } else {
+      cancelRef.current = false;
+      runAnalisar();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function runAnalisar() {
+    const itens3 = arvore.flatMap(getItensNivel3).filter(it => it.codigo);
+    setStatus('loading');
+    setProgresso({ atual: 0, total: itens3.length, descricao: '' });
+
+    const mapa = new Map<string, { descricao: string; unidade: string; quantidadeTotal: number; custoTotal: number }>();
+    const uf          = orc.estado ?? '';
+    const desonerado  = orc.desonerado;
+
+    for (let i = 0; i < itens3.length; i++) {
+      if (cancelRef.current) { setStatus('idle'); return; }
+      const item = itens3[i];
+      setProgresso({ atual: i + 1, total: itens3.length, descricao: item.descricao });
+
+      const qtdItem  = Number(item.quantidade ?? 0);
+      // Resolve todos os insumos folha de forma recursiva (desce em subcomposições)
+      const insumos = await resolverInsumosRecursivo(item.codigo!, qtdItem, uf, desonerado);
+
+      for (const ins of insumos) {
+        if (cancelRef.current) { setStatus('idle'); return; }
+        if (!isDescricaoMaterial(ins.itemDescricao)) continue;
+
+        const custoInsumo = ins.quantidade * ins.precoUnitario;
+        const entry = mapa.get(ins.itemCodigo);
+        if (entry) {
+          entry.quantidadeTotal += ins.quantidade;
+          entry.custoTotal      += custoInsumo;
+        } else {
+          mapa.set(ins.itemCodigo, {
+            descricao:       ins.itemDescricao,
+            unidade:         ins.unidade,
+            quantidadeTotal: ins.quantidade,
+            custoTotal:      custoInsumo,
+          });
+        }
+      }
+    }
+
+    if (cancelRef.current) { setStatus('idle'); return; }
+
+    // Ordenar por custoTotal desc e classificar ABC
+    const sorted = Array.from(mapa.entries())
+      .map(([codigoInsumo, v]) => ({ codigoInsumo, ...v }))
+      .sort((a, b) => b.custoTotal - a.custoTotal);
+
+    const totalMat = sorted.reduce((s, m) => s + m.custoTotal, 0);
+    let acum = 0;
+    const resultado: MaterialAgrupado[] = sorted.map(m => {
+      const percentual        = totalMat > 0 ? (m.custoTotal / totalMat) * 100 : 0;
+      const acumAntes         = acum;
+      acum                   += percentual;
+      const classe: 'A' | 'B' | 'C' = acumAntes < 80 ? 'A' : acumAntes < 95 ? 'B' : 'C';
+      const precoUnitarioMedio = m.quantidadeTotal > 0 ? m.custoTotal / m.quantidadeTotal : 0;
+      return { ...m, precoUnitarioMedio, percentual, percentualAcumulado: acum, classe };
+    });
+
+    setMateriais(resultado);
+    setStatus('done');
+    cache.setCache(resultado);
+    setCacheInfo({ geradoEm: new Date().toISOString() });
+  }
+
+  function recalcular() {
+    cache.clearCache();
+    setCacheInfo(null);
+    cancelRef.current = false;
+    runAnalisar();
+  }
+
+  // ── Tela de progresso ────────────────────────────────────────
+  if (status === 'loading') {
+    const pct = progresso.total > 0 ? (progresso.atual / progresso.total) * 100 : 0;
+    return (
+      <div className="rpt-print-root" style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+        <style>{RELATORIO_CSS}</style>
+        <div className="rpt-action-bar no-print">
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => { cancelRef.current = true; }}
+            style={{ padding: '4px 10px' }}
+          >
+            ← Cancelar
+          </button>
+          <div className="rpt-action-center">
+            <span className="rpt-action-title">Curva ABC dos Materiais</span>
+            <span style={{ fontSize: 12, color: '#64748b' }}>{orc.nome}</span>
+          </div>
+        </div>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ textAlign: 'center', maxWidth: 480, width: '100%', padding: '0 24px' }}>
+            <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 16, color: '#1e293b' }}>
+              Analisando composições SINAPI...
+            </div>
+            <div style={{ background: '#f1f5f9', borderRadius: 8, height: 8, overflow: 'hidden', marginBottom: 12 }}>
+              <div style={{
+                height: '100%',
+                background: 'linear-gradient(90deg, #7c3aed, #a78bfa)',
+                width: `${pct}%`,
+                transition: 'width 0.2s ease',
+              }} />
+            </div>
+            <div style={{ fontSize: 13, color: '#64748b', marginBottom: 6 }}>
+              {progresso.atual} / {progresso.total} composições
+            </div>
+            <div style={{
+              fontSize: 12, color: '#94a3b8', maxWidth: 440, margin: '0 auto',
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}>
+              {progresso.descricao || '—'}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Idle (flash de 1 frame antes do useEffect) ───────────────
+  if (status === 'idle') {
+    return (
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <style>{RELATORIO_CSS}</style>
+      </div>
+    );
+  }
+
+  // ── Resultado ────────────────────────────────────────────────
+  const totalMateriais = materiais.reduce((s, m) => s + m.custoTotal, 0);
+  const statsAbc = (['A', 'B', 'C'] as const).map(cls => {
+    const items = materiais.filter(m => m.classe === cls);
+    const total = items.reduce((s, m) => s + m.custoTotal, 0);
+    const perc  = totalMateriais > 0 ? total / totalMateriais * 100 : 0;
+    return { cls, count: items.length, total, perc };
+  });
+  const custoM2mat = areaM2 && areaM2 > 0 ? totalMateriais / areaM2 : null;
+
+  return (
+    <div className="rpt-print-root" style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+      <style>{RELATORIO_CSS}</style>
+
+      {/* Barra de ações */}
+      <div className="rpt-action-bar no-print">
+        <button className="btn btn-ghost btn-sm" onClick={onVoltar} style={{ padding: '4px 10px' }}>
+          ← Voltar
+        </button>
+        <div className="rpt-action-center">
+          <span className="rpt-action-title">Curva ABC dos Materiais</span>
+          <span style={{ fontSize: 12, color: '#64748b' }}>{orc.nome}</span>
+          {orc.numeroOrcamento && (
+            <span className="rpt-action-numero">{orc.numeroOrcamento}</span>
+          )}
+        </div>
+        <button
+          className="btn btn-ghost btn-sm"
+          onClick={onExportarExcel}
+          disabled={excelLoading}
+          style={{ padding: '4px 10px', opacity: excelLoading ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
+        >
+          {excelLoading ? '⏳ Gerando...' : '📊 Excel'}
+        </button>
+        <button
+          className="btn btn-primary btn-sm"
+          onClick={() => window.print()}
+          style={{ padding: '4px 12px' }}
+          title="Dica: no diálogo do Chrome, desmarque 'Cabeçalhos e rodapés'"
+        >
+          📄 PDF
+        </button>
+      </div>
+
+      {/* Badge de cache */}
+      {cacheInfo && (
+        <div className="rpt-cache-badge no-print">
+          ⚡ Carregado do cache · gerado em {fmtDataCache(cacheInfo.geradoEm)}
+          <button className="rpt-cache-recalcular" onClick={recalcular}>🔄 Recalcular</button>
+        </div>
+      )}
+
+      {/* Área rolável */}
+      <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
+        <div className="rpt-wrap">
+
+          {/* Cabeçalho roxo */}
+          <div className="rpt-header">
+            <div className="rpt-logo-row">
+              <div className="rpt-logo-icon">🏗</div>
+              <div>
+                <div className="rpt-logo-text">ObrasMais · Sistema de Orçamento de Obras</div>
+                <div className="rpt-logo-sub">Documento gerado automaticamente</div>
+              </div>
+            </div>
+            <div className="rpt-title">{orc.nome}</div>
+            <div className="rpt-subtitle">
+              Curva ABC dos Materiais · Emitido em {fmtDataLonga(hoje)}
+            </div>
+            <div className="rpt-meta-grid">
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Cliente</div>
+                <div className="rpt-meta-value">{orc.cliente?.nome ?? '—'}</div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Área da Obra</div>
+                <div className="rpt-meta-value">
+                  {areaM2 ? `${areaM2.toLocaleString('pt-BR')} m²` : '—'}
+                </div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Data de Emissão</div>
+                <div className="rpt-meta-value">{fmtData(hoje)}</div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Versão SINAPI</div>
+                <div className="rpt-meta-value">{sinapiStr}</div>
+              </div>
+              <div className="rpt-meta-card">
+                <div className="rpt-meta-label">Nº do Orçamento</div>
+                <div className="rpt-meta-value" style={{ fontFamily: 'monospace', letterSpacing: '.5px' }}>
+                  {orc.numeroOrcamento ?? '—'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Resumo executivo */}
+          <div className="rpt-resumo" style={{ gridTemplateColumns: `repeat(${custoM2mat ? 4 : 3}, 1fr)` }}>
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">Total de Materiais</div>
+              <div className="rpt-resumo-value">{fmtBRL(totalMateriais)}</div>
+            </div>
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">Insumos Únicos</div>
+              <div className="rpt-resumo-value">{materiais.length}</div>
+            </div>
+            <div className="rpt-resumo-card">
+              <div className="rpt-resumo-label">Itens Classe A</div>
+              <div className="rpt-resumo-value">{statsAbc[0].count}</div>
+            </div>
+            {custoM2mat && (
+              <div className="rpt-resumo-card">
+                <div className="rpt-resumo-label">Material/m²</div>
+                <div className="rpt-resumo-value">{fmtBRL(custoM2mat)}</div>
+              </div>
+            )}
+          </div>
+
+          {/* Tabela ABC de materiais */}
+          <div className="rpt-table-wrap">
+            <div className="rpt-section-title">Curva ABC dos Materiais</div>
+            <div style={{ fontSize: 11, color: '#64748b', marginBottom: 12, marginTop: -6 }}>
+              Custo proporcional ao total do serviço · Mão de obra excluída por descrição SINAPI
+            </div>
+
+            {/* Cards por classe */}
+            <div className="rpt-abc-cards">
+              {statsAbc.map(({ cls, count, perc }) => {
+                const cfg = classeConfig[cls];
+                return (
+                  <div key={cls} className="rpt-abc-card" style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}>
+                    <div className="rpt-abc-card-label" style={{ color: cfg.cor }}>{cfg.label}</div>
+                    <div className="rpt-abc-card-value" style={{ color: cfg.cor }}>{perc.toFixed(1)}% do custo</div>
+                    <div className="rpt-abc-card-sub" style={{ color: cfg.cor }}>{count} insumo{count !== 1 ? 's' : ''}</div>
+                    <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>{cfg.desc}</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <table className="rpt-resumo-table" style={{ tableLayout: 'fixed' }}>
+              <colgroup>
+                <col style={{ width: 40 }} />
+                <col style={{ width: 70 }} />
+                <col />
+                <col style={{ width: 45 }} />
+                <col style={{ width: 90 }} />
+                <col style={{ width: 100 }} />
+                <col style={{ width: 110 }} />
+                <col style={{ width: 55 }} />
+                <col style={{ width: 65 }} />
+                <col style={{ width: 55 }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Pos.</th>
+                  <th>Código</th>
+                  <th>Descrição (Material)</th>
+                  <th>Un</th>
+                  <th className="right">Qtd Total</th>
+                  <th className="right">Preço Unit.</th>
+                  <th className="right">Custo Total (R$)</th>
+                  <th className="right">%</th>
+                  <th className="right">% Acum.</th>
+                  <th>Classe</th>
+                </tr>
+              </thead>
+              <tbody>
+                {materiais.flatMap((mat, i) => {
+                  const prevClasse = i > 0 ? materiais[i - 1].classe : null;
+                  const showSep    = prevClasse !== null && prevClasse !== mat.classe;
+                  const cfg        = classeConfig[mat.classe];
+                  const rows: JSX.Element[] = [];
+                  if (showSep) {
+                    rows.push(
+                      <tr key={`sep-${mat.codigoInsumo}`} className="rpt-abc-sep">
+                        <td colSpan={10}>— CLASSE {mat.classe} —</td>
+                      </tr>
+                    );
+                  }
+                  rows.push(
+                    <tr key={mat.codigoInsumo}>
+                      <td style={{ color: '#64748b', fontFamily: "'DM Mono', monospace", fontSize: 11 }}>
+                        {String(i + 1).padStart(2, '0')}
+                      </td>
+                      <td style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: '#64748b' }}>
+                        {mat.codigoInsumo}
+                      </td>
+                      <td style={{ color: '#1e293b', lineHeight: 1.4 }}>{mat.descricao}</td>
+                      <td style={{ color: '#64748b', whiteSpace: 'nowrap' }}>{mat.unidade || '—'}</td>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#475569' }}>
+                        {mat.quantidadeTotal.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}
+                      </td>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#475569' }}>
+                        {mat.precoUnitarioMedio > 0 ? fmtBRL(mat.precoUnitarioMedio) : '—'}
+                      </td>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
+                        {fmtBRL(mat.custoTotal)}
+                      </td>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#6d28d9' }}>
+                        {mat.percentual.toFixed(1)}%
+                      </td>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
+                        {mat.percentualAcumulado.toFixed(1)}%
+                      </td>
+                      <td>
+                        <span className="rpt-abc-badge" style={{ background: cfg.cor }}>
+                          {mat.classe}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                  return rows;
+                })}
+                {materiais.length === 0 && (
+                  <tr>
+                    <td colSpan={10} style={{ textAlign: 'center', color: '#94a3b8', padding: '20px 14px', fontStyle: 'italic' }}>
+                      Nenhum material encontrado — verifique se os itens possuem código SINAPI
+                    </td>
+                  </tr>
+                )}
+                <tr className="cap-total">
+                  <td colSpan={5}>TOTAL MATERIAIS</td>
+                  <td />
+                  <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>{fmtBRL(totalMateriais)}</td>
+                  <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>100,0%</td>
+                  <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>100,0%</td>
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Caixa de total */}
+          <div style={{ padding: '0 28px 28px' }}>
+            <div className="rpt-total-box">
+              <div className="rpt-total-topo">
+                <div className="rpt-total-label">Total de Materiais do Orçamento</div>
+                <div className="rpt-total-sub">
+                  {materiais.length} insumo{materiais.length !== 1 ? 's' : ''} · {arvore.length} capítulo{arvore.length !== 1 ? 's' : ''}
+                  {areaM2 ? ` · ${areaM2.toLocaleString('pt-BR')} m²` : ''} · SINAPI {sinapiStr}
+                </div>
+              </div>
+              <div className="rpt-total-centro">
+                <div className="rpt-total-value">{fmtBRL(totalMateriais)}</div>
+              </div>
+              {custoM2mat ? (
+                <div className="rpt-total-rodape">
+                  <div className="rpt-total-m2">Material/m²: {fmtBRL(custoM2mat)}</div>
+                </div>
+              ) : (
+                <div style={{ borderTop: '1px solid rgba(255,255,255,.2)', paddingTop: 8 }} />
+              )}
+            </div>
+          </div>
+
+          {/* Observações + Assinatura */}
+          <div className="rpt-assinatura-bar">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+              <div className="rpt-footer-box obs">
+                <div className="rpt-footer-title">Observações</div>
+                <ul className="rpt-obs-lista">
+                  <li>Custo de materiais estimado proporcionalmente ao custo total de cada composição SINAPI.</li>
+                  <li>Itens classe A representam aprox. 80% do custo de materiais — prioridade no controle de compras.</li>
+                  <li>Mão de obra excluída com base nas descrições dos insumos SINAPI.</li>
+                  <li>
+                    Base SINAPI {sinapiStr} ({orc.estado ?? 'BR'}), modalidade{' '}
+                    {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
+                  </li>
+                </ul>
+              </div>
+              <div className="rpt-footer-box">
+                <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
+                <div className="rpt-assinatura-linha" />
+                <div className="rpt-assinatura-nome">Eng. Nakamura · Engenheiro Civil</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Linha final */}
+          <div className="rpt-doc-line">
+            Documento gerado pelo sistema ObrasMais v1.0 · {fmtDataLonga(hoje)}
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Componente principal ───────────────────────────────────
 
 export default function RelatoriosPage() {
@@ -1273,8 +2789,9 @@ export default function RelatoriosPage() {
   }, [buscaInput]);
 
   // ── Estado: lista vs relatório aberto ────────────────────
-  const [relatorioAberto, setRelatorioAberto] = useState<Orcamento | null>(null);
+  const [relatorioAberto, setRelatorioAberto] = useState<{ orcamento: Orcamento; tipo: string } | null>(null);
   const [detalheRel, setDetalheRel]           = useState<OrcamentoDetalhe | null>(null);
+  const [modalOutrosRels, setModalOutrosRels] = useState<Orcamento | null>(null);
   const [versaoSinapiRel, setVersaoSinapiRel] = useState<VersaoSinapi | null>(null);
   const [loadingRel, setLoadingRel]           = useState(false);
   const [erroRel, setErroRel]                 = useState<string | null>(null);
@@ -1291,8 +2808,8 @@ export default function RelatoriosPage() {
   const orcamentos: Orcamento[] = data?.data ?? [];
 
   // ── Abrir relatório ───────────────────────────────────────
-  async function verRelatorio(orc: Orcamento) {
-    setRelatorioAberto(orc);
+  async function verRelatorio(orc: Orcamento, tipo = 'analitico') {
+    setRelatorioAberto({ orcamento: orc, tipo });
     setDetalheRel(null);
     setErroRel(null);
     setLoadingRel(true);
@@ -1308,6 +2825,11 @@ export default function RelatoriosPage() {
     } finally {
       setLoadingRel(false);
     }
+  }
+
+  function abrirRelatorio(orc: Orcamento, tipo: string) {
+    setModalOutrosRels(null);
+    verRelatorio(orc, tipo);
   }
 
   function mostrarToast(msg: string, tipo: 'ok' | 'erro') {
@@ -1370,7 +2892,7 @@ export default function RelatoriosPage() {
               ← Voltar
             </button>
             <div className="rpt-action-center">
-              <span className="rpt-action-title">{relatorioAberto.nome}</span>
+              <span className="rpt-action-title">{relatorioAberto.orcamento.nome}</span>
             </div>
           </div>
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, color: 'var(--slate-500)', fontSize: 14 }}>
@@ -1399,7 +2921,7 @@ export default function RelatoriosPage() {
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12 }}>
             <div style={{ fontSize: 32 }}>⚠</div>
             <div style={{ color: 'var(--red-600)', fontSize: 14 }}>{erroRel}</div>
-            <button className="btn btn-ghost btn-sm" onClick={() => verRelatorio(relatorioAberto)}>
+            <button className="btn btn-ghost btn-sm" onClick={() => verRelatorio(relatorioAberto.orcamento, relatorioAberto.tipo)}>
               Tentar novamente
             </button>
           </div>
@@ -1407,10 +2929,91 @@ export default function RelatoriosPage() {
       );
     }
 
-    // Relatório completo
+    // Relatório completo — switch por tipo
     const versaoFormatada = versaoSinapiRel
       ? { mes: versaoSinapiRel.mesReferencia ?? 0, ano: versaoSinapiRel.anoReferencia ?? 0 }
       : null;
+
+    const tipoLabels: Record<string, string> = {
+      'resumo-capitulo':     'Resumo por Capítulo',
+      'curva-abc':           'Curva ABC do Orçamento',
+      'curva-abc-materiais': 'Curva ABC dos Materiais',
+      'material-mao-obra':   'Material vs Mão de Obra',
+      'composicoes-abertas': 'Composições Abertas',
+    };
+
+    if (relatorioAberto.tipo === 'resumo-capitulo') {
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+          <style>{PAGE_CSS}</style>
+          {toastEl}
+          <ResumoPorCapituloView
+            orc={detalheRel!}
+            versaoSinapi={versaoFormatada}
+            onVoltar={voltarParaLista}
+            onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
+            excelLoading={!!excelLoading}
+          />
+        </div>
+      );
+    }
+
+    if (relatorioAberto.tipo === 'curva-abc') {
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+          <style>{PAGE_CSS}</style>
+          {toastEl}
+          <CurvaAbcView
+            orc={detalheRel!}
+            versaoSinapi={versaoFormatada}
+            onVoltar={voltarParaLista}
+            onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
+            excelLoading={!!excelLoading}
+          />
+        </div>
+      );
+    }
+
+    if (relatorioAberto.tipo === 'curva-abc-materiais') {
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+          <style>{PAGE_CSS}</style>
+          {toastEl}
+          <CurvaAbcMateriaisView
+            orc={detalheRel!}
+            versaoSinapi={versaoFormatada}
+            onVoltar={voltarParaLista}
+            onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
+            excelLoading={!!excelLoading}
+          />
+        </div>
+      );
+    }
+
+    if (relatorioAberto.tipo !== 'analitico') {
+      const tipoLabel = tipoLabels[relatorioAberto.tipo] ?? relatorioAberto.tipo;
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+          <style>{RELATORIO_CSS}</style>
+          <div className="rpt-action-bar no-print">
+            <button className="btn btn-ghost btn-sm" onClick={voltarParaLista} style={{ padding: '4px 10px' }}>
+              ← Voltar
+            </button>
+            <div className="rpt-action-center">
+              <span className="rpt-action-title">{relatorioAberto.orcamento.nome}</span>
+              {relatorioAberto.orcamento.numeroOrcamento && (
+                <span className="rpt-action-numero">{relatorioAberto.orcamento.numeroOrcamento}</span>
+              )}
+            </div>
+          </div>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, fontSize: 14 }}>
+            <div style={{ fontSize: 40 }}>🚧</div>
+            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--slate-700)' }}>{tipoLabel}</div>
+            <div style={{ fontSize: 13, color: 'var(--slate-400)' }}>Relatório em construção</div>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
@@ -1420,7 +3023,7 @@ export default function RelatoriosPage() {
           orc={detalheRel!}
           versaoSinapi={versaoFormatada}
           onVoltar={voltarParaLista}
-          onExportarExcel={() => exportarExcel(relatorioAberto)}
+          onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
           excelLoading={!!excelLoading}
         />
       </div>
@@ -1434,6 +3037,49 @@ export default function RelatoriosPage() {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
       <style>{PAGE_CSS}</style>
       {toastEl}
+
+      {/* ── Modal: Outros Relatórios ── */}
+      {modalOutrosRels && (
+        <div className="modal-overlay" onClick={() => setModalOutrosRels(null)}>
+          <div className="modal-box" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-header-info">
+                <div className="modal-header-titulo">Relatórios Disponíveis</div>
+                <div className="modal-header-nome">
+                  <span>{modalOutrosRels.nome}</span>
+                  {modalOutrosRels.numeroOrcamento && (
+                    <span className="rel-numero">{modalOutrosRels.numeroOrcamento}</span>
+                  )}
+                </div>
+              </div>
+              <button className="modal-close" onClick={() => setModalOutrosRels(null)}>✕</button>
+            </div>
+            <div className="modal-body">
+              {([
+                { icon: '📋', nome: 'Resumo por Capítulo',      desc: 'Visão geral dos capítulos com valores e participação percentual', tipo: 'resumo-capitulo' },
+                { icon: '📊', nome: 'Curva ABC do Orçamento',   desc: 'Itens ordenados por valor com classificação A, B e C',            tipo: 'curva-abc' },
+                { icon: '📦', nome: 'Curva ABC dos Materiais',  desc: 'Ranking dos insumos de material por impacto no custo',            tipo: 'curva-abc-materiais' },
+                { icon: '⚖️', nome: 'Material vs Mão de Obra', desc: 'Separação de custos por categoria por capítulo',                  tipo: 'material-mao-obra' },
+                { icon: '🔍', nome: 'Composições Abertas',      desc: 'Detalhamento analítico completo de cada item',                    tipo: 'composicoes-abertas' },
+              ] as { icon: string; nome: string; desc: string; tipo: string }[]).map(rel => (
+                <div key={rel.tipo} className="modal-card">
+                  <span className="modal-card-icon">{rel.icon}</span>
+                  <div className="modal-card-info">
+                    <div className="modal-card-nome">{rel.nome}</div>
+                    <div className="modal-card-desc">{rel.desc}</div>
+                  </div>
+                  <button
+                    className="modal-btn-gerar"
+                    onClick={() => abrirRelatorio(modalOutrosRels, rel.tipo)}
+                  >
+                    Gerar →
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Topbar ── */}
       <div className="topbar">
@@ -1552,7 +3198,7 @@ export default function RelatoriosPage() {
                   <tr key={`acoes-${orc.id}`}>
                     <td colSpan={5} style={{ padding: 0 }}>
                       <div className="rel-acoes-faixa">
-                        <button className="rel-btn-acao" onClick={() => verRelatorio(orc)}>
+                        <button className="rel-btn-acao" onClick={() => verRelatorio(orc, 'analitico')}>
                           👁 Ver Relatório
                         </button>
                         <button
@@ -1563,8 +3209,11 @@ export default function RelatoriosPage() {
                         >
                           {excelLoading === orc.id ? '⏳ Gerando...' : '📊 Exportar Excel'}
                         </button>
-                        <button className="rel-btn-acao" onClick={() => verRelatorio(orc)}>
+                        <button className="rel-btn-acao" onClick={() => verRelatorio(orc, 'analitico')}>
                           📄 Exportar PDF
+                        </button>
+                        <button className="rel-btn-acao outros" onClick={() => setModalOutrosRels(orc)}>
+                          📋 Outros Relatórios
                         </button>
                       </div>
                     </td>

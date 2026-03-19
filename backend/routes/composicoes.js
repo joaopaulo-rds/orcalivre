@@ -145,7 +145,57 @@ router.get('/:codigo', async (req, res) => {
       ? Number(composicao.precos[0].precoUnitario)
       : null
 
-    res.json({ ...composicao, precoTotal })
+    // Enriquecer itens analíticos com precoUnitario individual (quando UF informada)
+    let itensEnriquecidos = composicao.itens
+    if (uf && composicao.itens.length > 0) {
+      const codigos = composicao.itens.map(it => it.itemCodigo)
+      const desoneradoBool = desonerado !== undefined ? desonerado === 'true' : undefined
+
+      const wherePreco = {
+        uf: uf.toUpperCase(),
+        ...(desoneradoBool !== undefined && { desonerado: desoneradoBool }),
+      }
+
+      // Busca preços de insumos e sub-composições em paralelo
+      const [insumosPrecos, subCompPrecos] = await Promise.all([
+        prisma.insumo.findMany({
+          where: { codigo: { in: codigos }, ativo: true },
+          select: {
+            codigo: true,
+            precos: {
+              where: wherePreco,
+              select: { precoUnitario: true },
+            },
+          },
+        }),
+        prisma.composicao.findMany({
+          where: { codigoSinapi: { in: codigos }, ativo: true },
+          select: {
+            codigoSinapi: true,
+            precos: {
+              where: wherePreco,
+              select: { precoUnitario: true },
+            },
+          },
+        }),
+      ])
+
+      const insumoPrecoMap = new Map(
+        insumosPrecos.map(ins => [ins.codigo, ins.precos[0]?.precoUnitario ?? null])
+      )
+      const subCompPrecoMap = new Map(
+        subCompPrecos.map(comp => [comp.codigoSinapi, comp.precos[0]?.precoUnitario ?? null])
+      )
+
+      itensEnriquecidos = composicao.itens.map(item => ({
+        ...item,
+        precoUnitario: item.itemTipo === 'INSUMO'
+          ? (insumoPrecoMap.get(item.itemCodigo) ?? null)
+          : (subCompPrecoMap.get(item.itemCodigo) ?? null),
+      }))
+    }
+
+    res.json({ ...composicao, itens: itensEnriquecidos, precoTotal })
   } catch (err) {
     console.error('[composicoes GET /:codigo]', err)
     res.status(500).json({ error: 'Erro ao buscar composição' })
