@@ -985,21 +985,6 @@ export default function OrcamentoPage() {
                 <span>›</span>
               </div>
               <div className="topbar-title">{orc?.nome}</div>
-              {orc && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 4 }}>
-                  <span style={{ fontSize: 11, color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
-                    Criado: <strong style={{ color: 'var(--slate-500)' }}>
-                      {new Date(orc.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}
-                    </strong>
-                  </span>
-                  <span style={{ color: 'var(--slate-300)', fontSize: 11 }}>·</span>
-                  <span style={{ fontSize: 11, color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
-                    Mod: <strong style={{ color: 'var(--slate-500)' }}>
-                      {new Date(orc.updatedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}
-                    </strong>
-                  </span>
-                </div>
-              )}
             </div>
             <div className="topbar-actions">
               <button
@@ -1024,6 +1009,15 @@ export default function OrcamentoPage() {
             gap: 16,
             flexShrink: 0,
           }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--slate-400)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
+                Nº Orça.
+              </span>
+              <span style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color: '#7c3aed', whiteSpace: 'nowrap' }}>
+                {orc?.numeroOrcamento ?? '—'}
+              </span>
+            </div>
+            <span style={{ color: 'var(--slate-200)', fontSize: 16 }}>|</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--slate-400)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
                 Cliente
@@ -1056,6 +1050,22 @@ export default function OrcamentoPage() {
                     {Number(orc.areaM2).toLocaleString('pt-BR')} m²
                   </span>
                 </div>
+              </>
+            )}
+            {orc && (
+              <>
+                <span style={{ color: 'var(--slate-200)', fontSize: 16, marginLeft: 'auto' }}>|</span>
+                <span style={{ fontSize: 11, color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
+                  Criado: <strong style={{ color: 'var(--slate-600)' }}>
+                    {new Date(orc.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                  </strong>
+                </span>
+                <span style={{ color: 'var(--slate-300)', fontSize: 11 }}>·</span>
+                <span style={{ fontSize: 11, color: 'var(--slate-400)', whiteSpace: 'nowrap' }}>
+                  Mod.: <strong style={{ color: 'var(--slate-600)' }}>
+                    {new Date(orc.updatedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                  </strong>
+                </span>
               </>
             )}
           </div>

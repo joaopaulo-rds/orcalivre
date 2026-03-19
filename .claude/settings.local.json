@@ -30,7 +30,18 @@
       "Bash(npm run:*)",
       "Bash(findstr /n \"enderecoObra\\\\|areaM2\\\\|endereco\\\\|area\" \"F:\\\\00-ARQUIVOS-ANTIGOS\\\\18-APP-CRIADOS\\\\MEU_APP_ORCAMENTO\\\\backend\\\\prisma\\\\schema.prisma\")",
       "Bash(set PRISMA_MIGRATE_SKIP_GENERATE=1)",
-      "Bash(findstr /n \"_count\\\\|include\\\\|itens\\\\|nivel\" \"F:\\\\00-ARQUIVOS-ANTIGOS\\\\18-APP-CRIADOS\\\\MEU_APP_ORCAMENTO\\\\backend\\\\routes\\\\orcamentos.js\")"
+      "Bash(findstr /n \"_count\\\\|include\\\\|itens\\\\|nivel\" \"F:\\\\00-ARQUIVOS-ANTIGOS\\\\18-APP-CRIADOS\\\\MEU_APP_ORCAMENTO\\\\backend\\\\routes\\\\orcamentos.js\")",
+      "Bash(cmd /c \"npx prisma migrate dev --name adicionar_numero_orcamento\")",
+      "Bash(PRISMA_MIGRATE_SKIP_GENERATE=true npx prisma db push)",
+      "Bash(node scripts/numerarOrcamentosExistentes.js)",
+      "Bash(node scripts/_verificar.js)",
+      "Bash(python -m json.tool)",
+      "Bash(node scripts/_listar.js)",
+      "Bash(rm scripts/_listar.js)",
+      "Bash(findstr /n \"busca\\\\|filtro\\\\|useQuery\\\\|orcamentosApi.listar\\\\|fmtDate\\\\|createdAt\\\\|updatedAt\\\\|orc-nome\\\\|orc-data\\\\|thead\\\\|th>Nome\\\\|th>Data\\\\|Nº\\\\|numero\\\\|staleTime\\\\|filtroCliente\")",
+      "Bash(node -e \"require\\(''xlsx''\\); console.log\\(''xlsx ok:'', require\\(''./node_modules/xlsx/package.json''\\).version\\)\")",
+      "Bash(npm install:*)",
+      "Bash(node -e \"console.log\\(require\\(''./node_modules/xlsx/package.json''\\).version\\)\")"
     ]
   }
 }

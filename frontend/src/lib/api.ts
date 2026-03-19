@@ -95,6 +95,7 @@ export interface Orcamento {
   observacoes: string | null;
   enderecoObra?: string | null;
   areaM2?: string | null;
+  numeroOrcamento?: string | null;
   createdAt: string;
   updatedAt: string;
   _count?: { itens: number };
@@ -253,7 +254,7 @@ export const insumosApi = {
 // ═══════════════════════════════════════════════════════════
 export const orcamentosApi = {
   // Cabeçalho
-  listar: (params?: { status?: string; clienteId?: string }) =>
+  listar: (params?: { status?: string; clienteId?: string; busca?: string }) =>
     api.get<{ data: Orcamento[] }>('/orcamentos', { params }).then(r => r.data),
 
   buscarPorId: (id: string) =>

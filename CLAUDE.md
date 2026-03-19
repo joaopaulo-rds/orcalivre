@@ -13,246 +13,322 @@
 
 **Problema resolvido:** Substituir uma planilha Excel complexa com VBA por uma aplicação web acessível, rápida e colaborativa, mantendo toda a lógica de negócio e integrações com bases de preços (SINAPI/TCPO).
 
-**Estado atual:** Fase 1 em andamento. Backend funcional, frontend com bugs críticos identificados. Ver seção de bugs conhecidos.
+**Checkpoint atual:** `8fa8c9e` — 16/03/2026 — SINAPI completo, OrcamentoPage reformulada, lista de orçamentos reformulada.
 
 ---
 
 ## 2. STACK TECNOLÓGICA
 
 ```
-orcamentos-app/
+MEU_APP_ORCAMENTO/
 ├── backend/     → Node.js + Express + Prisma ORM
 └── frontend/    → React + TypeScript + Vite + Tailwind CSS
 ```
 
 | Camada | Tecnologia |
 |---|---|
-| Frontend | React 18 + TypeScript + Vite |
-| Estilização | Tailwind CSS (sem bibliotecas UI como MUI ou Ant Design) |
-| Backend | Node.js + Express |
-| ORM | Prisma |
+| Frontend | React 18 + TypeScript + Vite 5 |
+| Estilização | Tailwind CSS + CSS-in-JS (const CSS inline por página) |
+| Backend | Node.js + Express 4 |
+| ORM | Prisma 5 |
 | Banco de Dados | PostgreSQL via Supabase |
-| Supabase URL | `postgresql://postgres...@aws-0-sa-east-1.pooler.supabase.com:5432/postgres` |
-| Servidor local | `http://localhost:3001` |
-| Frontend dev | `http://localhost:5173` |
-| API client | Axios (configurado em `frontend/src/lib/api.ts`) |
+| HTTP Client | Axios (configurado em `frontend/src/lib/api.ts`) |
+| Estado assíncrono | React Query v5 (`@tanstack/react-query`) |
+| Animações | framer-motion |
+| Gráficos | recharts |
+| Servidor local backend | `http://localhost:3001` |
+| Servidor local frontend | `http://localhost:5173` |
 
 ---
 
 ## 3. ESTRUTURA DE PASTAS
 
 ```
-orcamentos-app/
+MEU_APP_ORCAMENTO/
 ├── backend/
+│   ├── lib/
+│   │   └── prisma.js                  ← Singleton do cliente Prisma
 │   ├── prisma/
-│   │   └── schema.prisma         ← Schema completo do banco
-│   ├── src/
-│   │   ├── lib/prisma.js         ← Singleton do cliente Prisma
-│   │   ├── routes/
-│   │   │   ├── clientes.js       ← CRUD completo
-│   │   │   ├── insumos.js        ← Busca SINAPI/TCPO
-│   │   │   ├── orcamentos.js     ← Gestão de orçamentos
-│   │   │   ├── bdi.js            ← Cálculo BDI (fórmula TCU)
-│   │   │   ├── cronograma.js     ← Cronograma (Fase 3)
-│   │   │   └── matching.js       ← Matching automático SINAPI (Fase 2)
-│   │   ├── services/
-│   │   │   └── matchingPrecos.js ← Algoritmo fuzzy search SINAPI
-│   │   ├── scripts/
-│   │   │   ├── importarInsumos.js   ← Importador da aba INSUMO do Excel
-│   │   │   └── seedInsumosTeste.js  ← Seed de 43 insumos de teste
-│   │   └── server.js             ← Entry point Express
-│   ├── docs/
-│   │   └── fase2_matching.md
-│   ├── .env.example
-│   └── package.json
+│   │   ├── schema.prisma              ← Schema completo do banco
+│   │   └── migrations/
+│   │       └── 20260313000000_adicionar_sinapi_completo/
+│   ├── routes/
+│   │   ├── bdi.js                     ← Cálculo BDI (fórmula TCU)
+│   │   ├── calculadoras.js            ← Calculadoras paramétricas
+│   │   ├── clientes.js                ← CRUD completo
+│   │   ├── composicoes.js             ← Busca de composições SINAPI
+│   │   ├── cronograma.js              ← Cronograma (Fase 3)
+│   │   ├── cub.js                     ← Calculadora CUB
+│   │   ├── insumos.js                 ← Busca insumos SINAPI/TCPO legados
+│   │   ├── matching.js                ← Matching automático SINAPI (fuzzy)
+│   │   ├── orcamentos.js              ← Gestão completa de orçamentos
+│   │   └── sinapi.js                  ← Versões SINAPI e estatísticas
+│   ├── scripts/
+│   │   ├── importarSinapi.js          ← Importador base SINAPI completa
+│   │   └── seedInsumosTeste.js        ← Seed de 43 insumos de teste
+│   ├── services/
+│   │   └── matchingPrecos.js          ← Algoritmo fuzzy search SINAPI
+│   └── server.js                      ← Entry point Express
 │
 └── frontend/
     └── src/
         ├── lib/
-        │   └── api.ts            ← Cliente Axios + tipos TypeScript
+        │   └── api.ts                 ← Cliente Axios + todos os tipos + todos os objetos de API
+        ├── types/
+        │   ├── sinapi.ts              ← Tipos SINAPI (Composicao, Insumo, VersaoSinapi, etc.)
+        │   └── cub.ts                 ← Tipos CUB (ProjetoPadrao, CalculadoraResultado, etc.)
+        ├── hooks/
+        │   ├── useCub.ts
+        │   ├── useMatching.ts
+        │   └── useOrcamento.ts
         ├── components/
-        │   └── ItensOrcamentoTable.tsx ← CRIADO, ainda não integrado ao wizard
+        │   ├── AppShell.tsx           ← Layout global: sidebar + topbar + CSS base
+        │   ├── CalculadoraWizard.tsx
+        │   ├── ItensOrcamentoTable.tsx
+        │   ├── MatchingReview.tsx
+        │   ├── OrcamentoPDF.tsx
+        │   └── calculadora/
+        │       ├── EstimativaCubPDF.tsx
+        │       ├── EtapaCliente.tsx
+        │       ├── EtapaDimensoes.tsx
+        │       ├── EtapaProjetoPadrao.tsx
+        │       ├── EtapaResultado.tsx
+        │       └── EtapaTipoObra.tsx
         └── pages/
-            └── Clientes.tsx      ← Tela completa de clientes
+            ├── AdminCub.tsx           ← Admin de dados CUB
+            ├── CalculadoraCubPage.tsx ← Calculadora paramétrica CUB (funcional)
+            ├── Clientes.tsx           ← CRUD de clientes (funcional)
+            ├── Cronograma.tsx         ← Placeholder
+            ├── Dashboard.tsx          ← Placeholder
+            ├── DashboardPage.tsx      ← Placeholder
+            ├── NovoOrcamentoPage.tsx
+            ├── OrcamentoPage.tsx      ← Detalhe do orçamento (reformulada)
+            ├── OrcamentosPage.tsx     ← Lista de orçamentos + ações (reformulada)
+            ├── Relatorios.tsx         ← Placeholder
+            └── Sinapi.tsx             ← Tela de busca SINAPI (funcional)
 ```
 
 ---
 
 ## 4. DOMÍNIO DE NEGÓCIO (CONCEITOS ESSENCIAIS)
 
-Estes termos são fundamentais. Use-os corretamente em nomes de variáveis, funções e comentários.
-
 | Termo | Definição |
 |---|---|
-| **Orçamento** | Documento com conjunto de capítulos e itens com custo estimado total de uma obra |
-| **Capítulo** | Agrupamento de itens dentro do orçamento (ex: Fundação, Estrutura, Acabamento) |
-| **Item / Insumo** | Serviço ou material com: código SINAPI, descrição, unidade, quantidade, preço unitário, total |
-| **BDI** | Benefícios e Despesas Indiretas — percentual (8% a 35%) sobre o custo direto, calculado pela fórmula TCU |
+| **Orçamento** | Documento com capítulos e itens com custo estimado total de uma obra |
+| **Capítulo** | Agrupamento de itens (nível 1). Ex: Fundação, Estrutura, Acabamento |
+| **Grupo** | Nível intermediário (nível 2) — criado automaticamente, oculto na tabela principal |
+| **Item / Insumo** | Serviço ou material (nível 3) com código SINAPI, unidade, quantidade, preço unit., total |
+| **BDI** | Benefícios e Despesas Indiretas — percentual (8% a 35%) calculado pela fórmula TCU |
 | **Leis Sociais** | Encargos trabalhistas sobre mão de obra: ISD, ISE, ICD, CSD, CCD, CSE |
-| **SINAPI** | Sistema Nacional de Pesquisa de Custos e Índices da Construção Civil (base de ~87k itens) |
-| **TCPO** | Tabela de Composições e Preços para Orçamentos (alternativa ao SINAPI) |
-| **Composição de custo** | Custo de mão de obra + material para executar 1 unidade de um serviço |
-| **Calculadora Paramétrica** | Wizard de 4 etapas para estimar orçamento por tipo de obra (Casa, Prédio, Galpão, Reforma) |
+| **SINAPI** | Sistema Nacional de Pesquisa de Custos e Índices da Construção Civil (~87k itens) |
+| **TCPO** | Tabela de Composições e Preços para Orçamentos |
+| **Composição de custo** | Custo de mão de obra + material para 1 unidade de serviço |
+| **Calculadora CUB** | Estimativa paramétrica por tipo de obra usando índices CUB/m² |
+| **Desonerado / Não Desonerado** | Modalidades de tributação da mão de obra com preços diferentes no SINAPI |
 | **Curva S** | Gráfico de progresso financeiro acumulado da obra ao longo do tempo |
-| **Desonerado / Não Desonerado** | Modalidades de tributação da mão de obra que geram preços diferentes na base SINAPI |
 | **Cronograma** | Planilha de tarefas com duração, predecessoras, início e término (estilo MS Project) |
 
----
+### Hierarquia de itens do orçamento
 
-## 5. MAPEAMENTO EXCEL → WEB APP
+```
+Capítulo (nível 1)
+  └── Grupo de serviços (nível 2) — criado/gerenciado automaticamente, oculto na UI
+        └── Item / Composição (nível 3) — visível na tabela, tem preço e quantidade
+```
 
-A planilha original tinha as seguintes abas que mapeiam para as rotas e tabelas do sistema:
-
-| Aba Excel | Equivalente Web |
-|---|---|
-| `ORÇ. BS` | Página `/orcamentos/:id` — tabela principal do orçamento |
-| `Clientes` | Página `/clientes` — CRUD de clientes |
-| `INSUMO` | Tabela `insumos` no banco + página `/sinapi` |
-| `MS project` | Página `/cronograma` — Gantt |
-| `DADOS CURVA S` | Página `/dashboard` — gráficos |
-| `ISD/ISE/ICD/CSD/CCD/CSE` | Tabelas de leis sociais, usadas no cálculo de BDI |
-| `PLAN` | Dados de planejamento/cronograma interno |
-| `PROP` | Tabela de composições de custo por tipo de obra |
-| Formulários VBA (frmMain, frmCadastro) | Páginas React + modais |
-| Módulo `IA_modulo` + form `IA_pergunta` | Integração OpenAI (Fase 4) |
-| Módulo `Imprimir_exportar_PDF` | Exportação PDF via react-pdf (Fase 3) |
-| Módulo `UpdateSinapi` | Cron job de sincronização SINAPI (Fase 4) |
-| Módulo `AUTO_SAVE` | Auto-save com debounce no frontend |
+> **IMPORTANTE:** O nível 2 é criado automaticamente pelo backend ao inserir um item nível 3 em um capítulo (nível 1). A UI nunca exibe linhas de nível 2.
 
 ---
 
-## 6. ENDPOINTS DA API
+## 5. ENDPOINTS DA API
 
-### Clientes
+### Clientes `/api/clientes`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/clientes` | Lista com busca e paginação |
+| GET | `/api/clientes` | Lista com busca multi-palavra e paginação |
 | GET | `/api/clientes/:id` | Detalhe + orçamentos do cliente |
 | POST | `/api/clientes` | Criar cliente |
 | PUT | `/api/clientes/:id` | Atualizar cliente |
 | DELETE | `/api/clientes/:id` | Excluir (bloqueado se tem orçamentos) |
 
-### Insumos / SINAPI
+### Insumos legados `/api/insumos`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/insumos?busca=&estado=&fonte=` | Busca com filtros (fuzzy search ativo) |
+| GET | `/api/insumos` | Busca multi-palavra com filtros (busca, estado, fonte, naoContem) |
+| GET | `/api/insumos/:id` | Detalhe do insumo |
 
-### Orçamentos
+### Composições SINAPI `/api/composicoes`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/orcamentos` | Lista orçamentos |
-| GET | `/api/orcamentos/:id` | Orçamento completo com capítulos e itens |
-| POST | `/api/orcamentos` | Criar orçamento |
+| GET | `/api/composicoes` | Busca paginada (busca, uf, desonerado, grupo, naoContem, page, limit) |
+| GET | `/api/composicoes/grupos` | Lista grupos/classificações únicos |
+| GET | `/api/composicoes/:codigo` | Detalhe completo com preços por UF e itens analíticos |
+
+### SINAPI — Versões `/api/sinapi`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/sinapi/versoes` | Lista versões importadas |
+| GET | `/api/sinapi/versao/ativa` | Retorna `{ mesReferencia, anoReferencia, ... }` da versão ativa |
+| GET | `/api/sinapi/estados` | Lista 27 UFs disponíveis |
+| GET | `/api/sinapi/stats` | Estatísticas (total insumos, composições, preços) |
+| PUT | `/api/sinapi/versoes/:id/ativar` | Ativa uma versão específica |
+
+### Orçamentos `/api/orcamentos`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/orcamentos` | Lista com _count de itens nível 3 reais |
+| GET | `/api/orcamentos/:id` | Detalhe + árvore completa + itens planos |
+| POST | `/api/orcamentos` | Criar orçamento (aceita enderecoObra, areaM2) |
 | PUT | `/api/orcamentos/:id` | Atualizar orçamento |
-| POST | `/api/orcamentos/:id/itens` | Adicionar item (vínculo SINAPI) |
-| DELETE | `/api/orcamentos/:id/itens/:itemId` | Remover item |
+| DELETE | `/api/orcamentos/:id` | Excluir orçamento (cascata) |
+| GET | `/api/orcamentos/:id/arvore` | Árvore hierárquica leve |
+| GET | `/api/orcamentos/:id/resumo` | Resumo financeiro por capítulo |
+| POST | `/api/orcamentos/:id/renumerar` | Renumerar códigos dos capítulos |
+| POST | `/api/orcamentos/:id/itens` | Adicionar item (auto-cria grupo nível 2 se necessário) |
+| PUT | `/api/orcamentos/:id/itens/:itemId` | Editar item (spread condicional — não zera campos não enviados) |
+| DELETE | `/api/orcamentos/:id/itens/:itemId` | Excluir item recursivamente |
+| POST | `/api/orcamentos/:id/itens/reordenar` | Reordenar itens em lote |
+| POST | `/api/orcamentos/:id/itens/lote` | Adicionar N itens com hierarquia (tempId/parentTempId) |
+| POST | `/api/orcamentos/:id/itens/:itemId/vincular-insumo` | Vincular insumo SINAPI ao item |
+| PUT | `/api/orcamentos/:id/itens/:itemId/mover` | Mover item entre capítulos |
 
-### BDI
+### BDI `/api/bdi`
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/api/bdi/calcular` | Calcula BDI pela fórmula TCU |
 | GET | `/api/bdi/referencias` | Valores de referência TCU |
 | POST | `/api/bdi/salvar` | Salva configuração no banco |
 
-### Matching Automático (Fase 2)
+### CUB `/api/cub`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/cub/projetos-padrao` | Lista tipos de projeto CUB |
+| GET | `/api/cub/estados` | Estados disponíveis |
+| GET | `/api/cub/valores` | Valores CUB/m² por estado e tipo |
+| POST | `/api/cub/calcular` | Calcula orçamento paramétrico |
+| POST | `/api/cub/importar` | Importa relatório PDF CUB |
+| POST | `/api/cub/estimativas` | Salva estimativa CUB |
+| GET | `/api/cub/estimativas/:clienteId` | Lista estimativas de um cliente |
+| DELETE | `/api/cub/estimativas/:id` | Exclui estimativa |
+
+### Matching `/api/matching`
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/api/matching/sugerir` | Sugestão automática de insumo SINAPI por fuzzy search |
 
 ---
 
-## 7. BUGS CONHECIDOS — RESOLVA ANTES DE NOVAS FEATURES
+## 6. ESTADO ATUAL DAS PÁGINAS
 
-> **ATENÇÃO:** O app tem 21 bugs documentados. Ao receber tarefa que toque em código
-> existente, verifique se o bug desta área está na lista abaixo e corrija junto.
-
-### 🔴 CRÍTICOS (bloqueiam o uso principal)
-
-1. **Vínculo SINAPI** — `+Vincular` mostra toast de sucesso mas NÃO insere o insumo no capítulo. O estado do orçamento não é atualizado após confirmação no painel lateral.
-2. **Calculadora Paramétrica** — `+ Inserir X Itens no Orçamento` redireciona para `/orcamentos` sem inserir os itens. Falta persistência dos itens gerados antes do redirect.
-3. **Rota /orcamentos** — É um placeholder vazio, sem lista de orçamentos, sem sidebar, sem forma de criar ou selecionar. O botão "Ver Orçamentos →" gera loop infinito.
-4. **Edição de Cliente** — Formulário "Editar dados" abre com todos os campos vazios. Não busca nem injeta os dados existentes via props ou API.
-
-### 🟠 GRAVES (UX/navegação quebrada)
-
-5. **Layout inconsistente** — `/clientes` e `/calculadora` usam navbar horizontal sem sidebar. Apenas `/orcamentos/:id` tem o sidebar correto. Solução: migrar tudo para um `AppShell` único.
-6. **Navbar de Clientes não navega** — Links "Dashboard", "Orçamentos", "Cronograma", "Calculadora" na navbar horizontal de `/clientes` não executam navegação.
-7. **Menu contextual do cliente** — Opção "Ver orçamentos" no menu `⋯` não faz nada.
-8. **Edição inline de capítulo** — Duplo-clique para renomear: input não recebe foco, Ctrl+A seleciona a página toda. Adicionar `autoFocus` e `e.preventDefault()`.
-9. **Painel SINAPI fecha ao clicar** — Clicar na área do orçamento para selecionar linha fecha o painel SINAPI. O fluxo correto exige selecionar linha COM o painel aberto.
-10. **Exportação PDF** — Botão "⇓ PDF" não gera arquivo, não abre modal, sem feedback.
-
-### 🟡 MÉDIOS (UX degradada)
-
-11. **Busca de clientes não é real-time** — Só filtra ao clicar "Buscar". Implementar `useDebounce`.
-12. **Dropdown cortado no rodapé** — Menu `⋯` próximo ao fim da tela fica oculto. Aplicar `top: auto; bottom: 100%` com lógica de flip.
-13. **Barra de totais cortada** — "TOTAL COM BDI" cortado à direita. Ícone TanStack DevTools 🌴 sobrepõe conteúdo — remover do build.
-14. **Novo capítulo sem nome** — Cria "NOVO CAPÍTULO" imediatamente sem prompt. Deveria abrir já em modo de edição do nome.
-15. **Calculadora sem área total** — Wizard não pede m² total ao usuário. A área "113 m²" aparece autogerada sem controle do usuário.
-16. **Breadcrumb duplicado** — Topbar exibe "Orçamentos › CASA 01 › CASA 01".
-17. **Badge "Aprovado" redundante** — Badge e botão "Aprovar" aparecem simultaneamente. Sem toggle de "desaprovar".
-
-### 🔵 NÃO IMPLEMENTADOS (placeholders/404)
-
-18. `/sinapi` — rota 404, item do sidebar sem handler
-19. `/relatorios` — rota 404, item do sidebar sem handler
-20. `/cronograma` — placeholder vazio
-21. `/dashboard` — placeholder vazio
+| Rota | Arquivo | Estado |
+|---|---|---|
+| `/orcamentos` | `OrcamentosPage.tsx` | ✅ Funcional — lista, filtros, menu de ações (Renomear, Trocar cliente, Duplicar, Excluir), modais |
+| `/orcamentos/:id` | `OrcamentoPage.tsx` | ✅ Funcional — tabela hierárquica, painel SINAPI, BDI editável, barra de cliente com endereço/área, infobar com custo/m² |
+| `/clientes` | `Clientes.tsx` | ✅ Funcional — CRUD completo, busca, paginação |
+| `/sinapi` | `Sinapi.tsx` | ✅ Funcional — busca composições e insumos, filtros UF/modalidade/"não contém", modal analítico, paginação |
+| `/calculadora` | `CalculadoraCubPage.tsx` | ✅ Funcional — wizard CUB, estimativas vinculadas ao cliente, exportação PDF |
+| `/cronograma` | `Cronograma.tsx` | 🔵 Placeholder vazio |
+| `/dashboard` | `Dashboard.tsx` | 🔵 Placeholder vazio |
+| `/relatorios` | `Relatorios.tsx` | 🔵 Placeholder vazio |
 
 ---
 
-## 8. O QUE ESTÁ FUNCIONANDO (NÃO QUEBRAR)
+## 7. O QUE ESTÁ FUNCIONANDO (NÃO QUEBRAR)
 
-- ✅ Estrutura visual de `/orcamentos/:id` (topbar, infobar, tabela, rodapé)
-- ✅ Edição do BDI (%) com toast de confirmação
-- ✅ Busca na Base SINAPI retorna resultados corretamente
-- ✅ Criação de capítulo (linha criada corretamente)
-- ✅ Renumeração de capítulos (↺ Renumerar)
-- ✅ Exclusão de capítulo (botão X no hover)
-- ✅ Collapse/expand de capítulo (▼/▶)
-- ✅ UI do wizard da Calculadora Paramétrica (4 etapas + barra de progresso)
-- ✅ Lista de clientes com dados corretos
-- ✅ Algoritmo fuzzy search do matching SINAPI (backend)
-- ✅ 43 insumos de teste no banco
+- ✅ AppShell com sidebar navegável (--sidebar-w: 180px) e topbar
+- ✅ CRUD de clientes com busca multi-palavra
+- ✅ Lista de orçamentos com badge de itens (conta apenas nível 3 via groupBy)
+- ✅ Menu de ações por orçamento: Renomear, Trocar cliente, Duplicar, Excluir
+- ✅ Duplicação de orçamento com hierarquia preservada (nível 1 → 2 → 3) e nomes incrementais
+- ✅ Tabela do orçamento: hierarquia visível, nível 2 oculto, collapse/expand, % por capítulo
+- ✅ Coluna "Base" por item: badge SINAPI/TCPO/Editado/Manual
+- ✅ Menu de ações por item (☰): Editar, Mover, Excluir
+- ✅ Painel SINAPI lateral com busca, botão 👁 (detalhamento) e + Adicionar
+- ✅ Modal analítico de composição com preços por UF
+- ✅ Infobar: Referência SINAPI, Total sem BDI, BDI editável, Total com BDI, Custo/m²
+- ✅ Barra do cliente com endereço e área m²
+- ✅ Tela /sinapi com busca avançada, filtros, paginação e modal analítico
+- ✅ Calculadora CUB com wizard 5 etapas e estimativas por cliente
+- ✅ Sistema de toast autossuficiente (inline styles, 12s, topo-centro)
+- ✅ Backend: auto-criação de grupo nível 2 ao inserir item
+- ✅ Backend: PUT de item com spread condicional (não zera campos)
+- ✅ Backend: busca multi-palavra (AND de ORs) em clientes, insumos e composições
 
 ---
 
-## 9. ROADMAP DAS FASES
+## 8. REGRAS DE NEGÓCIO IMPORTANTES
 
-### ✅ Fase 1 (atual — em correção)
+### Hierarquia de criação de itens
+`POST /orcamentos/:id/itens` com `nivel: 3` e `parentId` de um nível 1 → backend automaticamente busca ou cria um grupo nível 2 e associa o item a ele.
+
+### Busca multi-palavra
+Split por espaço + `AND` de `OR`s. Ex.: "escavacao mecanica" → `AND [OR[codigo~'escavacao', desc~'escavacao'], OR[codigo~'mecanica', desc~'mecanica']]`.
+
+### Versão SINAPI ativa
+A infobar do orçamento busca `sinapiApi.versaoAtiva()` e exibe o mês/ano de referência. Todos os preços são relativos à versão ativa no banco.
+
+### Custo por m²
+Bloco "Custo/m²" na infobar só aparece quando `orc.areaM2` está preenchido. Campo cadastrado no modal de criação de orçamento.
+
+### Fallback de preço por UF
+Quando uma composição não tem preço para a UF solicitada, usa o preço de SP como fallback. A resposta inclui `precoFallbackSP: true` e `usouFallbackSP: true`.
+
+### Badge "ref. SP"
+Na tela /sinapi e nos modais analíticos, quando o preço usa fallback de SP, aparece um badge "ref. SP" ao lado do valor.
+
+---
+
+## 9. BUGS CONHECIDOS
+
+### 🟡 Pendentes
+
+1. **BUG A (Sinapi.tsx):** Cabeçalho da tabela não é sticky — `overflow:auto` no div container bloqueia `position:sticky` dos `th`.
+2. **BUG B (Sinapi.tsx):** Badge "ref. SP" não aparece na listagem principal — possível problema de mutação de array ou re-render.
+3. **Breadcrumb duplicado** — Topbar pode exibir "Orçamentos › CASA 01 › CASA 01".
+4. **Exportação PDF** — Botão "⇓ PDF" sem feedback.
+5. **Painel SINAPI fecha** — Clicar na área do orçamento pode fechar o painel lateral.
+
+### 🔵 Não implementados (placeholders)
+- `/cronograma`, `/dashboard`, `/relatorios` — vazios
+
+---
+
+## 10. ROADMAP
+
+### ✅ Fase 1 (concluída)
 - [x] Schema PostgreSQL + Prisma
-- [x] API REST: Clientes, Insumos, BDI
-- [x] Importador de insumos da planilha Excel
-- [x] Tela de Clientes (React)
-- [x] Backend do matching SINAPI (fuzzy search)
-- [ ] **Corrigir os 21 bugs documentados** ← PRIORIDADE ATUAL
-- [ ] Rota `/orcamentos` com lista real
-- [ ] Exportação PDF (react-pdf)
+- [x] API REST: Clientes, Insumos, BDI, Orçamentos, Matching
+- [x] Tela de Clientes (CRUD completo)
+- [x] Tela de Orçamentos (lista + ações completas)
+- [x] Tela do Orçamento (tabela hierárquica, painel SINAPI, BDI)
+- [x] AppShell com sidebar navegável
 
-### 🔜 Fase 2
-- [ ] Integrar `ItensOrcamentoTable.tsx` no wizard (arquivo criado, não integrado)
-- [ ] Importar base SINAPI real (~87k itens)
-- [ ] Calculadoras paramétricas completas: Casa, Prédio Residencial, Galpão, Reforma
-- [ ] Cálculo completo de BDI + Leis Sociais (ISD/ISE/ICD/CSD/CCD/CSE)
+### ✅ Fase 2 (concluída)
+- [x] Calculadora paramétrica CUB (wizard 5 etapas, estimativas por cliente)
+- [x] Base SINAPI completa importada (~87k itens)
+- [x] Tela /sinapi com busca avançada e detalhamento analítico
+- [x] Infobar do orçamento com versão SINAPI, BDI, custo/m²
+- [x] Duplicação de orçamentos com hierarquia preservada
+- [x] Menu de ações por orçamento (Renomear, Trocar cliente, Duplicar, Excluir)
 
 ### 🔜 Fase 3
 - [ ] Cronograma Gantt (react-gantt-task)
 - [ ] Curva S automática
-- [ ] Dashboard com gráficos reais
+- [ ] Dashboard com gráficos reais (recharts já instalado)
+- [ ] Exportação PDF do orçamento (react-pdf já instalado)
 
 ### 🔜 Fase 4
-- [ ] Integração IA (OpenAI) — replica `IA_modulo` / `IA_pergunta` do Excel
-- [ ] Sincronização automática SINAPI (cron job) — replica `UpdateSinapi`
+- [ ] Integração IA (OpenAI)
+- [ ] Sincronização automática SINAPI (cron job)
 - [ ] Autenticação multi-usuário (JWT)
 
 ---
 
-## 10. PADRÕES DE CÓDIGO
+## 11. PADRÕES DE CÓDIGO
 
 ### Geral
 - **Idioma dos comentários:** Português brasileiro
-- **Idioma dos nomes de variáveis/funções:** camelCase em inglês (ex: `fetchOrcamentos`)
-- **Idioma de mensagens para o usuário:** Português brasileiro
+- **Idioma dos nomes de variáveis/funções:** camelCase em inglês
 - TypeScript tipado — **proibido usar `any`** salvo casos extremos documentados
 - `async/await` obrigatório — proibido encadear `.then()`
 - Tratar todos os erros com `try/catch` e exibir feedback via toast
@@ -261,8 +337,8 @@ A planilha original tinha as seguintes abas que mapeiam para as rotas e tabelas 
 - Um componente por arquivo
 - PascalCase nos nomes de arquivos e componentes
 - Hooks customizados em `src/hooks/` com prefixo `use`
-- Sem `<form>` HTML nativo — usar handlers `onClick`/`onChange` diretamente
 - **Proibido** usar `localStorage` ou `sessionStorage`
+- CSS inline via `style={{}}` ou via `const PAGE_CSS = \`...\`` + `<style>{PAGE_CSS}</style>`
 
 ### Estilização
 - Tailwind CSS puro — **proibido instalar** MUI, Ant Design, Chakra UI ou similares
@@ -270,32 +346,31 @@ A planilha original tinha as seguintes abas que mapeiam para as rotas e tabelas 
 
 ### Backend
 - Validar inputs em todas as rotas antes de tocar no banco
-- Respostas de erro com estrutura consistente: `{ error: string, details?: any }`
+- Respostas de erro: `{ error: string, details?: any }`
 - Nunca expor stack traces em produção
 
 ---
 
-## 11. REGRAS ABSOLUTAS (NUNCA FAÇA)
+## 12. REGRAS ABSOLUTAS (NUNCA FAÇA)
 
 - ❌ Não alterar `schema.prisma` sem rodar `npx prisma migrate dev`
 - ❌ Não commitar arquivos `.env` ou credenciais
 - ❌ Não criar mock data hardcoded em arquivos de produção
 - ❌ Não instalar bibliotecas de componentes UI (MUI, Ant Design, etc.)
-- ❌ Não remover funcionalidades que já estão funcionando (lista na seção 8)
+- ❌ Não remover funcionalidades que já estão funcionando (lista na seção 7)
 - ❌ Não usar `any` no TypeScript
-- ❌ Não deixar o TanStack DevTools (ícone 🌴) visível em build de produção
-- ❌ Não criar novas rotas sem registrá-las no sidebar de navegação
+- ❌ Não criar novas rotas sem registrá-las no sidebar (`AppShell.tsx`) e no router (`main.tsx`)
 - ❌ Não alterar arquivos de configuração (vite.config, tsconfig, prisma) sem avisar
 
 ---
 
-## 12. COMANDOS ESSENCIAIS
+## 13. COMANDOS ESSENCIAIS
 
 ```bash
 # BACKEND
 cd backend
 npm install
-cp .env.example .env          # configurar credenciais Supabase
+cp .env.example .env          # configurar DATABASE_URL do Supabase
 npx prisma migrate dev         # aplicar migrations
 npx prisma studio              # visualizar banco no browser
 npm run dev                    # → http://localhost:3001
@@ -305,57 +380,33 @@ cd frontend
 npm install
 echo 'VITE_API_URL=http://localhost:3001/api' > .env
 npm run dev                    # → http://localhost:5173
-npm run build                  # build de produção
+npm run build                  # build de produção (deve ter 0 erros TS)
 npm run lint                   # verificar erros de lint
 
-# IMPORTAR INSUMOS DO EXCEL
+# IMPORTAR BASE SINAPI COMPLETA
 cd backend
-npm run import:insumos -- --arquivo=../../planilha.xlsx --estado=SP
+node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 --ano=2026
+
+# SEED DE INSUMOS DE TESTE (43 itens)
+cd backend
+node scripts/seedInsumosTeste.js
 ```
 
 ---
 
-## 13. CONTEXTO DE NEGÓCIO ADICIONAL
+## 14. VARIÁVEIS DE AMBIENTE
 
-### Fluxo principal do orçamentista
-1. Cadastra o cliente em `/clientes`
-2. Cria um novo orçamento vinculado ao cliente
-3. Adiciona capítulos (Fundação, Estrutura, Acabamento, etc.)
-4. Busca insumos na base SINAPI e vincula ao capítulo com quantidade
-5. Configura o BDI (%) e leis sociais
-6. Revisa totais e exporta PDF para o cliente
+**Backend `.env`:**
+```
+DATABASE_URL=postgresql://postgres...@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
+PORT=3001
+```
 
-### Fluxo da Calculadora Paramétrica
-1. Seleciona tipo de obra: Casa, Prédio Residencial, Galpão ou Reforma
-2. Informa dimensões (Comprimento, Largura, Pé-direito, **Área total em m²**)
-3. Seleciona serviços por aba (Demolições, Hidráulica, Elétrica, etc.)
-4. Visualiza resumo com gráfico pizza (Material vs Mão de Obra)
-5. Clica "+ Inserir X Itens" → itens inseridos no orçamento selecionado
-
-### Interface visual de referência (baseada no Excel original)
-- Barra superior com ícones de ação rápida (PDF, Busca, WhatsApp, Gráficos)
-- Menu lateral esquerdo com categorias de obra
-- Grade principal estilo planilha com cabeçalhos fixos
-- Painel lateral direito com resumo financeiro (BDI, Leis Sociais) e gráfico circular
-- Sidebar de navegação presente em **todas** as rotas autenticadas
+**Frontend `.env`:**
+```
+VITE_API_URL=http://localhost:3001/api
+```
 
 ---
 
-## 14. ESTADO ATUAL DA TELA SINAPI
-
-### Implementado e funcionando:
-- Tela /sinapi completa com busca de composições e insumos
-- Filtro por estado (27 UFs) e modalidade (desonerado/não desonerado)
-- Campo "não contém" funcionando via API (filtro no backend)
-- Modal de detalhamento analítico com badge ref. SP no custo total
-- Paginação sticky no rodapé
-- Sugestões rápidas na tela inicial
-- Badge "ref. SP" funcionando no modal
-
-### Bugs pendentes na tela /sinapi:
-- BUG A: Cabeçalho da tabela não é sticky — o overflow:auto no div container da tabela bloqueia o position:sticky dos th. O overflow deve estar apenas no div pai da página (flex-1 overflow-auto), não no div imediato da tabela.
-- BUG B: Badge "ref. SP" não aparece na listagem principal — o fallback SP está sendo buscado mas os itens atualizados não estão refletindo na tela (possível problema de mutação de array ou re-render).
-
----
-
-*Última atualização: 24/02/2026 — Fase 1 em andamento*
+*Última atualização: 16/03/2026 — Checkpoint git: `8fa8c9e`*

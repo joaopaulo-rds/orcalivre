@@ -45,6 +45,22 @@ const validate = (req, res, next) => {
 };
 
 // ─────────────────────────────────────────────────────────
+// UTILITÁRIO — NUMERAÇÃO AUTOMÁTICA DE ORÇAMENTOS
+// Formato: YYYY-XXXX (ex: 2026-0001)
+// Sequencial reinicia em 0001 a cada ano novo.
+// ─────────────────────────────────────────────────────────
+
+async function gerarNumeroOrcamento(ano) {
+  const contador = await prisma.contadorOrcamento.upsert({
+    where:  { ano },
+    update: { ultimoSequencial: { increment: 1 } },
+    create: { ano, ultimoSequencial: 1 },
+  });
+  const sequencial = String(contador.ultimoSequencial).padStart(4, '0');
+  return `${ano}-${sequencial}`;
+}
+
+// ─────────────────────────────────────────────────────────
 // UTILITÁRIOS DE HIERARQUIA
 // ─────────────────────────────────────────────────────────
 
@@ -155,17 +171,30 @@ async function excluirRecursivo(itemId) {
 // ─────────────────────────────────────────────────────────
 router.get('/', async (req, res) => {
   try {
-    const { status, clienteId } = req.query;
+    const { status, clienteId, busca } = req.query;
+
+    // Busca multi-palavra: AND de ORs sobre nome, numeroOrcamento e nome do cliente
+    const palavras = busca ? busca.trim().split(/\s+/).filter(p => p.length > 0) : [];
+
     const data = await prisma.orcamento.findMany({
       where: {
         ...(status    && { status }),
         ...(clienteId && { clienteId }),
+        ...(palavras.length > 0 && {
+          AND: palavras.map(p => ({
+            OR: [
+              { nome:            { contains: p, mode: 'insensitive' } },
+              { numeroOrcamento: { contains: p, mode: 'insensitive' } },
+              { cliente:         { nome: { contains: p, mode: 'insensitive' } } },
+            ],
+          })),
+        }),
       },
       include: {
         cliente: { select: { id: true, nome: true } },
         _count:  { select: { itens: true } },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { updatedAt: 'desc' },
     });
 
     // Contar apenas itens nível 3 (composições reais) para cada orçamento
@@ -226,6 +255,8 @@ router.post('/', [
 ], validate, async (req, res) => {
   try {
     const { clienteId, nome, tipoObra, estado, desonerado, bdiPercentual, observacoes, tipoPCI, enderecoObra, areaM2 } = req.body;
+    const anoAtual = new Date().getFullYear();
+    const numeroOrcamento = await gerarNumeroOrcamento(anoAtual);
     const orc = await prisma.orcamento.create({
       data: {
         clienteId: clienteId || null, nome,
@@ -237,6 +268,7 @@ router.post('/', [
         enderecoObra: enderecoObra || null,
         areaM2: areaM2 ? Number(areaM2) : null,
         status: 'RASCUNHO',
+        numeroOrcamento,
       },
       include: { cliente: { select: { id: true, nome: true } } },
     });

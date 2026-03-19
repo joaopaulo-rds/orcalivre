@@ -33,6 +33,17 @@ model Cliente {
 }
 
 // ─────────────────────────────────────────────
+// CONTADOR DE ORÇAMENTOS (numeração automática por ano)
+// ─────────────────────────────────────────────
+model ContadorOrcamento {
+  id               String @id @default(uuid())
+  ano              Int    @unique
+  ultimoSequencial Int    @default(0)
+
+  @@map("contador_orcamentos")
+}
+
+// ─────────────────────────────────────────────
 // INSUMOS (base SINAPI / TCPO / Manual)
 // ─────────────────────────────────────────────
 model Insumo {
@@ -80,6 +91,7 @@ model Orcamento {
   observacoes      String?
   enderecoObra     String?
   areaM2           Decimal?        @db.Decimal(10, 2)
+  numeroOrcamento  String?        @unique
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 

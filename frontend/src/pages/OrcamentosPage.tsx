@@ -718,8 +718,8 @@ export default function OrcamentosPage() {
       // 3. Se não tem itens, termina aqui
       if (!original.itens || original.itens.length === 0) {
         addToast(`"${orc.nome}" duplicado com sucesso`, 'success');
-        qc.invalidateQueries({ queryKey: ['orcamentos', filtroClienteId] });
-        qc.refetchQueries({ queryKey: ['orcamentos', filtroClienteId] });
+        qc.invalidateQueries({ queryKey: ['orcamentos'] });
+        qc.refetchQueries({ queryKey: ['orcamentos'] });
         return;
       }
 
@@ -779,8 +779,8 @@ export default function OrcamentosPage() {
       // 9. Sucesso — forçar reload da lista
       addToast(`"${orc.nome}" duplicado com sucesso!`, 'success');
       setTimeout(() => {
-        qc.invalidateQueries({ queryKey: ['orcamentos', filtroClienteId] });
-        qc.refetchQueries({ queryKey: ['orcamentos', filtroClienteId] });
+        qc.invalidateQueries({ queryKey: ['orcamentos'] });
+        qc.refetchQueries({ queryKey: ['orcamentos'] });
       }, 300);
 
     } catch (err) {
@@ -796,7 +796,7 @@ export default function OrcamentosPage() {
     setProcessando(true);
     try {
       await orcamentosApi.atualizar(renomearOrc.id, { nome: novoNome.trim() });
-      qc.invalidateQueries({ queryKey: ['orcamentos', filtroClienteId] });
+      qc.invalidateQueries({ queryKey: ['orcamentos'] });
       addToast('Orçamento renomeado', 'success');
       setRenomearOrc(null);
       setNovoNome('');
@@ -812,7 +812,7 @@ export default function OrcamentosPage() {
     setProcessando(true);
     try {
       await orcamentosApi.atualizar(trocarClienteOrc.id, { clienteId: novoClienteId || null });
-      qc.invalidateQueries({ queryKey: ['orcamentos', filtroClienteId] });
+      qc.invalidateQueries({ queryKey: ['orcamentos'] });
       addToast('Cliente atualizado', 'success');
       setTrocarClienteOrc(null);
       setNovoClienteId('');
@@ -828,7 +828,7 @@ export default function OrcamentosPage() {
     setProcessando(true);
     try {
       await orcamentosApi.excluir(confirmarExclusao.id);
-      qc.invalidateQueries({ queryKey: ['orcamentos', filtroClienteId] });
+      qc.invalidateQueries({ queryKey: ['orcamentos'] });
       addToast('Orçamento excluído', 'info');
       setConfirmarExclusao(null);
     } catch {
@@ -842,9 +842,20 @@ export default function OrcamentosPage() {
   const filtroClienteId   = searchParams.get('clienteId')   ?? undefined;
   const filtroClienteNome = searchParams.get('clienteNome') ?? undefined;
 
+  // Busca com debounce de 400ms
+  const [buscaInput, setBuscaInput] = useState('');
+  const [buscaDebounced, setBuscaDebounced] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setBuscaDebounced(buscaInput.trim()), 400);
+    return () => clearTimeout(t);
+  }, [buscaInput]);
+
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['orcamentos', filtroClienteId],
-    queryFn:  () => orcamentosApi.listar(filtroClienteId ? { clienteId: filtroClienteId } : undefined),
+    queryKey: ['orcamentos', filtroClienteId, buscaDebounced],
+    queryFn:  () => orcamentosApi.listar({
+      ...(filtroClienteId  && { clienteId: filtroClienteId }),
+      ...(buscaDebounced   && { busca: buscaDebounced }),
+    }),
     staleTime: 0,
   });
 
@@ -894,6 +905,18 @@ export default function OrcamentosPage() {
 
       {/* Conteúdo — sem overflow próprio, scroll via AppShell .main */}
       <div className="orc-content">
+
+        {/* Campo de busca */}
+        <div style={{ marginBottom: 16 }}>
+          <input
+            type="text"
+            value={buscaInput}
+            onChange={e => setBuscaInput(e.target.value)}
+            placeholder="Buscar por Nº, nome ou cliente..."
+            className="orc-search-input"
+          />
+        </div>
+
         {isLoading && <TableSkeleton />}
 
         {isError && (
@@ -925,9 +948,10 @@ export default function OrcamentosPage() {
             <table className="orc-table">
               <thead>
                 <tr>
+                  <th style={{ width: 110, whiteSpace: 'nowrap' }}>Nº Orça.</th>
                   <th>Nome</th>
                   <th>Cliente</th>
-                  <th>Data</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Data Mod.</th>
                   <th className="right">Total com BDI</th>
                   <th style={{ width: 48 }}></th>
                 </tr>
@@ -935,6 +959,11 @@ export default function OrcamentosPage() {
               <tbody>
                 {orcamentos.map(orc => (
                   <tr key={orc.id} className="orc-row" onClick={() => handleRowClick(orc.id)}>
+                    <td>
+                      <div className="orc-td">
+                        <span className="orc-numero">{orc.numeroOrcamento ?? '—'}</span>
+                      </div>
+                    </td>
                     <td>
                       <div className="orc-td">
                         <span className="orc-nome">{orc.nome}</span>
@@ -949,7 +978,7 @@ export default function OrcamentosPage() {
                       </div>
                     </td>
                     <td>
-                      <div className="orc-td orc-data">{fmtDate(orc.createdAt)}</div>
+                      <div className="orc-td orc-data">{fmtDate(orc.updatedAt)}</div>
                     </td>
                     <td>
                       <div className="orc-td orc-total right">{fmtBRL(orc.totalComBdi)}</div>
@@ -1168,6 +1197,9 @@ const PAGE_CSS = `
   .orc-menu-item:hover { background:var(--slate-100); }
   .orc-menu-danger { color:var(--red-600); }
   .orc-menu-danger:hover { background:#fee2e2; }
+  .orc-search-input { width:100%; max-width:480px; padding:9px 14px; border:1px solid var(--slate-200); border-radius:8px; font-size:13px; color:var(--slate-800); background:white; outline:none; font-family:'DM Sans',sans-serif; transition:border-color .15s, box-shadow .15s; }
+  .orc-search-input:focus { border-color:var(--purple-400); box-shadow:0 0 0 3px rgba(124,58,237,.1); }
+  .orc-numero { font-family:'DM Mono',monospace; font-size:12px; font-weight:600; color:var(--purple-700); background:var(--purple-50); padding:2px 7px; border-radius:5px; white-space:nowrap; letter-spacing:.02em; }
   .toast-container { position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
   .toast { display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:10px; font-size:13px; font-weight:500; color:white; box-shadow:0 4px 16px rgba(0,0,0,.2); pointer-events:auto; animation:toast-in .2s ease; min-width:260px; max-width:380px; }
   .toast-success { background:#16a34a; }
