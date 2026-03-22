@@ -1079,7 +1079,7 @@ export default function DashboardPage() {
                     </div>
                   ) : (
                     <>
-                      <div style={{ maxHeight: 700, overflowY: 'auto', overflowX: 'hidden' }}>
+                      <div style={{ maxHeight: 739, overflowY: 'auto', overflowX: 'hidden' }}>
                         <table className="abc-table" style={{ tableLayout: 'fixed', width: '100%' }}>
                           <thead>
                             <tr>
