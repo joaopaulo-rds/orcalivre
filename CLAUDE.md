@@ -13,7 +13,7 @@
 
 **Problema resolvido:** Substituir uma planilha Excel complexa com VBA por uma aplicação web acessível, rápida e colaborativa, mantendo toda a lógica de negócio e integrações com bases de preços (SINAPI/TCPO).
 
-**Checkpoint atual:** `8fa8c9e` — 16/03/2026 — SINAPI completo, OrcamentoPage reformulada, lista de orçamentos reformulada.
+**Checkpoint atual:** `8a59a84` — 21/03/2026 — Relatórios completos (6 blocos), numeração automática de orçamentos.
 
 ---
 
@@ -56,15 +56,16 @@ MEU_APP_ORCAMENTO/
 │   │   ├── bdi.js                     ← Cálculo BDI (fórmula TCU)
 │   │   ├── calculadoras.js            ← Calculadoras paramétricas
 │   │   ├── clientes.js                ← CRUD completo
-│   │   ├── composicoes.js             ← Busca de composições SINAPI
+│   │   ├── composicoes.js             ← Busca de composições SINAPI (enriquece analítico com precoUnitario)
 │   │   ├── cronograma.js              ← Cronograma (Fase 3)
 │   │   ├── cub.js                     ← Calculadora CUB
 │   │   ├── insumos.js                 ← Busca insumos SINAPI/TCPO legados
 │   │   ├── matching.js                ← Matching automático SINAPI (fuzzy)
-│   │   ├── orcamentos.js              ← Gestão completa de orçamentos
+│   │   ├── orcamentos.js              ← Gestão completa de orçamentos + geração de numeroOrcamento
 │   │   └── sinapi.js                  ← Versões SINAPI e estatísticas
 │   ├── scripts/
 │   │   ├── importarSinapi.js          ← Importador base SINAPI completa
+│   │   ├── numerarOrcamentosExistentes.js ← Migração: atribui numeroOrcamento a orçamentos antigos
 │   │   └── seedInsumosTeste.js        ← Seed de 43 insumos de teste
 │   ├── services/
 │   │   └── matchingPrecos.js          ← Algoritmo fuzzy search SINAPI
@@ -80,7 +81,8 @@ MEU_APP_ORCAMENTO/
         ├── hooks/
         │   ├── useCub.ts
         │   ├── useMatching.ts
-        │   └── useOrcamento.ts
+        │   ├── useOrcamento.ts
+        │   └── useRelatorioCache.ts   ← Cache localStorage para relatórios (invalidado por updatedAt)
         ├── components/
         │   ├── AppShell.tsx           ← Layout global: sidebar + topbar + CSS base
         │   ├── CalculadoraWizard.tsx
@@ -104,7 +106,7 @@ MEU_APP_ORCAMENTO/
             ├── NovoOrcamentoPage.tsx
             ├── OrcamentoPage.tsx      ← Detalhe do orçamento (reformulada)
             ├── OrcamentosPage.tsx     ← Lista de orçamentos + ações (reformulada)
-            ├── Relatorios.tsx         ← Placeholder
+            ├── Relatorios.tsx         ← ✅ Funcional completo — 6 blocos de relatório
             └── Sinapi.tsx             ← Tela de busca SINAPI (funcional)
 ```
 
@@ -127,6 +129,7 @@ MEU_APP_ORCAMENTO/
 | **Desonerado / Não Desonerado** | Modalidades de tributação da mão de obra com preços diferentes no SINAPI |
 | **Curva S** | Gráfico de progresso financeiro acumulado da obra ao longo do tempo |
 | **Cronograma** | Planilha de tarefas com duração, predecessoras, início e término (estilo MS Project) |
+| **Nº Orçamento** | Código sequencial anual no formato `AAAA-NNNN` (ex: `2026-0001`). Nunca reutilizado. |
 
 ### Hierarquia de itens do orçamento
 
@@ -162,7 +165,7 @@ Capítulo (nível 1)
 |---|---|---|
 | GET | `/api/composicoes` | Busca paginada (busca, uf, desonerado, grupo, naoContem, page, limit) |
 | GET | `/api/composicoes/grupos` | Lista grupos/classificações únicos |
-| GET | `/api/composicoes/:codigo` | Detalhe completo com preços por UF e itens analíticos |
+| GET | `/api/composicoes/:codigo` | Detalhe completo com preços por UF e itens analíticos (inclui `precoUnitario` por insumo) |
 
 ### SINAPI — Versões `/api/sinapi`
 | Método | Rota | Descrição |
@@ -176,9 +179,9 @@ Capítulo (nível 1)
 ### Orçamentos `/api/orcamentos`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/orcamentos` | Lista com _count de itens nível 3 reais |
+| GET | `/api/orcamentos` | Lista com _count de itens nível 3 reais e `numeroOrcamento` |
 | GET | `/api/orcamentos/:id` | Detalhe + árvore completa + itens planos |
-| POST | `/api/orcamentos` | Criar orçamento (aceita enderecoObra, areaM2) |
+| POST | `/api/orcamentos` | Criar orçamento (aceita enderecoObra, areaM2; gera numeroOrcamento automaticamente) |
 | PUT | `/api/orcamentos/:id` | Atualizar orçamento |
 | DELETE | `/api/orcamentos/:id` | Excluir orçamento (cascata) |
 | GET | `/api/orcamentos/:id/arvore` | Árvore hierárquica leve |
@@ -222,14 +225,14 @@ Capítulo (nível 1)
 
 | Rota | Arquivo | Estado |
 |---|---|---|
-| `/orcamentos` | `OrcamentosPage.tsx` | ✅ Funcional — lista, filtros, menu de ações (Renomear, Trocar cliente, Duplicar, Excluir), modais |
-| `/orcamentos/:id` | `OrcamentoPage.tsx` | ✅ Funcional — tabela hierárquica, painel SINAPI, BDI editável, barra de cliente com endereço/área, infobar com custo/m² |
+| `/orcamentos` | `OrcamentosPage.tsx` | ✅ Funcional — lista, filtros, menu de ações, Nº ORÇA., busca inteligente |
+| `/orcamentos/:id` | `OrcamentoPage.tsx` | ✅ Funcional — tabela hierárquica, painel SINAPI, BDI editável, Nº ORÇA. na segunda barra |
 | `/clientes` | `Clientes.tsx` | ✅ Funcional — CRUD completo, busca, paginação |
 | `/sinapi` | `Sinapi.tsx` | ✅ Funcional — busca composições e insumos, filtros UF/modalidade/"não contém", modal analítico, paginação |
 | `/calculadora` | `CalculadoraCubPage.tsx` | ✅ Funcional — wizard CUB, estimativas vinculadas ao cliente, exportação PDF |
+| `/relatorios` | `Relatorios.tsx` | ✅ Funcional completo — 6 blocos de relatório, cache, PDF, Excel |
 | `/cronograma` | `Cronograma.tsx` | 🔵 Placeholder vazio |
 | `/dashboard` | `Dashboard.tsx` | 🔵 Placeholder vazio |
-| `/relatorios` | `Relatorios.tsx` | 🔵 Placeholder vazio |
 
 ---
 
@@ -238,9 +241,13 @@ Capítulo (nível 1)
 - ✅ AppShell com sidebar navegável (--sidebar-w: 180px) e topbar
 - ✅ CRUD de clientes com busca multi-palavra
 - ✅ Lista de orçamentos com badge de itens (conta apenas nível 3 via groupBy)
+- ✅ Coluna Nº ORÇA. na lista de orçamentos (formato `AAAA-NNNN`, sequencial por ano)
+- ✅ Busca inteligente na lista de orçamentos (número, nome ou cliente)
 - ✅ Menu de ações por orçamento: Renomear, Trocar cliente, Duplicar, Excluir
 - ✅ Duplicação de orçamento com hierarquia preservada (nível 1 → 2 → 3) e nomes incrementais
 - ✅ Tabela do orçamento: hierarquia visível, nível 2 oculto, collapse/expand, % por capítulo
+- ✅ Nº ORÇA. exibido na segunda barra do detalhe do orçamento (em roxo)
+- ✅ Datas "Criado" e "Mod." na segunda barra do detalhe do orçamento
 - ✅ Coluna "Base" por item: badge SINAPI/TCPO/Editado/Manual
 - ✅ Menu de ações por item (☰): Editar, Mover, Excluir
 - ✅ Painel SINAPI lateral com busca, botão 👁 (detalhamento) e + Adicionar
@@ -253,6 +260,14 @@ Capítulo (nível 1)
 - ✅ Backend: auto-criação de grupo nível 2 ao inserir item
 - ✅ Backend: PUT de item com spread condicional (não zera campos)
 - ✅ Backend: busca multi-palavra (AND de ORs) em clientes, insumos e composições
+- ✅ Backend: geração automática de `numeroOrcamento` ao criar e duplicar orçamentos
+- ✅ Relatório Analítico — tabela completa capítulos/itens, exportação PDF e Excel
+- ✅ Resumo por Capítulo — tabela com barras de participação proporcional
+- ✅ Curva ABC do Orçamento — itens ordenados por valor, classificação A/B/C com badges
+- ✅ Curva ABC dos Materiais — busca recursiva nas subcomposições, agrupamento por insumo
+- ✅ Material vs Mão de Obra — distribuição proporcional por capítulo com gráfico empilhado
+- ✅ Composições Abertas — accordion 3 níveis, bolinhas coloridas por tipo, subcomposições expansíveis
+- ✅ Cache de relatórios com invalidação automática por `updatedAt` (`useRelatorioCache`)
 
 ---
 
@@ -276,6 +291,12 @@ Quando uma composição não tem preço para a UF solicitada, usa o preço de SP
 ### Badge "ref. SP"
 Na tela /sinapi e nos modais analíticos, quando o preço usa fallback de SP, aparece um badge "ref. SP" ao lado do valor.
 
+### Numeração de orçamentos
+Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado pela tabela `ContadorOrcamento`. Sequência anual, nunca reutiliza números de orçamentos excluídos. Gerado automaticamente tanto na criação quanto na duplicação.
+
+### Cache de relatórios
+`useRelatorioCache<T>(tipo, orcamentoId, updatedAt)` — salva dados no `localStorage`. Chave inclui versão do cache (ex: `composicoes-abertas-v3`) para invalidação ao alterar lógica. Cache é invalidado automaticamente quando `updatedAt` do orçamento muda.
+
 ---
 
 ## 9. BUGS CONHECIDOS
@@ -289,7 +310,7 @@ Na tela /sinapi e nos modais analíticos, quando o preço usa fallback de SP, ap
 5. **Painel SINAPI fecha** — Clicar na área do orçamento pode fechar o painel lateral.
 
 ### 🔵 Não implementados (placeholders)
-- `/cronograma`, `/dashboard`, `/relatorios` — vazios
+- `/cronograma`, `/dashboard` — vazios
 
 ---
 
@@ -311,11 +332,26 @@ Na tela /sinapi e nos modais analíticos, quando o preço usa fallback de SP, ap
 - [x] Duplicação de orçamentos com hierarquia preservada
 - [x] Menu de ações por orçamento (Renomear, Trocar cliente, Duplicar, Excluir)
 
+### ✅ Fase 2.5 (concluída)
+- [x] Numeração automática de orçamentos (`numeroOrcamento`, formato `AAAA-NNNN`)
+- [x] Tabela `ContadorOrcamento` no banco para controle de sequência anual
+- [x] Coluna Nº ORÇA. na lista de orçamentos com busca inteligente
+- [x] Nº ORÇA. e datas na segunda barra do detalhe do orçamento
+- [x] Página de Relatórios completa — 6 blocos funcionais:
+  - [x] Relatório Analítico (PDF + Excel)
+  - [x] Resumo por Capítulo
+  - [x] Curva ABC do Orçamento
+  - [x] Curva ABC dos Materiais (resolução recursiva de subcomposições)
+  - [x] Material vs Mão de Obra (gráfico empilhado por capítulo)
+  - [x] Composições Abertas (accordion 3 níveis, bolinhas coloridas, impressão forçada expandida)
+- [x] Hook `useRelatorioCache` com invalidação por `updatedAt`
+- [x] Backend: `composicoes.js` enriquece analítico com `precoUnitario` por insumo
+
 ### 🔜 Fase 3
 - [ ] Cronograma Gantt (react-gantt-task)
 - [ ] Curva S automática
 - [ ] Dashboard com gráficos reais (recharts já instalado)
-- [ ] Exportação PDF do orçamento (react-pdf já instalado)
+- [ ] Exportação PDF do orçamento completo (react-pdf já instalado)
 
 ### 🔜 Fase 4
 - [ ] Integração IA (OpenAI)
@@ -337,7 +373,7 @@ Na tela /sinapi e nos modais analíticos, quando o preço usa fallback de SP, ap
 - Um componente por arquivo
 - PascalCase nos nomes de arquivos e componentes
 - Hooks customizados em `src/hooks/` com prefixo `use`
-- **Proibido** usar `localStorage` ou `sessionStorage`
+- **Proibido** usar `localStorage` ou `sessionStorage` (exceto via `useRelatorioCache` que é o padrão do projeto para cache de relatórios)
 - CSS inline via `style={{}}` ou via `const PAGE_CSS = \`...\`` + `<style>{PAGE_CSS}</style>`
 
 ### Estilização
@@ -387,6 +423,10 @@ npm run lint                   # verificar erros de lint
 cd backend
 node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 --ano=2026
 
+# NUMERAR ORÇAMENTOS EXISTENTES (migração única)
+cd backend
+node scripts/numerarOrcamentosExistentes.js
+
 # SEED DE INSUMOS DE TESTE (43 itens)
 cd backend
 node scripts/seedInsumosTeste.js
@@ -409,4 +449,4 @@ VITE_API_URL=http://localhost:3001/api
 
 ---
 
-*Última atualização: 16/03/2026 — Checkpoint git: `8fa8c9e`*
+*Última atualização: 21/03/2026 — Checkpoint git: `8a59a84`*

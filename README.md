@@ -4,7 +4,7 @@ Conversão de uma planilha Excel de 43 MB em uma aplicação web moderna para or
 
 **Público-alvo:** Construtores, engenheiros, orçamentistas e autônomos da construção civil brasileira.
 
-**Checkpoint git:** `8fa8c9e` — 16/03/2026
+**Checkpoint git:** `8a59a84` — 21/03/2026
 
 ---
 
@@ -37,23 +37,26 @@ MEU_APP_ORCAMENTO/
 │   │   ├── cub.js                 # Calculadora CUB
 │   │   ├── insumos.js             # Insumos legados
 │   │   ├── matching.js            # Fuzzy search SINAPI
-│   │   ├── orcamentos.js          # Orçamentos + itens hierárquicos
+│   │   ├── orcamentos.js          # Orçamentos + itens hierárquicos + numeroOrcamento
 │   │   └── sinapi.js              # Versões e stats SINAPI
 │   ├── scripts/
-│   │   └── importarSinapi.js      # Importador da base SINAPI completa
+│   │   ├── importarSinapi.js      # Importador da base SINAPI completa
+│   │   └── numerarOrcamentosExistentes.js  # Migração de numeração
 │   └── server.js                  # Entry point (porta 3001)
 │
 └── frontend/src/
     ├── lib/api.ts                 # Axios client + todos os tipos + APIs
     ├── types/sinapi.ts            # Tipos SINAPI
     ├── types/cub.ts               # Tipos CUB
+    ├── hooks/useRelatorioCache.ts # Cache localStorage para relatórios
     ├── components/AppShell.tsx    # Layout global
     └── pages/
         ├── OrcamentosPage.tsx     # Lista de orçamentos
         ├── OrcamentoPage.tsx      # Detalhe do orçamento
         ├── Clientes.tsx           # CRUD de clientes
         ├── Sinapi.tsx             # Busca na base SINAPI
-        └── CalculadoraCubPage.tsx # Calculadora paramétrica CUB
+        ├── CalculadoraCubPage.tsx # Calculadora paramétrica CUB
+        └── Relatorios.tsx         # 6 blocos de relatório
 ```
 
 ---
@@ -98,7 +101,9 @@ node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 -
 ## Funcionalidades Implementadas
 
 ### Orçamentos
-- Lista de orçamentos com badge de itens reais (apenas nível 3)
+- Lista de orçamentos com coluna **Nº ORÇA.** (formato `AAAA-NNNN`, sequencial por ano)
+- Busca inteligente por número, nome ou cliente
+- Numeração automática gerada pelo backend ao criar e duplicar orçamentos
 - Menu de ações por orçamento: **Renomear**, **Trocar cliente**, **Duplicar** (com hierarquia preservada), **Excluir**
 - Duplicação inteligente: copia capítulos → grupos → itens preservando hierarquia; nomes incrementais (cópia, cópia 2…)
 - Campos extras: **Endereço da obra** e **Área m²** por orçamento
@@ -110,6 +115,7 @@ node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 -
 - Coluna "Base": badge SINAPI / TCPO / Editado / Manual
 - Menu de ações por item (☰): Editar, Mover entre capítulos, Excluir
 - Botão 👁 por item: abre modal analítico da composição
+- Nº ORÇA. e datas (Criado / Mod.) exibidos na segunda barra
 
 ### Painel SINAPI
 - Busca de composições com filtros: UF, desonerado/não, "não contém"
@@ -143,6 +149,17 @@ node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 -
 - Paginação
 - Visualização de orçamentos por cliente
 
+### Relatórios (6 blocos)
+- **Lista de orçamentos** com busca inteligente e 3 botões por linha (Analítico, PDF, Outros)
+- **Modal "Outros Relatórios"** com 5 opções de relatório
+- **Relatório Analítico** — tabela completa com todos os capítulos e itens; exportação PDF e Excel (2 abas)
+- **Resumo por Capítulo** — tabela com barras de participação proporcional por capítulo
+- **Curva ABC do Orçamento** — itens ordenados por valor decrescente, classificação A/B/C com badges coloridos
+- **Curva ABC dos Materiais** — resolução recursiva de subcomposições SINAPI, agrupamento por insumo, classificação ABC
+- **Material vs Mão de Obra** — distribuição proporcional por capítulo com gráfico de barras empilhadas
+- **Composições Abertas** — accordion expansível em 3 níveis (capítulo → item → insumos), subcomposições com ▶/▼, bolinhas coloridas por tipo (verde=material, azul=mão de obra, laranja=equipamento), impressão forçada totalmente expandida
+- Cache automático por relatório com invalidação por `updatedAt` do orçamento
+
 ---
 
 ## Hierarquia de Itens
@@ -164,7 +181,7 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 | Clientes | `/api/clientes` | GET, POST, PUT, DELETE |
 | Orçamentos | `/api/orcamentos` | GET, POST, PUT, DELETE + sub-rotas de itens |
 | Itens | `/api/orcamentos/:id/itens` | POST, PUT, DELETE, reordenar, lote, vincular, mover |
-| Composições SINAPI | `/api/composicoes` | GET (busca, grupos, detalhe) |
+| Composições SINAPI | `/api/composicoes` | GET (busca, grupos, detalhe com precoUnitario) |
 | Versões SINAPI | `/api/sinapi` | GET versoes, versao/ativa, estados, stats |
 | CUB | `/api/cub` | GET projetos, estados, valores; POST calcular, estimativas |
 | BDI | `/api/bdi` | POST calcular, salvar; GET referencias |
@@ -181,9 +198,9 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 | `/clientes` | ✅ Funcional completo |
 | `/sinapi` | ✅ Funcional completo |
 | `/calculadora` | ✅ Funcional completo |
+| `/relatorios` | ✅ Funcional completo — 6 blocos |
 | `/cronograma` | 🔵 Placeholder |
 | `/dashboard` | 🔵 Placeholder |
-| `/relatorios` | 🔵 Placeholder |
 
 ---
 
@@ -192,14 +209,14 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 - [ ] Cronograma Gantt
 - [ ] Curva S automática
 - [ ] Dashboard com gráficos (recharts instalado)
-- [ ] Exportação PDF do orçamento (react-pdf instalado)
+- [ ] Exportação PDF do orçamento completo (react-pdf instalado)
 
 ---
 
 ## Regras de Desenvolvimento
 
 - Nunca usar `any` no TypeScript
-- Nunca usar `localStorage` ou `sessionStorage`
+- Nunca usar `localStorage` ou `sessionStorage` diretamente (usar `useRelatorioCache` para cache de relatórios)
 - Nunca instalar bibliotecas de componentes UI (MUI, Ant Design, etc.)
 - Sempre rodar `npx prisma migrate dev` após alterar `schema.prisma`
 - Sempre rodar `npm run build` para confirmar 0 erros TypeScript antes de commitar
@@ -207,4 +224,4 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 
 ---
 
-*Última atualização: 16/03/2026*
+*Última atualização: 21/03/2026*
