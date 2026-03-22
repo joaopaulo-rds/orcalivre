@@ -479,7 +479,9 @@ function ModalSelecionarOrcamento({ onFechar, onSelecionar }: ModalProps) {
   const { data, isLoading } = useQuery({
     queryKey: ['orcamentos-dash-modal'],
     queryFn:  () => orcamentosApi.listar(),
-    staleTime: 30_000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
   });
 
   const lista: Orcamento[] = data?.data ?? [];
@@ -590,6 +592,9 @@ export default function DashboardPage() {
     queryKey: ['dashboard', orcamentoId],
     queryFn:  () => dashboardApi.stats(orcamentoId!),
     enabled:  !!orcamentoId,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
   });
 
   // Toast em caso de erro
