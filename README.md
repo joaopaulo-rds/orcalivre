@@ -4,7 +4,7 @@ Conversão de uma planilha Excel de 43 MB em uma aplicação web moderna para or
 
 **Público-alvo:** Construtores, engenheiros, orçamentistas e autônomos da construção civil brasileira.
 
-**Checkpoint git:** `8a59a84` — 21/03/2026
+**Checkpoint git:** `b643ebe` — 22/03/2026
 
 ---
 
@@ -35,6 +35,7 @@ MEU_APP_ORCAMENTO/
 │   │   ├── composicoes.js         # Base SINAPI — composições
 │   │   ├── cronograma.js          # Cronograma (fase 3)
 │   │   ├── cub.js                 # Calculadora CUB
+│   │   ├── dashboard.js           # Dashboard consolidado (financeiro + MvMO + Curva ABC + Composições)
 │   │   ├── insumos.js             # Insumos legados
 │   │   ├── matching.js            # Fuzzy search SINAPI
 │   │   ├── orcamentos.js          # Orçamentos + itens hierárquicos + numeroOrcamento
@@ -56,7 +57,8 @@ MEU_APP_ORCAMENTO/
         ├── Clientes.tsx           # CRUD de clientes
         ├── Sinapi.tsx             # Busca na base SINAPI
         ├── CalculadoraCubPage.tsx # Calculadora paramétrica CUB
-        └── Relatorios.tsx         # 6 blocos de relatório
+        ├── Relatorios.tsx         # 6 blocos de relatório
+        └── Dashboard.tsx          # Dashboard executivo por orçamento
 ```
 
 ---
@@ -149,6 +151,16 @@ node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 -
 - Paginação
 - Visualização de orçamentos por cliente
 
+### Dashboard Executivo
+- Seletor de orçamento na barra superior (busca por nome ou número)
+- **4 cards financeiros**: Total sem BDI, Valor do BDI, Total com BDI, Custo/m² (quando área cadastrada)
+- **3 cards Curva ABC**: Classe A / B / C com quantidade de insumos e % do custo total de materiais
+- **Tabela Material × Mão de Obra** por capítulo com barras proporcionais coloridas (verde=material, azul=MO)
+- **Tabela Curva ABC dos Materiais** — layout 2 linhas por item (código + descrição na linha 1; rank, classe, qtd, preço, valor, % e %acum na linha 2)
+- **Accordion Composições Abertas** multinível: capítulo → item → insumos SINAPI (expandível, bolinhas por tipo)
+- Backend: `GET /api/dashboard/:orcamentoId` resolve insumos recursivamente via Prisma (mesma lógica dos Relatórios, sem chamadas HTTP adicionais)
+- React Query com `staleTime: 0` — dados sempre atualizados ao entrar na página
+
 ### Relatórios (6 blocos)
 - **Lista de orçamentos** com busca inteligente e 3 botões por linha (Analítico, PDF, Outros)
 - **Modal "Outros Relatórios"** com 5 opções de relatório
@@ -186,6 +198,7 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 | CUB | `/api/cub` | GET projetos, estados, valores; POST calcular, estimativas |
 | BDI | `/api/bdi` | POST calcular, salvar; GET referencias |
 | Matching | `/api/matching` | POST sugerir |
+| Dashboard | `/api/dashboard` | GET `/:orcamentoId` — financeiro, MvMO, Curva ABC materiais, Composições Abertas |
 
 ---
 
@@ -200,7 +213,7 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 | `/calculadora` | ✅ Funcional completo |
 | `/relatorios` | ✅ Funcional completo — 6 blocos |
 | `/cronograma` | 🔵 Placeholder |
-| `/dashboard` | 🔵 Placeholder |
+| `/dashboard` | ✅ Funcional completo |
 
 ---
 
@@ -208,7 +221,7 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 
 - [ ] Cronograma Gantt
 - [ ] Curva S automática
-- [ ] Dashboard com gráficos (recharts instalado)
+- [x] Dashboard com gráficos (recharts instalado) ← concluído
 - [ ] Exportação PDF do orçamento completo (react-pdf instalado)
 
 ---
@@ -224,4 +237,4 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 
 ---
 
-*Última atualização: 21/03/2026*
+*Última atualização: 22/03/2026*

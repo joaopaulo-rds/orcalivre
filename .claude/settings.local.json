@@ -41,7 +41,18 @@
       "Bash(findstr /n \"busca\\\\|filtro\\\\|useQuery\\\\|orcamentosApi.listar\\\\|fmtDate\\\\|createdAt\\\\|updatedAt\\\\|orc-nome\\\\|orc-data\\\\|thead\\\\|th>Nome\\\\|th>Data\\\\|Nº\\\\|numero\\\\|staleTime\\\\|filtroCliente\")",
       "Bash(node -e \"require\\(''xlsx''\\); console.log\\(''xlsx ok:'', require\\(''./node_modules/xlsx/package.json''\\).version\\)\")",
       "Bash(npm install:*)",
-      "Bash(node -e \"console.log\\(require\\(''./node_modules/xlsx/package.json''\\).version\\)\")"
+      "Bash(node -e \"console.log\\(require\\(''./node_modules/xlsx/package.json''\\).version\\)\")",
+      "Bash(cmd /c \"tasklist /FI \"\"IMAGENAME eq node.exe\"\" 2>&1\")",
+      "Bash(cmd /c tasklist /FI \"IMAGENAME eq node.exe\")",
+      "Bash(powershell -Command \"Get-Process node -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,CPU\")",
+      "Bash(powershell -Command \"Get-Process node | Stop-Process -Force; Start-Sleep -Seconds 2; Get-Process node -ErrorAction SilentlyContinue\")",
+      "Bash(node -e \"require\\(''./routes/cronograma.js''\\); console.log\\(''OK — sem erros de sintaxe''\\);\")",
+      "Bash(node __investigar_tmp.js)",
+      "Bash(node -e \"require\\(''fs''\\).unlinkSync\\(''__investigar_tmp.js''\\); console.log\\(''removido''\\);\")",
+      "Bash(node -e \"require\\(''./routes/cronograma.js''\\); console.log\\(''OK''\\);\")",
+      "Bash(node scripts/limparPredecessorasInvalidas.js)",
+      "Bash(node scripts/verItem.js)",
+      "Bash(node scripts/_investigar.js)"
     ]
   }
 }

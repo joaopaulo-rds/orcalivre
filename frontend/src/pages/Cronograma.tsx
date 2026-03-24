@@ -1,44 +1,69 @@
 // src/pages/Cronograma.tsx
 // ============================================================
-// Página de cronograma de obras — tabela editável de tarefas
-// + diagrama de Gantt simplificado (CSS puro, sem libs externas).
-// Renderizada dentro do AppShell (sidebar inclusa via main.tsx).
+// Cronograma de obras com geração automática a partir do SINAPI.
+// Hierarquia: nível 1 = capítulo (gerado), nível 2 = tarefa (editável).
 // ============================================================
 
-import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState, useEffect, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { orcamentosApi, cronogramaApi } from '../lib/api';
 import type { Orcamento, CronogramaTarefa } from '../lib/api';
+import {
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, Legend,
+} from 'recharts';
 
-// ─── Estado local de cada tarefa (antes de salvar) ─────────
+// ─── Tipos locais ───────────────────────────────────────────
 
 interface TarefaLocal {
-  _key: string;           // chave React (id do backend ou tempKey)
-  id?: string;            // undefined = nova, ainda não salva
-  nome: string;
-  inicio: string;         // YYYY-MM-DD ou ''
-  termino: string;        // YYYY-MM-DD ou ''
-  duracaoDias: string;    // string para o <input type="number">
-  percentualConcluido: string; // string para o <input type="number">
-  predecessoras: string;
+  _key: string;
+  id?: string;
+  nivel: number;
+  parentId?: string | null;
   ordem: number;
+  nome: string;
+  dataInicio: string;   // YYYY-MM-DD ou ''
+  dataFim: string;      // YYYY-MM-DD ou ''
+  duracaoDias: string;
+  percentConcluido: string;
+  predecessoras: string;
+  equipe: string | null;
+  codigoSinapi?: string | null;
+  horasTotaisMO?: number | null;
+  jornadaHoras?: number | null;
+  numeroDisplay: string;
 }
+
+interface EquipeMembro { funcao: string; quantidade: number }
 
 let _keySeq = 0;
 function nextKey() { return `tmp_${++_keySeq}`; }
 
 function fromApi(t: CronogramaTarefa): TarefaLocal {
   return {
-    _key:                 t.id,
-    id:                   t.id,
-    nome:                 t.nome,
-    inicio:               t.inicio  ? t.inicio.slice(0, 10)  : '',
-    termino:              t.termino ? t.termino.slice(0, 10) : '',
-    duracaoDias:          t.duracaoDias         != null ? String(t.duracaoDias)         : '',
-    percentualConcluido:  t.percentualConcluido != null ? String(t.percentualConcluido) : '',
-    predecessoras:        t.predecessoras ?? '',
-    ordem:                t.ordem,
+    _key:             t.id,
+    id:               t.id,
+    nivel:            t.nivel,
+    parentId:         t.parentId,
+    ordem:            t.ordem,
+    nome:             t.nome,
+    dataInicio:       t.dataInicio  ? t.dataInicio.slice(0, 10)  : '',
+    dataFim:          t.dataFim     ? t.dataFim.slice(0, 10)     : '',
+    duracaoDias:      t.duracaoDias != null ? String(Math.round(t.duracaoDias)) : '',
+    percentConcluido: String(t.percentConcluido ?? 0),
+    predecessoras:    t.predecessoras ?? '',
+    equipe:           t.equipe ?? null,
+    numeroDisplay:    '',
+    codigoSinapi:     t.codigoSinapi,
+    horasTotaisMO:    t.horasTotaisMO,
+    jornadaHoras:     t.jornadaHoras,
   };
+}
+
+function parseEquipe(raw: string | null): EquipeMembro[] {
+  if (!raw) return [];
+  try { return JSON.parse(raw) as EquipeMembro[]; }
+  catch { return []; }
 }
 
 // ─── Helpers de Gantt ──────────────────────────────────────
@@ -46,51 +71,156 @@ function fromApi(t: CronogramaTarefa): TarefaLocal {
 interface GanttRow {
   _key: string;
   nome: string;
+  nivel: number;
+  parentId?: string | null;
   inicioDate: Date;
-  terminoDate: Date;
-  percentualConcluido: string;
+  fimDate: Date;
+  percentConcluido: number;
 }
 
 function buildGanttRows(tarefas: TarefaLocal[]): GanttRow[] {
   return tarefas
-    .filter(t => t.inicio && t.termino)
+    .filter(t => t.dataInicio && t.dataFim)
     .map(t => ({
-      _key:                t._key,
-      nome:                t.nome,
-      inicioDate:          new Date(t.inicio  + 'T00:00:00'),
-      terminoDate:         new Date(t.termino + 'T00:00:00'),
-      percentualConcluido: t.percentualConcluido,
+      _key:             t._key,
+      nome:             t.nome,
+      nivel:            t.nivel,
+      parentId:         t.parentId,
+      inicioDate:       new Date(t.dataInicio + 'T00:00:00'),
+      fimDate:          new Date(t.dataFim    + 'T00:00:00'),
+      percentConcluido: Math.min(100, Math.max(0, Number(t.percentConcluido) || 0)),
     }));
 }
 
-function calcBar(
-  row: GanttRow,
-  minMs: number,
-  totalMs: number,
-): { left: string; width: string } {
-  const start = row.inicioDate.getTime() - minMs;
-  const dur   = Math.max(
-    1000 * 60 * 60 * 24, // mínimo 1 dia
-    row.terminoDate.getTime() - row.inicioDate.getTime() + 1000 * 60 * 60 * 24,
-  );
-  const left  = (start  / totalMs) * 100;
-  const width = (dur    / totalMs) * 100;
+function calcBar(row: GanttRow, minMs: number, totalMs: number) {
+  const MS_DIA = 86_400_000;
+  const start  = row.inicioDate.getTime() - minMs;
+  const dur    = Math.max(MS_DIA, row.fimDate.getTime() - row.inicioDate.getTime() + MS_DIA);
+  const left   = (start / totalMs) * 100;
+  const width  = (dur   / totalMs) * 100;
   return {
     left:  `${left.toFixed(2)}%`,
     width: `${Math.min(width, 100 - left).toFixed(2)}%`,
   };
 }
 
+// ─── Numeração e predecessoras ──────────────────────────────
+
+// Calcula número hierárquico de cada tarefa (ex: "1", "1.1", "2.3")
+function calcularNumeros(lista: TarefaLocal[]): TarefaLocal[] {
+  let capIdx = 0;
+  const contFilhas: Record<string, number> = {};
+  const numerosPorKey: Record<string, string> = {};
+
+  return lista.map(t => {
+    if (t.nivel === 1) {
+      capIdx++;
+      contFilhas[t._key] = 0;
+      numerosPorKey[t._key] = String(capIdx);
+      return { ...t, numeroDisplay: String(capIdx) };
+    } else {
+      const paiKey = t.parentId ?? '';
+      contFilhas[paiKey] = (contFilhas[paiKey] ?? 0) + 1;
+      const paiNum = numerosPorKey[paiKey] ?? '';
+      const num = `${paiNum}.${contFilhas[paiKey]}`;
+      numerosPorKey[t._key] = num;
+      return { ...t, numeroDisplay: num };
+    }
+  });
+}
+
+// Recalcula datas com base nas predecessoras definidas
+function resolverDatas(lista: TarefaLocal[]): TarefaLocal[] {
+  const porNumero: Record<string, TarefaLocal> = {};
+  lista.forEach(t => { if (t.numeroDisplay) porNumero[t.numeroDisplay] = t; });
+
+  const RE = /^(\d+(?:\.\d+)?)(TI|II|TT|IT)?(([+-])(\d+)d)?$/i;
+
+  function addDias(data: string, dias: number): string {
+    if (!data) return '';
+    const d = new Date(data + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + dias);
+    return d.toISOString().slice(0, 10);
+  }
+
+  return lista.map(t => {
+    if (t.nivel !== 2 || !t.predecessoras?.trim()) return t;
+    const partes = t.predecessoras.split(',').map(p => p.trim()).filter(Boolean);
+    let melhorInicio = '';
+
+    for (const parte of partes) {
+      const m = parte.match(RE);
+      if (!m) continue;
+      const ref = porNumero[m[1]];
+      if (!ref) continue;
+      const tipo = (m[2] ?? 'TI').toUpperCase();
+      const lag  = parseInt(m[5] ?? '0') * (m[4] === '-' ? -1 : 1);
+      let novoInicio = '';
+
+      if (tipo === 'TI') novoInicio = addDias(ref.dataFim, lag);
+      else if (tipo === 'II') novoInicio = addDias(ref.dataInicio, lag);
+      else if (tipo === 'TT') {
+        const fim = addDias(ref.dataFim, lag);
+        const dur = parseInt(t.duracaoDias) || 0;
+        const d = new Date(fim + 'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate() - dur);
+        novoInicio = d.toISOString().slice(0, 10);
+      }
+      else if (tipo === 'IT') {
+        const fim = addDias(ref.dataInicio, lag);
+        const dur = parseInt(t.duracaoDias) || 0;
+        const d = new Date(fim + 'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate() - dur);
+        novoInicio = d.toISOString().slice(0, 10);
+      }
+
+      if (novoInicio && (!melhorInicio || novoInicio > melhorInicio)) {
+        melhorInicio = novoInicio;
+      }
+    }
+
+    if (!melhorInicio || melhorInicio === t.dataInicio) return t;
+    const dur = parseInt(t.duracaoDias) || 0;
+    const d = new Date(melhorInicio + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + dur);
+    return { ...t, dataInicio: melhorInicio, dataFim: d.toISOString().slice(0, 10) };
+  });
+}
+
 // ─── Componente principal ───────────────────────────────────
 
 export default function CronogramaPage() {
-  const [orcamentoId,     setOrcamentoId]     = useState('');
-  const [tarefas,         setTarefas]         = useState<TarefaLocal[]>([]);
-  const [salvando,        setSalvando]        = useState(false);
-  const [erroSalvar,      setErroSalvar]      = useState<string | null>(null);
-  const [sucessoSalvar,   setSucessoSalvar]   = useState(false);
+  const queryClient = useQueryClient();
 
-  // ── Lista de orçamentos para o select ────────────────────
+  const [orcamentoId,   setOrcamentoId]   = useState('');
+  const [tarefas,       setTarefas]       = useState<TarefaLocal[]>([]);
+  const [salvando,      setSalvando]      = useState(false);
+  const [erroSalvar,    setErroSalvar]    = useState<string | null>(null);
+  const [sucessoSalvar, setSucessoSalvar] = useState(false);
+
+  // Modal de geração automática
+  const [modalGerar,    setModalGerar]    = useState(false);
+  const [genDataInicio, setGenDataInicio] = useState(() => new Date().toISOString().slice(0, 10));
+  const [genJornada,    setGenJornada]    = useState('8');
+  const [gerando,       setGerando]       = useState(false);
+  const [erroGerar,     setErroGerar]     = useState<string | null>(null);
+
+  const [modalEquipe,      setModalEquipe]      = useState<TarefaLocal | null>(null);
+  const [colapsadosTabela, setColapsadosTabela] = useState<Set<string>>(new Set());
+  const [colapsadosGantt,  setColapsadosGantt]  = useState<Set<string>>(new Set());
+
+  // Modal de predecessoras
+  const [modalPred,        setModalPred]        = useState<TarefaLocal | null>(null);
+  const [predBusca,        setPredBusca]        = useState('');
+  const [predSelecionadas, setPredSelecionadas] = useState<Record<string, { tipo: string; lag: number }>>({});
+
+  // Modal de reagendamento
+  const [modalReagendar, setModalReagendar] = useState(false);
+  const [novaDataInicio, setNovaDataInicio] = useState('');
+
+  const inputNomeRef = useRef<HTMLInputElement | null>(null);
+
+  // ── Orçamentos ────────────────────────────────────────────
   const { data: orcamentosData } = useQuery({
     queryKey: ['orcamentos-cronograma'],
     queryFn:  () => orcamentosApi.listar(),
@@ -103,41 +233,86 @@ export default function CronogramaPage() {
     queryKey: ['cronograma', orcamentoId],
     queryFn:  () => cronogramaApi.listar(orcamentoId),
     enabled:  !!orcamentoId,
-    staleTime: 15_000,
+    staleTime: 10_000,
+    refetchOnWindowFocus: false,
   });
 
-  // Sincroniza estado local quando API retorna dados
+  // ── Curva S ───────────────────────────────────────────────
+  const { data: curvaSData } = useQuery({
+    queryKey: ['curva-s', orcamentoId],
+    queryFn:  () => cronogramaApi.curvaSData(orcamentoId!),
+    enabled:  !!orcamentoId && tarefas.length > 0,
+    staleTime: 30_000,
+  });
+
+  function reordenar(lista: CronogramaTarefa[]): CronogramaTarefa[] {
+    const grupos = lista.filter(t => t.nivel === 1).sort((a, b) => a.ordem - b.ordem);
+    const resultado: CronogramaTarefa[] = [];
+    for (const grupo of grupos) {
+      resultado.push(grupo);
+      const filhas = lista
+        .filter(t => t.nivel === 2 && t.parentId === grupo.id)
+        .sort((a, b) => a.ordem - b.ordem);
+      resultado.push(...filhas);
+    }
+    const idsNoResultado = new Set(resultado.map(t => t.id));
+    lista.filter(t => !idsNoResultado.has(t.id)).forEach(t => resultado.push(t));
+    return resultado;
+  }
+
   useEffect(() => {
-    setTarefas(cronogramaData ? cronogramaData.data.map(fromApi) : []);
+    if (!cronogramaData) { setTarefas([]); return; }
+    setTarefas(calcularNumeros(reordenar(cronogramaData).map(fromApi)).map(t => ({
+      ...t,
+      predecessoras: t.predecessoras?.match(/^\d+[A-Z]*$/) ? '' : (t.predecessoras ?? ''),
+    })));
   }, [cronogramaData]);
 
-  // Limpa erros ao trocar de orçamento
   useEffect(() => {
     setErroSalvar(null);
     setSucessoSalvar(false);
   }, [orcamentoId]);
 
-  // ── Helpers de edição inline ──────────────────────────────
+  // Inicializa collapse com todos os capítulos fechados
+  useEffect(() => {
+    const idsGrupos = new Set(tarefas.filter(t => t.nivel === 1).map(t => t._key));
+    setColapsadosTabela(idsGrupos);
+    setColapsadosGantt(idsGrupos);
+  }, [tarefas.length]);
+
+  const toggleTabela = (key: string) => setColapsadosTabela(prev => {
+    const novo = new Set(prev);
+    novo.has(key) ? novo.delete(key) : novo.add(key);
+    return novo;
+  });
+
+  const toggleGantt = (key: string) => setColapsadosGantt(prev => {
+    const novo = new Set(prev);
+    novo.has(key) ? novo.delete(key) : novo.add(key);
+    return novo;
+  });
+
+  // ── Edição inline ─────────────────────────────────────────
   function updateTarefa(key: string, field: keyof TarefaLocal, value: string) {
-    setTarefas(prev =>
-      prev.map(t => t._key === key ? { ...t, [field]: value } : t),
-    );
+    setTarefas(prev => prev.map(t => t._key === key ? { ...t, [field]: value } : t));
   }
 
   function addTarefa() {
-    setTarefas(prev => [
-      ...prev,
-      {
-        _key:                nextKey(),
-        nome:                '',
-        inicio:              '',
-        termino:             '',
-        duracaoDias:         '',
-        percentualConcluido: '0',
-        predecessoras:       '',
-        ordem:               prev.length,
-      },
-    ]);
+    const newTarefa: TarefaLocal = {
+      _key:             nextKey(),
+      nivel:            1,
+      ordem:            tarefas.length,
+      nome:             '',
+      dataInicio:       '',
+      dataFim:          '',
+      duracaoDias:      '',
+      percentConcluido: '0',
+      predecessoras:    '',
+      equipe:           null,
+      numeroDisplay:    '',
+    };
+    setTarefas(prev => [...prev, newTarefa]);
+    setTimeout(() => inputNomeRef.current?.focus(), 50);
   }
 
   async function deleteTarefa(t: TarefaLocal) {
@@ -147,79 +322,201 @@ export default function CronogramaPage() {
     setTarefas(prev => prev.filter(x => x._key !== t._key));
   }
 
-  // ── Salvar todas as tarefas ───────────────────────────────
-  async function salvar() {
+  // ── Salvar alterações manuais ─────────────────────────────
+  async function salvar(tarefasParaSalvar?: TarefaLocal[]) {
     if (!orcamentoId) return;
-
-    // Validação: todas precisam de nome
-    const semNome = tarefas.some(t => !t.nome.trim());
-    if (semNome) {
-      setErroSalvar('Preencha a descrição de todas as tarefas.');
-      return;
-    }
+    const lista = tarefasParaSalvar ?? tarefas;
+    const semNome = lista.some(t => !t.nome.trim());
+    if (semNome) { setErroSalvar('Preencha a descrição de todas as tarefas.'); return; }
 
     setSalvando(true);
     setErroSalvar(null);
     setSucessoSalvar(false);
 
     try {
-      const updated: TarefaLocal[] = [];
-      for (let i = 0; i < tarefas.length; i++) {
-        const t = tarefas[i];
+      const novas: TarefaLocal[] = [];
+      for (const t of lista) {
         const payload = {
-          nome:                t.nome.trim(),
-          inicio:              t.inicio  || null,
-          termino:             t.termino || null,
-          duracaoDias:         t.duracaoDias         !== '' ? Number(t.duracaoDias)         : null,
-          percentualConcluido: t.percentualConcluido !== '' ? Number(t.percentualConcluido) : null,
-          predecessoras:       t.predecessoras || null,
-          ordem:               i,
+          nome:             t.nome,
+          nivel:            t.nivel,
+          parentId:         t.parentId ?? null,
+          ordem:            t.ordem,
+          dataInicio:       t.dataInicio || null,
+          dataFim:          t.dataFim || null,
+          duracaoDias:      t.duracaoDias ? Number(t.duracaoDias) : null,
+          percentConcluido: t.percentConcluido ? Number(t.percentConcluido) : 0,
+          predecessoras:    t.predecessoras ?? null,
+          equipe:           t.equipe ?? null,
+          codigoSinapi:     t.codigoSinapi ?? null,
+          horasTotaisMO:    t.horasTotaisMO ?? null,
+          jornadaHoras:     t.jornadaHoras ?? null,
         };
 
         if (t.id) {
-          const res = await cronogramaApi.atualizar(t.id, payload);
-          updated.push(fromApi(res));
+          const atualizada = await cronogramaApi.atualizar(t.id, payload);
+          novas.push(fromApi(atualizada));
         } else {
-          const res = await cronogramaApi.criar({ orcamentoId, ...payload });
-          updated.push(fromApi(res));
+          const criada = await cronogramaApi.criar({ ...payload, orcamentoId });
+          novas.push(fromApi(criada));
         }
       }
-      setTarefas(updated);
+      setTarefas(novas);
       setSucessoSalvar(true);
       setTimeout(() => setSucessoSalvar(false), 3000);
     } catch (err) {
-      setErroSalvar(err instanceof Error ? err.message : 'Erro ao salvar cronograma.');
+      setErroSalvar(err instanceof Error ? err.message : 'Erro ao salvar.');
     } finally {
       setSalvando(false);
     }
   }
 
+  // ── Reagendar obra (desloca todas as datas) ───────────────
+  const reagendarObra = async () => {
+    if (!novaDataInicio) return;
+
+    const filhas = tarefas.filter(t => t.nivel === 2 && t.dataInicio);
+    if (filhas.length === 0) return;
+
+    const dataAtual = filhas.reduce((min, t) =>
+      t.dataInicio < min ? t.dataInicio : min, filhas[0].dataInicio
+    );
+
+    const msAtual = new Date(dataAtual + 'T00:00:00Z').getTime();
+    const msNova  = new Date(novaDataInicio + 'T00:00:00Z').getTime();
+    const diffDias = Math.round((msNova - msAtual) / 86400000);
+
+    if (diffDias === 0) {
+      setModalReagendar(false);
+      return;
+    }
+
+    // Calcula as tarefas com novas datas
+    const tarefasAtualizadas = tarefas.map(t => {
+      const novoInicio = t.dataInicio ? (() => {
+        const d = new Date(t.dataInicio + 'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate() + diffDias);
+        return d.toISOString().slice(0, 10);
+      })() : t.dataInicio;
+
+      const novoFim = t.dataFim ? (() => {
+        const d = new Date(t.dataFim + 'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate() + diffDias);
+        return d.toISOString().slice(0, 10);
+      })() : t.dataFim;
+
+      return { ...t, dataInicio: novoInicio, dataFim: novoFim };
+    });
+
+    // Atualiza o state E salva com as tarefas já calculadas
+    setTarefas(tarefasAtualizadas);
+    setModalReagendar(false);
+
+    // Passa as tarefas atualizadas diretamente para salvar (não depende do state)
+    await salvar(tarefasAtualizadas);
+  };
+
+  // ── Ajustar equipe de uma tarefa ─────────────────────────
+  function atualizarEquipeMembro(tarefaKey: string, index: number, delta: number) {
+    const ajustar = (equipe: EquipeMembro[]) =>
+      equipe.map((m, i) => i === index ? { ...m, quantidade: Math.max(1, m.quantidade + delta) } : m);
+
+    setTarefas(prev => prev.map(t => {
+      if (t._key !== tarefaKey) return t;
+      const equipe = ajustar(parseEquipe(t.equipe));
+      const totalFunc = equipe.reduce((acc, f) => acc + f.quantidade, 0);
+      const novasDuracaoDias: string = t.horasTotaisMO && t.jornadaHoras
+        ? String(Math.ceil(t.horasTotaisMO / (t.jornadaHoras * totalFunc)))
+        : t.duracaoDias;
+      return { ...t, equipe: JSON.stringify(equipe), duracaoDias: novasDuracaoDias };
+    }));
+
+    setModalEquipe(prev => {
+      if (!prev || prev._key !== tarefaKey) return prev;
+      return { ...prev, equipe: JSON.stringify(ajustar(parseEquipe(prev.equipe))) };
+    });
+  }
+
+  // ── Predecessoras ─────────────────────────────────────────
+  const abrirModalPred = (tarefa: TarefaLocal) => {
+    const RE = /^(\d+(?:\.\d+)?)(TI|II|TT|IT)?(([+-])(\d+)d)?$/i;
+    const selecionadas: Record<string, { tipo: string; lag: number }> = {};
+    if (tarefa.predecessoras) {
+      tarefa.predecessoras.split(',').forEach(p => {
+        const m = p.trim().match(RE);
+        if (m) {
+          selecionadas[m[1]] = {
+            tipo: (m[2] ?? 'TI').toUpperCase(),
+            lag:  parseInt(m[5] ?? '0') * (m[4] === '-' ? -1 : 1),
+          };
+        }
+      });
+    }
+    setPredSelecionadas(selecionadas);
+    setPredBusca('');
+    setModalPred(tarefa);
+  };
+
+  const aplicarPredecessoras = () => {
+    if (!modalPred) return;
+    const predStr = Object.entries(predSelecionadas)
+      .map(([num, { tipo, lag }]) => {
+        const lagStr = lag !== 0 ? `${lag > 0 ? '+' : ''}${lag}d` : '';
+        return `${num}${tipo}${lagStr}`;
+      })
+      .join(', ');
+    setTarefas(prev => {
+      const novas = prev.map(t =>
+        t._key === modalPred._key ? { ...t, predecessoras: predStr } : t,
+      );
+      return resolverDatas(calcularNumeros(novas));
+    });
+    setModalPred(null);
+  };
+
+  // ── Gerar cronograma automático ───────────────────────────
+  async function gerarCronograma() {
+    const jornada = Number(genJornada);
+    if (!genDataInicio) { setErroGerar('Informe a data de início.'); return; }
+    if (!jornada || jornada <= 0) { setErroGerar('Jornada deve ser maior que zero.'); return; }
+
+    setGerando(true);
+    setErroGerar(null);
+    try {
+      await cronogramaApi.gerar(orcamentoId, { dataInicio: genDataInicio, jornadaHoras: jornada });
+      await queryClient.invalidateQueries({ queryKey: ['cronograma', orcamentoId] });
+      setModalGerar(false);
+    } catch (err) {
+      setErroGerar(err instanceof Error ? err.message : 'Erro ao gerar cronograma.');
+    } finally {
+      setGerando(false);
+    }
+  }
+
   // ── Gantt ─────────────────────────────────────────────────
   const ganttRows = buildGanttRows(tarefas);
-  const minMs     = ganttRows.length > 0
-    ? Math.min(...ganttRows.map(r => r.inicioDate.getTime()))
-    : 0;
-  const maxMs     = ganttRows.length > 0
-    ? Math.max(...ganttRows.map(r => r.terminoDate.getTime()))
-    : 0;
-  const totalMs   = Math.max(1, maxMs - minMs + 1000 * 60 * 60 * 24);
+  const MS_DIA    = 86_400_000;
+  const minMs     = ganttRows.length > 0 ? Math.min(...ganttRows.map(r => r.inicioDate.getTime())) : 0;
+  const maxMs     = ganttRows.length > 0 ? Math.max(...ganttRows.map(r => r.fimDate.getTime()))    : 0;
+  const totalMs   = Math.max(1, maxMs - minMs + MS_DIA);
   const showGantt = ganttRows.length > 0;
 
-  const orcamentoSelecionado = orcamentos.find(o => o.id === orcamentoId);
+  const orcamentoSel = orcamentos.find(o => o.id === orcamentoId);
+
 
   // ── Render ────────────────────────────────────────────────
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
 
+      <style>{PAGE_CSS}</style>
+
       {/* ── Topbar ── */}
       <div className="topbar">
         <div className="topbar-left">
           <div className="topbar-breadcrumb">
-            <span>Principal</span>
-            <span>›</span>
+            <span>Principal</span><span>›</span>
           </div>
           <div className="topbar-title">
-            Cronograma{orcamentoSelecionado ? ` — ${orcamentoSelecionado.nome}` : ''}
+            Cronograma{orcamentoSel ? ` — ${orcamentoSel.nome}` : ''}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -231,42 +528,39 @@ export default function CronogramaPage() {
           )}
           <button
             className="btn btn-primary btn-sm"
-            onClick={salvar}
+            onClick={() => salvar()}
             disabled={!orcamentoId || salvando || tarefas.length === 0}
           >
-            {salvando ? '⏳ Salvando...' : '✓ Salvar Cronograma'}
+            {salvando ? '⏳ Salvando...' : '✓ Salvar'}
           </button>
         </div>
       </div>
 
       {/* ── Toolbar ── */}
-      <div style={{
-        background: 'white',
-        borderBottom: '1px solid var(--slate-200)',
-        padding: '14px 24px',
-        display: 'flex',
-        gap: 12,
-        alignItems: 'center',
-        flexShrink: 0,
-      }}>
-        <select
-          value={orcamentoId}
-          onChange={e => setOrcamentoId(e.target.value)}
-          style={selectStyle}
-        >
+      <div className="crono-toolbar">
+        <select value={orcamentoId} onChange={e => setOrcamentoId(e.target.value)} style={selectStyle}>
           <option value="">Selecione um orçamento...</option>
           {orcamentos.map(o => (
-            <option key={o.id} value={o.id}>{o.nome}</option>
+            <option key={o.id} value={o.id}>
+              {o.numeroOrcamento ? `${o.numeroOrcamento} — ` : ''}{o.nome}
+            </option>
           ))}
         </select>
 
-        <button
-          className="btn btn-outline btn-sm"
-          onClick={addTarefa}
-          disabled={!orcamentoId}
-        >
-          + Adicionar Tarefa
-        </button>
+        {orcamentoId && (
+          <>
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => { setErroGerar(null); setModalGerar(true); }}
+              title="Gera o cronograma automaticamente a partir das composições SINAPI do orçamento"
+            >
+              ⚡ Gerar Cronograma
+            </button>
+            <button className="btn btn-outline btn-sm" onClick={addTarefa}>
+              + Tarefa Manual
+            </button>
+          </>
+        )}
 
         {!orcamentoId && (
           <span style={{ fontSize: 12, color: 'var(--slate-400)' }}>
@@ -276,194 +570,421 @@ export default function CronogramaPage() {
       </div>
 
       {/* ── Conteúdo ── */}
-      <div style={{ flex: 1, overflow: 'auto', padding: '0 24px 24px' }}>
+      <div style={{ flex: 1, overflow: 'auto', padding: '0 24px 32px' }}>
 
-        {/* Empty state — nenhum orçamento selecionado */}
+        {/* Empty — sem orçamento */}
         {!orcamentoId && (
-          <div style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            justifyContent: 'center', minHeight: 360, gap: 12,
-          }}>
+          <div className="empty-state">
             <div style={{ fontSize: 48 }}>◉</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--slate-700)' }}>
-              Cronograma de Obra
-            </div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--slate-700)' }}>Cronograma de Obra</div>
             <div style={{ fontSize: 14, color: 'var(--slate-500)', textAlign: 'center', maxWidth: 400 }}>
-              Selecione um orçamento acima para visualizar e editar o cronograma de tarefas da obra.
+              Selecione um orçamento acima para visualizar ou gerar o cronograma de tarefas.
             </div>
           </div>
         )}
 
-        {/* Loading skeleton */}
+        {/* Skeleton */}
         {orcamentoId && loadingTarefas && (
           <div className="skeleton-wrap" style={{ paddingTop: 24 }}>
-            {Array.from({ length: 5 }).map((_, i) => (
+            {Array.from({ length: 6 }).map((_, i) => (
               <div className="skeleton-row" key={i}>
                 <div className="skel" style={{ width: 32 }} />
                 <div className="skel" style={{ flex: 1 }} />
                 <div className="skel" style={{ width: 110 }} />
                 <div className="skel" style={{ width: 110 }} />
-                <div className="skel" style={{ width: 80 }} />
-                <div className="skel" style={{ width: 100 }} />
+                <div className="skel" style={{ width: 72 }} />
+                <div className="skel" style={{ width: 110 }} />
                 <div className="skel" style={{ width: 32 }} />
               </div>
             ))}
           </div>
         )}
 
-        {/* Orçamento selecionado e dados carregados */}
+        {/* Dados carregados */}
         {orcamentoId && !loadingTarefas && (
           <>
-            {/* Empty state — orçamento sem tarefas */}
             {tarefas.length === 0 ? (
-              <div style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'center',
-                justifyContent: 'center', minHeight: 280, gap: 10, paddingTop: 24,
-              }}>
-                <div style={{ fontSize: 36 }}>◉</div>
+              <div className="empty-state">
+                <div style={{ fontSize: 36 }}>📅</div>
                 <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--slate-600)' }}>
                   Nenhuma tarefa cadastrada
                 </div>
-                <div style={{ fontSize: 13, color: 'var(--slate-500)' }}>
-                  Clique em "+ Adicionar Tarefa" para começar.
+                <div style={{ fontSize: 13, color: 'var(--slate-500)', textAlign: 'center', maxWidth: 380 }}>
+                  Clique em <strong>⚡ Gerar Cronograma</strong> para criar automaticamente o cronograma
+                  a partir das composições SINAPI do orçamento, ou use <strong>+ Tarefa Manual</strong>.
                 </div>
+                <button
+                  className="btn btn-primary"
+                  style={{ marginTop: 8 }}
+                  onClick={() => { setErroGerar(null); setModalGerar(true); }}
+                >
+                  ⚡ Gerar Cronograma Automático
+                </button>
               </div>
             ) : (
               <>
-                {/* ── Tabela de tarefas ── */}
-                <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 16, fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ background: 'var(--slate-50)', borderBottom: '1px solid var(--slate-200)' }}>
-                      {[
-                        { label: 'Nº',              align: 'center', w: 40  },
-                        { label: 'Descrição',        align: 'left',   w: undefined },
-                        { label: 'Início',           align: 'left',   w: 130 },
-                        { label: 'Fim',              align: 'left',   w: 130 },
-                        { label: 'Duração (dias)',   align: 'center', w: 110 },
-                        { label: '% Concluído',      align: 'left',   w: 200 },
-                        { label: '',                 align: 'right',  w: 48  },
-                      ].map((col, i) => (
-                        <th
-                          key={i}
-                          style={{
-                            padding: '10px 12px',
-                            textAlign: col.align as 'left' | 'right' | 'center',
-                            fontWeight: 600, fontSize: 11,
-                            color: 'var(--slate-500)',
-                            letterSpacing: '0.05em',
-                            textTransform: 'uppercase',
-                            whiteSpace: 'nowrap',
-                            width: col.w,
-                          }}
-                        >
-                          {col.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tarefas.map((t, i) => (
-                      <tr
-                        key={t._key}
-                        style={{ borderBottom: '1px solid var(--slate-100)', transition: 'background .1s' }}
-                        onMouseEnter={e => (e.currentTarget.style.background = 'var(--slate-50)')}
-                        onMouseLeave={e => (e.currentTarget.style.background = '')}
-                      >
-                        {/* Nº */}
-                        <td style={{ padding: '8px 12px', textAlign: 'center', color: 'var(--slate-400)', fontSize: 12, userSelect: 'none' }}>
-                          {i + 1}
-                        </td>
+                {/* ── Cards de resumo ── */}
+                {(() => {
+                  const filhas  = tarefas.filter(t => t.nivel === 2);
+                  const datas   = filhas.flatMap(t => [t.dataInicio, t.dataFim]).filter(Boolean) as string[];
+                  const dataMin = datas.length ? datas.reduce((a, b) => a < b ? a : b) : null;
+                  const dataMax = datas.length ? datas.reduce((a, b) => a > b ? a : b) : null;
+                  const diasTotais = dataMin && dataMax
+                    ? Math.ceil((new Date(dataMax).getTime() - new Date(dataMin).getTime()) / 86400000)
+                    : null;
+                  const pctMedio = filhas.length
+                    ? Math.round(filhas.reduce((acc, t) => acc + (Number(t.percentConcluido) || 0), 0) / filhas.length)
+                    : 0;
+                  const picoEquipe = filhas.reduce((max, t) => {
+                    const eq    = parseEquipe(t.equipe);
+                    const total = eq.reduce((s, m) => s + m.quantidade, 0);
+                    return Math.max(max, total);
+                  }, 0);
 
-                        {/* Descrição */}
-                        <td style={{ padding: '8px 12px' }}>
-                          <input
-                            type="text"
-                            placeholder="Descrição da tarefa..."
-                            value={t.nome}
-                            onChange={e => updateTarefa(t._key, 'nome', e.target.value)}
-                            style={cellInputStyle}
-                          />
-                        </td>
+                  const cards = [
+                    { icon: '📅', label: 'Início da Obra',    valor: dataMin    ? fmtDate(dataMin)        : '—' },
+                    { icon: '🏁', label: 'Término Previsto',  valor: dataMax    ? fmtDate(dataMax)        : '—' },
+                    { icon: '⏱️', label: 'Duração Total',     valor: diasTotais ? `${diasTotais} dias`    : '—' },
+                    { icon: '📋', label: 'Total de Tarefas',  valor: `${filhas.length}`                        },
+                    { icon: '👷', label: 'Pico de Equipe',    valor: picoEquipe ? `${picoEquipe} pessoas` : '—' },
+                    { icon: '✅', label: 'Progresso Geral',   valor: `${pctMedio}%`                            },
+                  ];
 
-                        {/* Início */}
-                        <td style={{ padding: '8px 12px' }}>
-                          <input
-                            type="date"
-                            value={t.inicio}
-                            onChange={e => updateTarefa(t._key, 'inicio', e.target.value)}
-                            style={cellInputStyle}
-                          />
-                        </td>
-
-                        {/* Fim */}
-                        <td style={{ padding: '8px 12px' }}>
-                          <input
-                            type="date"
-                            value={t.termino}
-                            onChange={e => updateTarefa(t._key, 'termino', e.target.value)}
-                            style={cellInputStyle}
-                          />
-                        </td>
-
-                        {/* Duração */}
-                        <td style={{ padding: '8px 12px', textAlign: 'center' }}>
-                          <input
-                            type="number"
-                            min="0"
-                            placeholder="—"
-                            value={t.duracaoDias}
-                            onChange={e => updateTarefa(t._key, 'duracaoDias', e.target.value)}
-                            style={{ ...cellInputStyle, width: 72, textAlign: 'center' }}
-                          />
-                        </td>
-
-                        {/* % Concluído */}
-                        <td style={{ padding: '8px 12px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <input
-                              type="number"
-                              min="0"
-                              max="100"
-                              placeholder="0"
-                              value={t.percentualConcluido}
-                              onChange={e => updateTarefa(t._key, 'percentualConcluido', e.target.value)}
-                              style={{ ...cellInputStyle, width: 60, textAlign: 'center' }}
-                            />
-                            {/* Barra de progresso inline */}
-                            <div style={{ flex: 1, height: 6, background: 'var(--slate-200)', borderRadius: 3, overflow: 'hidden', minWidth: 48 }}>
-                              <div style={{
-                                height: '100%',
-                                width: `${Math.min(100, Math.max(0, Number(t.percentualConcluido) || 0))}%`,
-                                background: Number(t.percentualConcluido) >= 100
-                                  ? 'var(--green-600)'
-                                  : 'var(--purple-500)',
-                                borderRadius: 3,
-                                transition: 'width .2s',
-                              }} />
-                            </div>
-                            <span style={{ fontSize: 11, color: 'var(--slate-500)', minWidth: 30, textAlign: 'right' }}>
-                              {Number(t.percentualConcluido) || 0}%
-                            </span>
+                  return (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 12, margin: '16px 0 20px' }}>
+                      {cards.map((c, idx) => (
+                        <div key={c.label} style={{
+                          background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
+                          borderRadius: 10, padding: '14px 16px',
+                          border: '1px solid #4c1d95', boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+                          position: 'relative'
+                        }}>
+                          <div style={{ fontSize: 20, marginBottom: 4 }}>{c.icon}</div>
+                          <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            {c.label}
                           </div>
-                        </td>
+                          <div style={{ color: '#fff', fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+                            {c.valor}
+                            {idx === 0 && tarefas.length > 0 && (
+                              <button
+                                onClick={() => {
+                                  const filhas = tarefas.filter(t => t.nivel === 2 && t.dataInicio);
+                                  const dataAtual = filhas.length ? filhas.reduce((min, t) => t.dataInicio < min ? t.dataInicio : min, filhas[0].dataInicio) : '';
+                                  setNovaDataInicio(dataAtual);
+                                  setModalReagendar(true);
+                                }}
+                                title="Reagendar data de início da obra"
+                                style={{
+                                  background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 6,
+                                  color: '#fff', cursor: 'pointer', fontSize: 13, padding: '2px 7px',
+                                  lineHeight: 1.4
+                                }}>✏️</button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
 
-                        {/* Excluir */}
-                        <td style={{ padding: '8px 12px', textAlign: 'right' }}>
-                          <button
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => deleteTarefa(t)}
-                            title="Remover tarefa"
-                            style={{ color: 'var(--red-600)', padding: '4px 8px' }}
-                          >
-                            ✕
-                          </button>
-                        </td>
+                {/* ── Tabela ── */}
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="crono-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: 60, textAlign: 'center' }}>Nº</th>
+                        <th>Descrição</th>
+                        <th style={{ width: 120 }}>Início</th>
+                        <th style={{ width: 120 }}>Fim</th>
+                        <th style={{ width: 90, textAlign: 'center' }}>Dias</th>
+                        <th style={{ width: 100, whiteSpace: 'nowrap' }}>PRED.</th>
+                        <th style={{ width: 180 }}>% Concluído</th>
+                        <th style={{ width: 200 }}>Equipe</th>
+                        <th style={{ width: 40 }}></th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {tarefas.map((t, i) => {
+                        const isGrupo = t.nivel === 1;
 
-                {/* ── Gantt CSS ── */}
+                        // Ocultar filhas quando o capítulo está colapsado
+                        if (!isGrupo) {
+                          const paiKey = tarefas.find(x => x.id === t.parentId)?._key ?? '';
+                          if (colapsadosTabela.has(paiKey)) return null;
+                        }
+
+                        const pct = Math.min(100, Math.max(0, Number(t.percentConcluido) || 0));
+
+                        return (
+                          <tr key={t._key} className={isGrupo ? 'crono-row-grupo' : 'crono-row-tarefa'}>
+
+                            {/* Nº */}
+                            <td style={{ textAlign: 'center', fontSize: 12, userSelect: 'none' }}>
+                              {isGrupo
+                                ? <span style={{ fontWeight: 700, color: '#a78bfa' }}>{t.numeroDisplay}</span>
+                                : <span style={{ color: '#94a3b8', fontSize: 12 }}>{t.numeroDisplay}</span>
+                              }
+                            </td>
+
+                            {/* Descrição */}
+                            {isGrupo ? (
+                              <td style={{ padding: '10px 12px', fontWeight: 700, color: '#e2e8f0', cursor: 'pointer' }}
+                                  onClick={() => toggleTabela(t._key)}>
+                                <span style={{ marginRight: 8, color: '#a78bfa', fontSize: 12 }}>
+                                  {colapsadosTabela.has(t._key) ? '▶' : '▼'}
+                                </span>
+                                {t.nome}
+                                {t.codigoSinapi == null && t.duracaoDias && (
+                                  <span style={{ fontSize: 11, color: '#6d6a9a', marginLeft: 6 }}>
+                                    ({t.duracaoDias}d)
+                                  </span>
+                                )}
+                              </td>
+                            ) : (
+                              <td style={{ paddingLeft: 28 }}>
+                                <input
+                                  ref={i === tarefas.length - 1 && !t.id ? inputNomeRef : null}
+                                  type="text"
+                                  placeholder="Descrição da tarefa..."
+                                  value={t.nome}
+                                  onChange={e => updateTarefa(t._key, 'nome', e.target.value)}
+                                  style={cellInput}
+                                />
+                              </td>
+                            )}
+
+                            {/* Início */}
+                            <td>
+                              {isGrupo ? (
+                                <span className="date-badge">{fmtDate(t.dataInicio)}</span>
+                              ) : (
+                                <input type="date" value={t.dataInicio}
+                                  onChange={e => updateTarefa(t._key, 'dataInicio', e.target.value)}
+                                  style={cellInput} />
+                              )}
+                            </td>
+
+                            {/* Fim */}
+                            <td>
+                              {isGrupo ? (
+                                <span className="date-badge">{fmtDate(t.dataFim)}</span>
+                              ) : (
+                                <input type="date" value={t.dataFim}
+                                  onChange={e => updateTarefa(t._key, 'dataFim', e.target.value)}
+                                  style={cellInput} />
+                              )}
+                            </td>
+
+                            {/* Dias */}
+                            <td style={{ textAlign: 'center' }}>
+                              {isGrupo ? (
+                                <span style={{ fontSize: 12, color: '#a78bfa', fontWeight: 600 }}>
+                                  {t.duracaoDias || '—'}
+                                </span>
+                              ) : (
+                                <input type="number" min="0" placeholder="—"
+                                  value={t.duracaoDias}
+                                  onChange={e => updateTarefa(t._key, 'duracaoDias', e.target.value)}
+                                  style={{ ...cellInput, width: 60, textAlign: 'center' }} />
+                              )}
+                            </td>
+
+                            {/* Predecessoras */}
+                            {isGrupo ? (
+                              <td />
+                            ) : (
+                              <td style={{ padding: '4px 8px', textAlign: 'center' }}>
+                                <button
+                                  onClick={() => abrirModalPred(t)}
+                                  style={{
+                                    background:  t.predecessoras ? '#4c1d95' : '#1e1b4b',
+                                    color:       t.predecessoras ? '#e2e8f0' : '#6b7280',
+                                    border:      `1px solid ${t.predecessoras ? '#7c3aed' : '#374151'}`,
+                                    borderRadius: 5, padding: '2px 8px',
+                                    cursor: 'pointer', fontSize: 11, whiteSpace: 'nowrap',
+                                  }}>
+                                  {t.predecessoras
+                                    ? `🔗 ${t.predecessoras.split(',').length}`
+                                    : '🔗'}
+                                </button>
+                              </td>
+                            )}
+
+                            {/* % Concluído */}
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                {!isGrupo && (
+                                  <input type="number" min="0" max="100" placeholder="0"
+                                    value={t.percentConcluido}
+                                    onChange={e => updateTarefa(t._key, 'percentConcluido', e.target.value)}
+                                    style={{ ...cellInput, width: 52, textAlign: 'center' }} />
+                                )}
+                                <div style={{ flex: 1, height: 6, background: isGrupo ? 'rgba(255,255,255,0.12)' : 'var(--slate-200)', borderRadius: 3, overflow: 'hidden', minWidth: 40 }}>
+                                  <div style={{
+                                    height: '100%', width: `${pct}%`,
+                                    background: pct >= 100 ? 'var(--green-600)' : 'var(--purple-500)',
+                                    borderRadius: 3, transition: 'width .2s',
+                                  }} />
+                                </div>
+                                <span style={{ fontSize: 11, color: isGrupo ? '#a78bfa' : 'var(--slate-500)', minWidth: 28, textAlign: 'right' }}>
+                                  {pct}%
+                                </span>
+                              </div>
+                            </td>
+
+                            {/* Equipe */}
+                            <td>
+                              {!isGrupo ? (
+                                (() => {
+                                  const eq           = parseEquipe(t.equipe);
+                                  const totalAtual   = eq.reduce((s, m) => s + m.quantidade, 0);
+                                  const totalOriginal = eq.length;
+                                  const extra        = totalAtual - totalOriginal;
+                                  const label        = extra > 0 ? `${totalOriginal}+${extra}` : `${totalAtual}`;
+                                  const temExtra     = extra > 0;
+                                  return (
+                                    <button onClick={() => setModalEquipe(t)} style={{
+                                      background: temExtra ? 'linear-gradient(135deg, #7c3aed, #059669)' : '#7c3aed',
+                                      color: '#fff', border: 'none', borderRadius: 6,
+                                      padding: '3px 10px', cursor: 'pointer', fontSize: 12,
+                                      whiteSpace: 'nowrap', fontWeight: temExtra ? 700 : 400,
+                                    }}>
+                                      👥 {label}
+                                    </button>
+                                  );
+                                })()
+                              ) : (
+                                <span style={{ fontSize: 11, color: '#4c4a6e' }}>—</span>
+                              )}
+                            </td>
+
+                            {/* Ações */}
+                            <td style={{ textAlign: 'right' }}>
+                              <button
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => deleteTarefa(t)}
+                                title="Remover tarefa"
+                                style={{ color: isGrupo ? '#f87171' : 'var(--red-600)', padding: '4px 8px' }}
+                              >
+                                ✕
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* ── Curva S ── */}
+                {curvaSData && curvaSData.semanas.length > 0 && (
+                  <div style={{ marginTop: 32 }}>
+                    <div style={{
+                      fontSize: 11, fontWeight: 600, color: 'var(--slate-500)',
+                      letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 16,
+                    }}>
+                      Curva S — Avanço Financeiro Acumulado
+                    </div>
+
+                    {/* Cards de resumo */}
+                    {(() => {
+                      const ultima = curvaSData.semanas[curvaSData.semanas.length - 1];
+                      const total  = curvaSData.totalOrcamento;
+                      const fmt    = (v: number) =>
+                        v >= 1_000_000 ? `R$ ${(v / 1_000_000).toFixed(2)}M`
+                        : v >= 1_000    ? `R$ ${(v / 1_000).toFixed(1)}k`
+                        : `R$ ${v.toFixed(0)}`;
+                      return (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
+                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #4c1d95' }}>
+                            <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Total do Orçamento</div>
+                            <div style={{ color: '#fff', fontSize: 18, fontWeight: 700 }}>{fmt(total)}</div>
+                          </div>
+                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #4c1d95' }}>
+                            <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Planejado</div>
+                            <div style={{ color: '#60a5fa', fontSize: 18, fontWeight: 700 }}>{ultima.pctPlanejado.toFixed(1)}%</div>
+                            <div style={{ color: '#818cf8', fontSize: 12 }}>{fmt(ultima.planejado)}</div>
+                          </div>
+                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #4c1d95' }}>
+                            <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Realizado</div>
+                            <div style={{ color: '#34d399', fontSize: 18, fontWeight: 700 }}>{ultima.pctRealizado.toFixed(1)}%</div>
+                            <div style={{ color: '#6ee7b7', fontSize: 12 }}>{fmt(ultima.realizado)}</div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Gráfico */}
+                    <div style={{
+                      background: 'linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)',
+                      borderRadius: 12, padding: '20px 16px 8px',
+                      border: '1px solid #312e81',
+                    }}>
+                      <ResponsiveContainer width="100%" height={280}>
+                        <LineChart
+                          data={curvaSData.semanas}
+                          margin={{ top: 4, right: 24, left: 0, bottom: 4 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+                          <XAxis
+                            dataKey="semana"
+                            tick={{ fill: '#a78bfa', fontSize: 10 }}
+                            tickFormatter={(v: string) => {
+                              const [, m, d] = v.split('-');
+                              return `${d}/${m}`;
+                            }}
+                            interval="preserveStartEnd"
+                            stroke="#4c1d95"
+                          />
+                          <YAxis
+                            tickFormatter={(v: number) => `${v.toFixed(0)}%`}
+                            tick={{ fill: '#a78bfa', fontSize: 10 }}
+                            domain={[0, 100]}
+                            stroke="#4c1d95"
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              background: '#1e1b4b', border: '1px solid #4c1d95',
+                              borderRadius: 8, fontSize: 12, color: '#e0e7ff',
+                            }}
+                            labelFormatter={(label: string) => {
+                              const [a, m, d] = label.split('-');
+                              return `Semana de ${d}/${m}/${a}`;
+                            }}
+                            formatter={(value: number, name: string) => [
+                              `${value.toFixed(1)}%`,
+                              name === 'pctPlanejado' ? 'Planejado' : 'Realizado',
+                            ]}
+                          />
+                          <Legend
+                            formatter={(value: string) =>
+                              value === 'pctPlanejado' ? 'Planejado' : 'Realizado'
+                            }
+                            wrapperStyle={{ fontSize: 12, color: '#c4b5fd' }}
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="pctPlanejado"
+                            stroke="#60a5fa"
+                            strokeWidth={2}
+                            dot={false}
+                            activeDot={{ r: 4, fill: '#60a5fa' }}
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="pctRealizado"
+                            stroke="#34d399"
+                            strokeWidth={2}
+                            dot={false}
+                            activeDot={{ r: 4, fill: '#34d399' }}
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Gantt ── */}
                 {showGantt && (
                   <div style={{ marginTop: 32 }}>
                     <div style={{
@@ -473,83 +994,80 @@ export default function CronogramaPage() {
                       Gantt — Linha do tempo
                     </div>
 
-                    {/* Labels de data (início / fim) */}
                     <div style={{
                       display: 'flex', justifyContent: 'space-between',
-                      fontSize: 11, color: 'var(--slate-400)', marginBottom: 4, paddingLeft: 192,
+                      fontSize: 11, color: 'var(--slate-400)', marginBottom: 4, paddingLeft: 210,
                     }}>
                       <span>{new Date(minMs).toLocaleDateString('pt-BR')}</span>
-                      <span>{new Date(maxMs + 1000 * 60 * 60 * 24).toLocaleDateString('pt-BR')}</span>
+                      <span>{new Date(maxMs + MS_DIA).toLocaleDateString('pt-BR')}</span>
                     </div>
 
                     <div style={{
-                      background: 'var(--slate-50)',
-                      border: '1px solid var(--slate-200)',
-                      borderRadius: 8,
-                      overflow: 'hidden',
+                      background: 'var(--slate-50)', border: '1px solid var(--slate-200)',
+                      borderRadius: 8, overflow: 'hidden',
                     }}>
                       {ganttRows.map((row, i) => {
-                        const bar = calcBar(row, minMs, totalMs);
-                        const pct = Math.min(100, Math.max(0, Number(row.percentualConcluido) || 0));
+                        const isG = row.nivel === 1;
+
+                        // Ocultar filhas quando o capítulo está colapsado no Gantt
+                        if (!isG && colapsadosGantt.has(row.parentId ?? '')) return null;
+
+                        const bar       = calcBar(row, minMs, totalMs);
+                        const barColor  = isG ? 'var(--slate-400)' : 'var(--purple-400)';
+                        const fillColor = isG ? 'var(--slate-600)' : 'var(--purple-600)';
                         return (
                           <div
                             key={row._key}
                             style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              padding: '7px 12px',
+                              display: 'flex', alignItems: 'center',
+                              padding: isG ? '8px 12px' : '5px 12px 5px 24px',
                               borderBottom: i < ganttRows.length - 1 ? '1px solid var(--slate-200)' : 'none',
+                              background: isG ? 'var(--slate-100)' : undefined,
                               gap: 12,
                             }}
                           >
-                            {/* Nome da tarefa */}
                             <div style={{
-                              width: 180, flexShrink: 0,
-                              fontSize: 12, color: 'var(--slate-700)',
-                              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                              width: 190, flexShrink: 0, display: 'flex', alignItems: 'center',
+                              fontSize: isG ? 12 : 11,
+                              fontWeight: isG ? 700 : 400,
+                              color: 'var(--slate-700)',
                             }}>
-                              {row.nome || `Tarefa ${i + 1}`}
+                              {isG && (
+                                <span
+                                  onClick={() => toggleGantt(row._key)}
+                                  style={{ cursor: 'pointer', color: '#a78bfa', marginRight: 6, fontSize: 11, flexShrink: 0 }}
+                                >
+                                  {colapsadosGantt.has(row._key) ? '▶' : '▼'}
+                                </span>
+                              )}
+                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {row.nome || `Tarefa ${i + 1}`}
+                              </span>
                             </div>
 
-                            {/* Barra */}
                             <div style={{
-                              flex: 1,
-                              position: 'relative',
-                              height: 22,
-                              background: 'var(--slate-200)',
-                              borderRadius: 4,
+                              flex: 1, position: 'relative', height: isG ? 20 : 16,
+                              background: 'var(--slate-200)', borderRadius: 4,
                             }}>
-                              {/* Barra total */}
                               <div style={{
-                                position: 'absolute',
-                                top: 0, height: '100%',
-                                left: bar.left,
-                                width: bar.width,
-                                background: 'var(--purple-400)',
-                                borderRadius: 4,
-                                overflow: 'hidden',
+                                position: 'absolute', top: 0, height: '100%',
+                                left: bar.left, width: bar.width,
+                                background: barColor, borderRadius: 4, overflow: 'hidden',
                               }}>
-                                {/* Preenchimento de progresso */}
-                                {pct > 0 && (
+                                {row.percentConcluido > 0 && (
                                   <div style={{
-                                    position: 'absolute',
-                                    top: 0, left: 0,
-                                    height: '100%',
-                                    width: `${pct}%`,
-                                    background: 'var(--purple-600)',
-                                    borderRadius: '4px 0 0 4px',
+                                    position: 'absolute', top: 0, left: 0,
+                                    height: '100%', width: `${row.percentConcluido}%`,
+                                    background: fillColor, borderRadius: '4px 0 0 4px',
                                   }} />
                                 )}
-                                {/* Label de % dentro da barra */}
-                                {pct > 15 && (
+                                {row.percentConcluido > 20 && (
                                   <div style={{
-                                    position: 'absolute',
-                                    top: '50%', left: '50%',
+                                    position: 'absolute', top: '50%', left: '50%',
                                     transform: 'translate(-50%, -50%)',
-                                    fontSize: 10, fontWeight: 700, color: 'white',
-                                    whiteSpace: 'nowrap',
+                                    fontSize: 9, fontWeight: 700, color: 'white', whiteSpace: 'nowrap',
                                   }}>
-                                    {pct}%
+                                    {row.percentConcluido}%
                                   </div>
                                 )}
                               </div>
@@ -565,11 +1083,422 @@ export default function CronogramaPage() {
           </>
         )}
       </div>
+
+      {/* ── Modal: Reagendar Obra ── */}
+      {modalReagendar && (
+        <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{
+            background: 'white', borderRadius: 14, padding: 28,
+            width: 460, boxShadow: '0 8px 32px rgba(0,0,0,0.18)'
+          }}>
+            {/* Cabeçalho */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+              <div>
+                <div style={{ color: '#7c3aed', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+                  Reagendar Obra
+                </div>
+                <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 16 }}>
+                  Nova Data de Início
+                </div>
+              </div>
+              <button onClick={() => setModalReagendar(false)}
+                style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: 22, cursor: 'pointer' }}>✕</button>
+            </div>
+
+            {/* Aviso informativo */}
+            <div style={{
+              background: '#f5f3ff', border: '1px solid #ede9fe',
+              borderRadius: 10, padding: '14px 16px', marginBottom: 20
+            }}>
+              <div style={{ color: '#7c3aed', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+                ℹ️ Como funciona o reagendamento
+              </div>
+              <div style={{ color: '#4b5563', fontSize: 13, lineHeight: 1.6 }}>
+                Ao confirmar a nova data, <strong>todas as tarefas do cronograma serão deslocadas automaticamente</strong> pelo mesmo número de dias de diferença.
+                <br /><br />
+                As <strong>relações de predecessoras e as durações</strong> de cada tarefa serão mantidas intactas — apenas as datas de início e fim serão ajustadas.
+              </div>
+            </div>
+
+            {/* Campo de data */}
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ color: '#374151', fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                Nova data de início da obra
+              </label>
+              <input
+                type="date"
+                value={novaDataInicio}
+                onChange={e => setNovaDataInicio(e.target.value)}
+                style={{
+                  width: '100%', padding: '10px 12px', borderRadius: 8,
+                  border: '1.5px solid #d1d5db', fontSize: 15,
+                  color: '#1e1b4b', boxSizing: 'border-box'
+                }}
+              />
+            </div>
+
+            {/* Botões */}
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button onClick={() => setModalReagendar(false)}
+                style={{ background: 'white', color: '#374151', border: '1.5px solid #d1d5db', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontSize: 14 }}>
+                Cancelar
+              </button>
+              <button onClick={reagendarObra}
+                style={{ background: '#7c3aed', color: 'white', border: 'none', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
+                ✓ Reagendar e Salvar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal: Predecessoras ── */}
+      {modalPred && (
+        <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{
+            background: 'white', borderRadius: 14, padding: 28,
+            width: 520, maxHeight: '85vh', display: 'flex', flexDirection: 'column',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.18)'
+          }}>
+            {/* Cabeçalho fixo com nome da tarefa */}
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div>
+                  <div style={{ color: '#7c3aed', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+                    Predecessoras — Tarefa {modalPred.numeroDisplay}
+                  </div>
+                  <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 420 }}>
+                    {modalPred.nome}
+                  </div>
+                </div>
+                <button onClick={() => setModalPred(null)}
+                  style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: 22, cursor: 'pointer', lineHeight: 1, marginLeft: 12 }}>✕</button>
+              </div>
+              <div style={{ height: 1, background: '#e5e7eb', marginTop: 16 }} />
+            </div>
+
+            {/* Barra de busca */}
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ color: '#374151', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+                Buscar tarefa predecessora
+              </div>
+              <input
+                type="text"
+                placeholder="Digite o número (ex: 1.2) ou nome da tarefa..."
+                value={predBusca}
+                onChange={e => setPredBusca(e.target.value)}
+                autoFocus
+                style={{
+                  width: '100%', padding: '9px 12px', borderRadius: 8,
+                  border: '1.5px solid #d1d5db', fontSize: 14, outline: 'none',
+                  boxSizing: 'border-box', color: '#1e1b4b',
+                  fontFamily: 'inherit'
+                }}
+              />
+            </div>
+
+            {/* Lista de resultados da busca */}
+            <div style={{ flex: 1, overflowY: 'auto', marginBottom: 16, minHeight: 0 }}>
+              {(() => {
+                const busca = predBusca.toLowerCase().trim();
+
+                const tarefasFiltradas = tarefas.filter(t => {
+                  if (t._key === modalPred._key) return false;
+                  if (t.nivel === 1) return false;
+                  if (!busca) return false;
+                  const numMatch = t.numeroDisplay.toLowerCase().startsWith(busca) ||
+                                   t.numeroDisplay.toLowerCase() === busca;
+                  const nomeMatch = t.nome.toLowerCase().includes(busca);
+                  return numMatch || nomeMatch;
+                });
+
+                if (!busca) {
+                  return (
+                    <div style={{ color: '#9ca3af', textAlign: 'center', padding: '24px 0', fontSize: 13 }}>
+                      Digite o número ou nome da tarefa para buscar
+                    </div>
+                  );
+                }
+
+                if (tarefasFiltradas.length === 0) {
+                  return (
+                    <div style={{ color: '#9ca3af', textAlign: 'center', padding: '24px 0', fontSize: 13 }}>
+                      Nenhuma tarefa encontrada
+                    </div>
+                  );
+                }
+
+                return (
+                  <>
+                    {tarefasFiltradas.map(t => {
+                      const sel = predSelecionadas[t.numeroDisplay];
+                      return (
+                        <div key={t._key} style={{
+                          padding: '10px 12px', borderRadius: 8, marginBottom: 6, cursor: 'pointer',
+                          background: sel ? '#f5f3ff' : '#f9fafb',
+                          border: `1.5px solid ${sel ? '#7c3aed' : '#e5e7eb'}`,
+                        }} onClick={() => {
+                          if (!sel) {
+                            setPredSelecionadas(prev => ({ ...prev, [t.numeroDisplay]: { tipo: 'TI', lag: 0 } }));
+                          }
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: sel ? 10 : 0 }}>
+                            <input type="checkbox" checked={!!sel} readOnly
+                              style={{ accentColor: '#7c3aed', cursor: 'pointer' }}
+                              onClick={e => {
+                                e.stopPropagation();
+                                if (sel) {
+                                  setPredSelecionadas(prev => { const n = { ...prev }; delete n[t.numeroDisplay]; return n; });
+                                } else {
+                                  setPredSelecionadas(prev => ({ ...prev, [t.numeroDisplay]: { tipo: 'TI', lag: 0 } }));
+                                }
+                              }}
+                            />
+                            <span style={{ color: '#7c3aed', fontWeight: 700, fontSize: 13, minWidth: 32 }}>{t.numeroDisplay}</span>
+                            <span style={{ color: '#374151', fontSize: 13 }}>
+                              {t.nome.length > 55 ? t.nome.slice(0, 55) + '…' : t.nome}
+                            </span>
+                          </div>
+                          {sel && (
+                            <div style={{ paddingLeft: 30 }}>
+                              <div style={{ color: '#6b7280', fontSize: 11, fontWeight: 600, marginBottom: 6, textTransform: 'uppercase' }}>Tipo de relação</div>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 10 }}>
+                                {[
+                                  { value: 'TI', label: 'Término → Início (TI)' },
+                                  { value: 'II', label: 'Início → Início (II)' },
+                                  { value: 'TT', label: 'Término → Término (TT)' },
+                                  { value: 'IT', label: 'Início → Término (IT)' },
+                                ].map(op => (
+                                  <label key={op.value} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: '#374151' }}>
+                                    <input
+                                      type="radio"
+                                      name={`tipo-${t.numeroDisplay}`}
+                                      value={op.value}
+                                      checked={sel.tipo === op.value}
+                                      onChange={() => setPredSelecionadas(prev => ({ ...prev, [t.numeroDisplay]: { ...prev[t.numeroDisplay], tipo: op.value } }))}
+                                      style={{ accentColor: '#7c3aed', cursor: 'pointer' }}
+                                    />
+                                    {op.label}
+                                  </label>
+                                ))}
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <span style={{ color: '#6b7280', fontSize: 12 }}>Defasagem:</span>
+                                <input
+                                  type="number"
+                                  value={sel.lag}
+                                  onChange={e => setPredSelecionadas(prev => ({ ...prev, [t.numeroDisplay]: { ...prev[t.numeroDisplay], lag: parseInt(e.target.value) || 0 } }))}
+                                  style={{
+                                    width: 60, padding: '4px 8px', borderRadius: 6,
+                                    border: '1.5px solid #d1d5db', fontSize: 13, textAlign: 'center',
+                                    color: '#1e1b4b'
+                                  }}
+                                />
+                                <span style={{ color: '#6b7280', fontSize: 12 }}>dias (negativo = antecipação)</span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </>
+                );
+              })()}
+            </div>
+
+            {/* Resumo das predecessoras selecionadas */}
+            {Object.keys(predSelecionadas).length > 0 && (
+              <div style={{ background: '#f5f3ff', border: '1px solid #ede9fe', borderRadius: 8, padding: '8px 12px', marginBottom: 16 }}>
+                <div style={{ color: '#7c3aed', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Predecessoras selecionadas</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {Object.entries(predSelecionadas).map(([num, { tipo, lag }]) => {
+                    const lagStr = lag !== 0 ? `${lag > 0 ? '+' : ''}${lag}d` : '';
+                    return (
+                      <span key={num} style={{
+                        background: '#ede9fe', color: '#6d28d9', borderRadius: 99,
+                        padding: '2px 10px', fontSize: 15, fontWeight: 600
+                      }}>
+                        {num}{tipo}{lagStr}
+                        <button onClick={() => setPredSelecionadas(prev => { const n = { ...prev }; delete n[num]; return n; })}
+                          style={{ background: 'none', border: 'none', color: '#7c3aed', cursor: 'pointer', marginLeft: 4, fontSize: 13, padding: 0 }}>×</button>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Botões */}
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button onClick={() => setModalPred(null)}
+                style={{ background: 'white', color: '#374151', border: '1.5px solid #d1d5db', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontSize: 14 }}>
+                Cancelar
+              </button>
+              <button onClick={aplicarPredecessoras}
+                style={{ background: '#7c3aed', color: 'white', border: 'none', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
+                ✓ Aplicar e Recalcular Datas
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal: Equipe da Tarefa ── */}
+      {modalEquipe && (
+        <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{
+            background: 'white', borderRadius: 14, padding: 28,
+            minWidth: 420, maxWidth: 500,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.18)'
+          }} onClick={e => e.stopPropagation()}>
+            {/* Cabeçalho */}
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div>
+                  <div style={{ color: '#7c3aed', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+                    Equipe da Tarefa — {modalEquipe.numeroDisplay}
+                  </div>
+                  <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 380 }}>
+                    {modalEquipe.nome}
+                  </div>
+                </div>
+                <button onClick={() => setModalEquipe(null)}
+                  style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: 22, cursor: 'pointer', lineHeight: 1, marginLeft: 12 }}>✕</button>
+              </div>
+              <div style={{ height: 1, background: '#e5e7eb', marginTop: 16 }} />
+            </div>
+
+            {/* Lista de profissionais */}
+            <div style={{ marginBottom: 16 }}>
+              {parseEquipe(modalEquipe.equipe).length === 0 ? (
+                <div style={{ color: '#9ca3af', textAlign: 'center', padding: '20px 0', fontSize: 13 }}>
+                  Nenhum profissional identificado
+                </div>
+              ) : (
+                parseEquipe(modalEquipe.equipe).map((membro, idx) => (
+                  <div key={idx} style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    padding: '10px 0', borderBottom: '1px solid #f3f4f6'
+                  }}>
+                    <span style={{ color: '#374151', fontSize: 14, flex: 1 }}>{membro.funcao}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <button onClick={() => atualizarEquipeMembro(modalEquipe._key, idx, -1)}
+                        style={{ background: '#f3f4f6', color: '#374151', border: '1px solid #e5e7eb', borderRadius: 6,
+                          width: 30, height: 30, cursor: 'pointer', fontSize: 18, display: 'flex',
+                          alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>−</button>
+                      <span style={{ color: '#1e1b4b', fontWeight: 700, minWidth: 24, textAlign: 'center', fontSize: 16 }}>
+                        {membro.quantidade}
+                      </span>
+                      <button onClick={() => atualizarEquipeMembro(modalEquipe._key, idx, +1)}
+                        style={{ background: '#7c3aed', color: 'white', border: 'none', borderRadius: 6,
+                          width: 30, height: 30, cursor: 'pointer', fontSize: 18, display: 'flex',
+                          alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>+</button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Duração recalculada */}
+            {(() => {
+              const tarefa = tarefas.find(t => t._key === modalEquipe._key);
+              if (!tarefa) return null;
+              const equipe = parseEquipe(modalEquipe.equipe);
+              const totalFunc = equipe.reduce((acc, f) => acc + f.quantidade, 0) || 1;
+              const dias = tarefa.horasTotaisMO && tarefa.jornadaHoras
+                ? Math.ceil(tarefa.horasTotaisMO / (tarefa.jornadaHoras * totalFunc))
+                : tarefa.duracaoDias;
+              return (
+                <div style={{ background: '#f5f3ff', border: '1px solid #ede9fe', borderRadius: 8, padding: '10px 14px', marginBottom: 16 }}>
+                  <div style={{ color: '#7c3aed', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>Duração recalculada</div>
+                  <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 20 }}>{dias} dias</div>
+                </div>
+              );
+            })()}
+
+            {/* Botões */}
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button onClick={() => setModalEquipe(null)}
+                style={{ background: 'white', color: '#374151', border: '1.5px solid #d1d5db', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontSize: 14 }}>
+                Cancelar
+              </button>
+              <button onClick={() => {
+                if (modalEquipe) {
+                  const equipe = parseEquipe(modalEquipe.equipe);
+                  const totalFunc = equipe.reduce((acc, f) => acc + f.quantidade, 0) || 1;
+                  const tarefa = tarefas.find(t => t._key === modalEquipe._key);
+                  const novasDuracaoDias: string = tarefa?.horasTotaisMO && tarefa?.jornadaHoras
+                    ? String(Math.ceil(tarefa.horasTotaisMO / (tarefa.jornadaHoras * totalFunc)))
+                    : modalEquipe.duracaoDias;
+                  setTarefas(prev => prev.map(t =>
+                    t._key === modalEquipe._key
+                      ? { ...t, equipe: modalEquipe.equipe, duracaoDias: novasDuracaoDias }
+                      : t,
+                  ));
+                }
+                setModalEquipe(null);
+              }}
+                style={{ background: '#7c3aed', color: 'white', border: 'none', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
+                ✓ Aplicar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal: Gerar Cronograma ── */}
+      {modalGerar && (
+        <div className="modal-overlay" onClick={() => !gerando && setModalGerar(false)}>
+          <div className="modal-box" onClick={e => e.stopPropagation()}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--slate-800)', marginBottom: 4 }}>
+              ⚡ Gerar Cronograma Automático
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--slate-500)', marginBottom: 20, lineHeight: 1.5 }}>
+              Calcula a duração de cada item do orçamento com base nas horas de mão de obra
+              extraídas das composições SINAPI. O cronograma anterior será substituído.
+            </div>
+
+            <div className="field-group">
+              <label>Data de Início da Obra</label>
+              <input type="date" value={genDataInicio}
+                onChange={e => setGenDataInicio(e.target.value)} style={modalInput} />
+            </div>
+
+            <div className="field-group">
+              <label>Jornada de trabalho (h/dia)</label>
+              <input type="number" min="1" max="24" value={genJornada}
+                onChange={e => setGenJornada(e.target.value)}
+                style={{ ...modalInput, width: 120 }} />
+            </div>
+
+            {erroGerar && (
+              <div style={{ fontSize: 12, color: 'var(--red-600)', marginBottom: 12 }}>{erroGerar}</div>
+            )}
+
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+              <button className="btn btn-ghost btn-sm" onClick={() => setModalGerar(false)} disabled={gerando}>
+                Cancelar
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={gerarCronograma} disabled={gerando}>
+                {gerando ? '⏳ Gerando...' : '⚡ Gerar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-// ─── Estilos compartilhados ─────────────────────────────────
+// ─── Helpers ────────────────────────────────────────────────
+
+function fmtDate(iso: string): string {
+  if (!iso) return '—';
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+// ─── Estilos ─────────────────────────────────────────────────
 
 const selectStyle: React.CSSProperties = {
   padding: '8px 32px 8px 12px',
@@ -585,10 +1514,10 @@ const selectStyle: React.CSSProperties = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2394a3b8' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,
   backgroundRepeat: 'no-repeat',
   backgroundPosition: 'right 10px center',
-  minWidth: 240,
+  minWidth: 260,
 };
 
-const cellInputStyle: React.CSSProperties = {
+const cellInput: React.CSSProperties = {
   width: '100%',
   padding: '5px 8px',
   border: '1.5px solid transparent',
@@ -600,3 +1529,140 @@ const cellInputStyle: React.CSSProperties = {
   outline: 'none',
   transition: 'border-color .15s, background .15s',
 };
+
+const modalInput: React.CSSProperties = {
+  width: '100%',
+  padding: '8px 12px',
+  border: '1.5px solid var(--slate-200)',
+  borderRadius: 8,
+  fontSize: 14,
+  fontFamily: "'DM Sans', sans-serif",
+  color: 'var(--slate-800)',
+  background: 'white',
+  outline: 'none',
+};
+
+const PAGE_CSS = `
+  .crono-toolbar {
+    background: white;
+    border-bottom: 1px solid var(--slate-200);
+    padding: 14px 24px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 360px;
+    gap: 12px;
+  }
+
+  .crono-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .crono-table thead tr {
+    border-bottom: 2px solid #4c1d95;
+  }
+
+  .crono-table th {
+    background: #0f0a2e !important;
+    color: #a78bfa !important;
+    font-size: 11px !important;
+    letter-spacing: 0.08em !important;
+    padding: 10px 12px !important;
+    border-bottom: 2px solid #4c1d95 !important;
+    text-align: left;
+    font-weight: 600;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .crono-table td {
+    padding: 6px 12px;
+    vertical-align: middle;
+  }
+
+  .crono-row-grupo {
+    background: linear-gradient(90deg, #1e1b4b 0%, #2d2a5e 100%) !important;
+    border-left: 3px solid #7c3aed !important;
+    border-bottom: 1px solid #312e81 !important;
+  }
+
+  .crono-row-grupo:hover {
+    background: linear-gradient(90deg, #2d2a5e 0%, #3730a3 100%) !important;
+  }
+
+  .crono-row-tarefa {
+    border-bottom: 1px solid var(--slate-100);
+    transition: background .1s;
+  }
+
+  .crono-row-tarefa:hover {
+    background: rgba(124, 58, 237, 0.08) !important;
+  }
+
+  .crono-row-tarefa input:hover,
+  .crono-row-tarefa input:focus {
+    border-color: var(--purple-300) !important;
+    background: white !important;
+  }
+
+  .date-badge {
+    font-size: 12px;
+    color: #a78bfa;
+    white-space: nowrap;
+  }
+
+  .equipe-pill {
+    display: inline-block;
+    padding: 1px 7px;
+    background: var(--purple-50, #f5f3ff);
+    color: var(--purple-700, #6d28d9);
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .field-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate-600);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+
+  .modal-box {
+    background: white;
+    border-radius: 14px;
+    padding: 28px 32px;
+    width: 420px;
+    max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+  }
+`;

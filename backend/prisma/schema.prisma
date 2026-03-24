@@ -205,20 +205,29 @@ model ConfigBDI {
 // CRONOGRAMA (replica MS Project da planilha)
 // ─────────────────────────────────────────────
 model CronogramaTarefa {
-  id                  String   @id @default(uuid())
-  orcamentoId         String
-  nome                String
-  duracaoDias         Int?
-  predecessoras       String?  // IDs separados por vírgula
-  inicio              DateTime?
-  termino             DateTime?
-  percentualConcluido Decimal  @default(0) @db.Decimal(5, 2)
-  ordem               Int      @default(0)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  id               String   @id @default(uuid())
+  orcamentoId      String
+  ordem            Int      @default(0)
+  nivel            Int      @default(1)
+  parentId         String?
+  nome             String
+  codigoSinapi     String?
+  unidade          String?
+  quantidade       Float?
+  horasTotaisMO    Float?
+  jornadaHoras     Float?
+  duracaoDias      Float?
+  dataInicio       DateTime?
+  dataFim          DateTime?
+  percentConcluido Float    @default(0)
+  predecessoras    String?
+  equipe           String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  orcamento Orcamento @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+  orcamento        Orcamento @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
 
+  @@index([orcamentoId])
   @@map("cronograma_tarefas")
 }
 

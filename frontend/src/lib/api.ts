@@ -336,12 +336,20 @@ export interface CronogramaTarefa {
   id: string;
   orcamentoId: string;
   nome: string;
-  duracaoDias: number | null;
-  predecessoras: string | null;
-  inicio: string | null;
-  termino: string | null;
-  percentualConcluido: number | null;
+  nivel: number;              // 1 = capítulo/grupo, 2 = tarefa
+  parentId: string | null;
   ordem: number;
+  codigoSinapi: string | null;
+  unidade: string | null;
+  quantidade: number | null;
+  horasTotaisMO: number | null;
+  jornadaHoras: number | null;
+  duracaoDias: number | null;
+  dataInicio: string | null;
+  dataFim: string | null;
+  percentConcluido: number;
+  predecessoras: string | null;
+  equipe: string | null;      // JSON: [{funcao: string, quantidade: number}]
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -349,33 +357,65 @@ export interface CronogramaTarefa {
 // ═══════════════════════════════════════════════════════════
 export const cronogramaApi = {
   listar: (orcamentoId: string) =>
-    api.get<{ data: CronogramaTarefa[] }>(`/cronograma/${orcamentoId}`).then(r => r.data),
+    api.get<CronogramaTarefa[]>(`/cronograma/${orcamentoId}`).then(r => r.data),
+
+  gerar: (orcamentoId: string, data: { dataInicio: string; jornadaHoras: number }) =>
+    api.post<{ ok: boolean; total: number; tarefas: CronogramaTarefa[] }>(
+      `/cronograma/gerar/${orcamentoId}`,
+      data,
+    ).then(r => r.data),
 
   criar: (data: {
     orcamentoId: string;
     nome: string;
-    inicio?: string | null;
-    termino?: string | null;
-    duracaoDias?: number | null;
-    percentualConcluido?: number | null;
-    predecessoras?: string | null;
+    nivel?: number;
+    parentId?: string | null;
     ordem?: number;
+    dataInicio?: string | null;
+    dataFim?: string | null;
+    duracaoDias?: number | null;
+    percentConcluido?: number;
+    predecessoras?: string | null;
+    equipe?: string | null;
+    codigoSinapi?: string | null;
+    horasTotaisMO?: number | null;
+    jornadaHoras?: number | null;
   }) =>
     api.post<CronogramaTarefa>('/cronograma', data).then(r => r.data),
 
   atualizar: (id: string, data: {
     nome?: string;
-    inicio?: string | null;
-    termino?: string | null;
-    duracaoDias?: number | null;
-    percentualConcluido?: number | null;
-    predecessoras?: string | null;
+    nivel?: number;
+    parentId?: string | null;
     ordem?: number;
+    dataInicio?: string | null;
+    dataFim?: string | null;
+    duracaoDias?: number | null;
+    percentConcluido?: number;
+    predecessoras?: string | null;
+    equipe?: string | null;
+    codigoSinapi?: string | null;
+    horasTotaisMO?: number | null;
+    jornadaHoras?: number | null;
   }) =>
     api.put<CronogramaTarefa>(`/cronograma/${id}`, data).then(r => r.data),
 
   excluir: (id: string) =>
     api.delete(`/cronograma/${id}`).then(r => r.data),
+
+  curvaSData: async (orcamentoId: string) => {
+    const res = await api.get(`/cronograma/${orcamentoId}/curva-s`);
+    return res.data as {
+      semanas: {
+        semana: string;
+        planejado: number;
+        realizado: number;
+        pctPlanejado: number;
+        pctRealizado: number;
+      }[];
+      totalOrcamento: number;
+    };
+  },
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -693,3 +733,96 @@ export const sinapiApi = {
     return data
   },
 }
+
+// ═══════════════════════════════════════════════════════════
+// TIPOS — DASHBOARD
+// ═══════════════════════════════════════════════════════════
+
+export interface DashboardOrcamento {
+  id:              string;
+  nome:            string;
+  numeroOrcamento: string | null;
+  bdi:             number;
+  areaM2:          number | null;
+  estado:          string | null;
+  desonerado:      boolean;
+  createdAt:       string;
+  updatedAt:       string;
+  cliente:         string | null;
+}
+
+export interface DashboardFinanceiro {
+  valorSemBdi:  number;
+  valorBdi:     number;
+  valorComBdi:  number;
+  custoPorM2:   number | null;
+}
+
+export interface DashboardMaterialVsMao {
+  nome:                 string;
+  totalMaterial:        number;
+  totalMaoDeObra:       number;
+  totalNaoClassificado: number;
+}
+
+export interface DashboardItem {
+  id:            string;
+  codigo:        string | null;
+  descricao:     string;
+  unidade:       string | null;
+  quantidade:    number;
+  precoUnitario: number;
+  total:         number;
+}
+
+export interface DashboardCapitulo {
+  id:        string;
+  codigo:    string | null;
+  descricao: string;
+  itens:     DashboardItem[];
+}
+
+export interface CurvaAbcItem {
+  codigo:              string;
+  descricao:           string;
+  unidade:             string;
+  precoUnitario:       number;
+  valorTotal:          number;
+  percentual:          number;
+  percentualAcumulado: number;
+  classe:              'A' | 'B' | 'C';
+}
+
+export interface CurvaAbcResumoClasse {
+  percentualCusto: number;
+  quantidade:      number;
+}
+
+export interface CurvaMateriais {
+  itens:  CurvaAbcItem[];
+  resumo: {
+    totalValor: number;
+    classeA:    CurvaAbcResumoClasse;
+    classeB:    CurvaAbcResumoClasse;
+    classeC:    CurvaAbcResumoClasse;
+  };
+}
+
+export interface DashboardStats {
+  orcamento:           DashboardOrcamento;
+  financeiro:          DashboardFinanceiro;
+  materialVsMaoDeObra: DashboardMaterialVsMao[];
+  curvaMateriais:      CurvaMateriais;
+  composicoesAbertas:  DashboardCapitulo[];
+}
+
+// DashboardInsumo removido — frontend usa ComposicaoInsumo de types/sinapi.ts
+
+// ═══════════════════════════════════════════════════════════
+// API — DASHBOARD
+// ═══════════════════════════════════════════════════════════
+
+export const dashboardApi = {
+  stats: (orcamentoId: string): Promise<DashboardStats> =>
+    api.get<DashboardStats>(`/dashboard/${orcamentoId}`).then(r => r.data),
+};

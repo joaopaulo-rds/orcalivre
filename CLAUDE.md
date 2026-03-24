@@ -13,7 +13,7 @@
 
 **Problema resolvido:** Substituir uma planilha Excel complexa com VBA por uma aplicação web acessível, rápida e colaborativa, mantendo toda a lógica de negócio e integrações com bases de preços (SINAPI/TCPO).
 
-**Checkpoint atual:** `8a59a84` — 21/03/2026 — Relatórios completos (6 blocos), numeração automática de orçamentos.
+**Checkpoint atual:** `b643ebe` — 22/03/2026 — Dashboard completo.
 
 ---
 
@@ -59,6 +59,7 @@ MEU_APP_ORCAMENTO/
 │   │   ├── composicoes.js             ← Busca de composições SINAPI (enriquece analítico com precoUnitario)
 │   │   ├── cronograma.js              ← Cronograma (Fase 3)
 │   │   ├── cub.js                     ← Calculadora CUB
+│   │   ├── dashboard.js               ← Dashboard consolidado (financeiro, MvMO, Curva ABC, Composições Abertas)
 │   │   ├── insumos.js                 ← Busca insumos SINAPI/TCPO legados
 │   │   ├── matching.js                ← Matching automático SINAPI (fuzzy)
 │   │   ├── orcamentos.js              ← Gestão completa de orçamentos + geração de numeroOrcamento
@@ -101,8 +102,8 @@ MEU_APP_ORCAMENTO/
             ├── CalculadoraCubPage.tsx ← Calculadora paramétrica CUB (funcional)
             ├── Clientes.tsx           ← CRUD de clientes (funcional)
             ├── Cronograma.tsx         ← Placeholder
-            ├── Dashboard.tsx          ← Placeholder
-            ├── DashboardPage.tsx      ← Placeholder
+            ├── Dashboard.tsx          ← ✅ Funcional completo — Dashboard executivo com seletor de orçamento
+            ├── DashboardPage.tsx      ← Placeholder (não utilizado)
             ├── NovoOrcamentoPage.tsx
             ├── OrcamentoPage.tsx      ← Detalhe do orçamento (reformulada)
             ├── OrcamentosPage.tsx     ← Lista de orçamentos + ações (reformulada)
@@ -219,6 +220,11 @@ Capítulo (nível 1)
 |---|---|---|
 | POST | `/api/matching/sugerir` | Sugestão automática de insumo SINAPI por fuzzy search |
 
+### Dashboard `/api/dashboard`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/dashboard/:orcamentoId` | Dados consolidados: `orcamento`, `financeiro` (sem/com BDI, custo/m²), `materialVsMaoDeObra` por capítulo, `curvaMateriais` (ABC com resumo A/B/C), `composicoesAbertas` por capítulo. Resolve insumos recursivamente via Prisma. |
+
 ---
 
 ## 6. ESTADO ATUAL DAS PÁGINAS
@@ -232,7 +238,7 @@ Capítulo (nível 1)
 | `/calculadora` | `CalculadoraCubPage.tsx` | ✅ Funcional — wizard CUB, estimativas vinculadas ao cliente, exportação PDF |
 | `/relatorios` | `Relatorios.tsx` | ✅ Funcional completo — 6 blocos de relatório, cache, PDF, Excel |
 | `/cronograma` | `Cronograma.tsx` | 🔵 Placeholder vazio |
-| `/dashboard` | `Dashboard.tsx` | 🔵 Placeholder vazio |
+| `/dashboard` | `Dashboard.tsx` | ✅ Funcional completo — seletor de orçamento, 4 cards financeiros, 3 cards Curva ABC, tabela Material × Mão de Obra, tabela Curva ABC dos Materiais (layout card 2 linhas), tabela Composições Abertas com accordion multinível |
 
 ---
 
@@ -268,6 +274,12 @@ Capítulo (nível 1)
 - ✅ Material vs Mão de Obra — distribuição proporcional por capítulo com gráfico empilhado
 - ✅ Composições Abertas — accordion 3 níveis, bolinhas coloridas por tipo, subcomposições expansíveis
 - ✅ Cache de relatórios com invalidação automática por `updatedAt` (`useRelatorioCache`)
+- ✅ Dashboard executivo: seletor de orçamento, 4 cards financeiros (Total sem BDI, BDI, Total com BDI, Custo/m²)
+- ✅ Dashboard: 3 cards Curva ABC (classe A/B/C com quantidade e % do custo)
+- ✅ Dashboard: tabela Material × Mão de Obra por capítulo (barras proporcionais coloridas)
+- ✅ Dashboard: tabela Curva ABC dos Materiais (layout 2 linhas por item: código+descrição e métricas)
+- ✅ Dashboard: accordion Composições Abertas multinível (capítulo → item → insumos SINAPI)
+- ✅ Backend: `dashboard.js` — rota `GET /api/dashboard/:orcamentoId` com resolução recursiva de insumos via Prisma
 
 ---
 
@@ -310,7 +322,7 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 5. **Painel SINAPI fecha** — Clicar na área do orçamento pode fechar o painel lateral.
 
 ### 🔵 Não implementados (placeholders)
-- `/cronograma`, `/dashboard` — vazios
+- `/cronograma` — vazio
 
 ---
 
@@ -347,10 +359,10 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 - [x] Hook `useRelatorioCache` com invalidação por `updatedAt`
 - [x] Backend: `composicoes.js` enriquece analítico com `precoUnitario` por insumo
 
-### 🔜 Fase 3
+### ✅ Fase 3 (parcialmente concluída)
 - [ ] Cronograma Gantt (react-gantt-task)
 - [ ] Curva S automática
-- [ ] Dashboard com gráficos reais (recharts já instalado)
+- [x] Dashboard com gráficos reais (recharts já instalado) ← concluído em 22/03/2026
 - [ ] Exportação PDF do orçamento completo (react-pdf já instalado)
 
 ### 🔜 Fase 4
@@ -449,4 +461,4 @@ VITE_API_URL=http://localhost:3001/api
 
 ---
 
-*Última atualização: 21/03/2026 — Checkpoint git: `8a59a84`*
+*Última atualização: 22/03/2026 — Checkpoint git: `b643ebe`*
