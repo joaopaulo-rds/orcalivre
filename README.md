@@ -4,7 +4,7 @@ Conversão de uma planilha Excel de 43 MB em uma aplicação web moderna para or
 
 **Público-alvo:** Construtores, engenheiros, orçamentistas e autônomos da construção civil brasileira.
 
-**Checkpoint git:** `b643ebe` — 22/03/2026
+**Checkpoint git:** `be3b319` — 24/03/2026
 
 ---
 
@@ -58,6 +58,7 @@ MEU_APP_ORCAMENTO/
         ├── Sinapi.tsx             # Busca na base SINAPI
         ├── CalculadoraCubPage.tsx # Calculadora paramétrica CUB
         ├── Relatorios.tsx         # 6 blocos de relatório
+        ├── Cronograma.tsx         # Gantt + Curva S
         └── Dashboard.tsx          # Dashboard executivo por orçamento
 ```
 
@@ -161,6 +162,19 @@ node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 -
 - Backend: `GET /api/dashboard/:orcamentoId` resolve insumos recursivamente via Prisma (mesma lógica dos Relatórios, sem chamadas HTTP adicionais)
 - React Query com `staleTime: 0` — dados sempre atualizados ao entrar na página
 
+### Cronograma Gantt
+- Geração automática a partir das composições do orçamento SINAPI
+- Cálculo de duração com mão de obra recursiva (inclui subcomposições)
+- Hierarquia: capítulos como grupos, composições como tarefas filhas
+- Numeração hierárquica (1, 1.1, 1.2, 2, 2.1...)
+- Collapse independente na tabela e no Gantt (setas ▶/▼)
+- Cards de resumo: Início, Término, Duração Total, Total de Tarefas, Pico de Equipe, Progresso Geral
+- Modal de equipe com ajuste individual por função (➖ ➕) e recálculo automático de duração
+- Filtro inteligente de mão de obra (exclui EPI e Ferramentas — só pessoas)
+- Predecessoras: modal com busca, 4 tipos (TI/II/TT/IT), defasagem em dias, recálculo em cascata
+- Reagendamento da obra: botão ✏️ no card Início da Obra desloca todas as datas automaticamente
+- Curva S semanal: gráfico planejado vs realizado com valores do orçamento, 3 cards de desvio
+
 ### Relatórios (6 blocos)
 - **Lista de orçamentos** com busca inteligente e 3 botões por linha (Analítico, PDF, Outros)
 - **Modal "Outros Relatórios"** com 5 opções de relatório
@@ -198,6 +212,7 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 | CUB | `/api/cub` | GET projetos, estados, valores; POST calcular, estimativas |
 | BDI | `/api/bdi` | POST calcular, salvar; GET referencias |
 | Matching | `/api/matching` | POST sugerir |
+| Cronograma | `/api/cronograma` | GET listar, POST gerar/criar, PUT atualizar, DELETE excluir, GET curva-s |
 | Dashboard | `/api/dashboard` | GET `/:orcamentoId` — financeiro, MvMO, Curva ABC materiais, Composições Abertas |
 
 ---
@@ -212,17 +227,16 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 | `/sinapi` | ✅ Funcional completo |
 | `/calculadora` | ✅ Funcional completo |
 | `/relatorios` | ✅ Funcional completo — 6 blocos |
-| `/cronograma` | 🔵 Placeholder |
+| `/cronograma` | ✅ Funcional completo |
 | `/dashboard` | ✅ Funcional completo |
 
 ---
 
-## Próximas Etapas (Fase 3)
+## Próximas Etapas (Fase 4)
 
-- [ ] Cronograma Gantt
-- [ ] Curva S automática
-- [x] Dashboard com gráficos (recharts instalado) ← concluído
-- [ ] Exportação PDF do orçamento completo (react-pdf instalado)
+- [ ] Integração IA (OpenAI)
+- [ ] Sincronização automática SINAPI (cron job)
+- [ ] Autenticação multi-usuário (JWT)
 
 ---
 
@@ -237,4 +251,4 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 
 ---
 
-*Última atualização: 22/03/2026*
+*Última atualização: 24/03/2026*

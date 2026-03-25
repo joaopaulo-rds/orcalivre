@@ -19,6 +19,9 @@ import RelatoriosPage    from './pages/Relatorios';
 import CronogramaPage    from './pages/Cronograma';
 import DashboardPage     from './pages/Dashboard';
 import AdminCubPage      from './pages/AdminCub';
+import LoginPage         from './pages/LoginPage';
+import CadastroPage      from './pages/CadastroPage';
+import { estaLogado }    from './lib/auth';
 
 // ─── React Query: configuração global ─────────────────────
 const queryClient = new QueryClient({
@@ -45,22 +48,30 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route path="/" element={<Navigate to="/orcamentos" replace />} />
 
-          {/* /orcamentos/:id tem layout próprio — NÃO usa AppShell */}
-          <Route path="/orcamentos/:id" element={<OrcamentoPage />} />
+          {/* Rotas públicas — sem autenticação */}
+          <Route path="/login"    element={<LoginPage />} />
+          <Route path="/cadastro" element={<CadastroPage />} />
 
-          {/* Todas as outras rotas usam AppShell (sidebar unificada) */}
-          <Route element={<AppShellLayout />}>
-            <Route path="/orcamentos"      element={<OrcamentosPage />} />
-            <Route path="/orcamentos/novo" element={<NovoOrcamentoPage />} />
-            <Route path="/clientes"        element={<PaginaClientes />} />
-            <Route path="/calculadora"     element={<CalculadoraCubPage />} />
-            <Route path="/calculadora/legacy" element={<CalculadoraPage />} />
-            <Route path="/dashboard"       element={<DashboardPage />} />
-            <Route path="/cronograma"      element={<CronogramaPage />} />
-            <Route path="/sinapi"          element={<SinapiPage />} />
-            <Route path="/relatorios"      element={<RelatoriosPage />} />
-            <Route path="/admin/cub"       element={<AdminCubPage />} />
-            <Route path="*"                element={<PlaceholderPage title="404 — Página não encontrada" icon="🔍" />} />
+          {/* /orcamentos/:id tem layout próprio — protegida, NÃO usa AppShell */}
+          <Route element={<RotaProtegida />}>
+            <Route path="/orcamentos/:id" element={<OrcamentoPage />} />
+          </Route>
+
+          {/* Todas as outras rotas protegidas usam AppShell (sidebar unificada) */}
+          <Route element={<RotaProtegida />}>
+            <Route element={<AppShellLayout />}>
+              <Route path="/orcamentos"         element={<OrcamentosPage />} />
+              <Route path="/orcamentos/novo"    element={<NovoOrcamentoPage />} />
+              <Route path="/clientes"           element={<PaginaClientes />} />
+              <Route path="/calculadora"        element={<CalculadoraCubPage />} />
+              <Route path="/calculadora/legacy" element={<CalculadoraPage />} />
+              <Route path="/dashboard"          element={<DashboardPage />} />
+              <Route path="/cronograma"         element={<CronogramaPage />} />
+              <Route path="/sinapi"             element={<SinapiPage />} />
+              <Route path="/relatorios"         element={<RelatoriosPage />} />
+              <Route path="/admin/cub"          element={<AdminCubPage />} />
+              <Route path="*"                   element={<PlaceholderPage title="404 — Página não encontrada" icon="🔍" />} />
+            </Route>
           </Route>
         </Routes>
       </BrowserRouter>
@@ -68,6 +79,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </React.StrictMode>
 );
+
+// ─── Rota protegida — redireciona para /login se não autenticado ───
+function RotaProtegida() {
+  if (!estaLogado()) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Outlet />;
+}
 
 // ─── Layout wrapper para rotas com AppShell ───────────────
 function AppShellLayout() {

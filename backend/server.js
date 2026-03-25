@@ -6,6 +6,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 
 // Rotas
+const authRouter          = require('./routes/auth');
 const clientesRouter      = require('./routes/clientes');
 const insumosRouter       = require('./routes/insumos');
 const orcamentosRouter    = require('./routes/orcamentos');
@@ -50,6 +51,7 @@ app.get('/health', (req, res) => {
 });
 
 // ─── Rotas da API ──────────────────────────────────────────
+app.use('/api/auth',         authRouter);
 app.use('/api/clientes',     clientesRouter);
 app.use('/api/insumos',      insumosRouter);
 app.use('/api/orcamentos',   orcamentosRouter);

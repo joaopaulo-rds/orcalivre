@@ -27,6 +27,8 @@ model Cliente {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  empresaId  String?
+  empresa    Empresa? @relation(fields: [empresaId], references: [id])
   orcamentos Orcamento[]
 
   @@map("clientes")
@@ -95,6 +97,8 @@ model Orcamento {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
+  empresaId        String?
+  empresa          Empresa?       @relation(fields: [empresaId], references: [id])
   cliente          Cliente?       @relation(fields: [clienteId], references: [id])
   itens            OrcamentoItem[]
   cronograma       CronogramaTarefa[]
@@ -444,4 +448,37 @@ model ComposicaoInsumo {
 
   @@index([composicaoId])
   @@map("composicao_insumos")
+}
+
+// ─────────────────────────────────────────────
+// EMPRESA (multi-tenant — Fase 4)
+// Cada empresa é um tenant isolado com seus clientes e orçamentos
+// ─────────────────────────────────────────────
+model Empresa {
+  id           String   @id @default(uuid())
+  nome         String
+  email        String   @unique
+  passwordHash String
+  ativo        Boolean  @default(true)
+  criadoEm    DateTime @default(now())
+
+  clientes     Cliente[]
+  orcamentos   Orcamento[]
+
+  @@map("empresas")
+}
+
+// ─────────────────────────────────────────────
+// CONVITE (Fase 4 — convite de novos usuários)
+// Link de convite com token único e expiração
+// ─────────────────────────────────────────────
+model Convite {
+  id        String   @id @default(uuid())
+  email     String
+  token     String   @unique
+  usado     Boolean  @default(false)
+  expiresAt DateTime
+  criadoEm  DateTime @default(now())
+
+  @@map("convites")
 }

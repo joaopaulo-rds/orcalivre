@@ -13,7 +13,7 @@
 
 **Problema resolvido:** Substituir uma planilha Excel complexa com VBA por uma aplicação web acessível, rápida e colaborativa, mantendo toda a lógica de negócio e integrações com bases de preços (SINAPI/TCPO).
 
-**Checkpoint atual:** `b643ebe` — 22/03/2026 — Dashboard completo.
+**Checkpoint atual:** `be3b319` — 24/03/2026 — Cronograma Gantt completo + Curva S.
 
 ---
 
@@ -101,7 +101,7 @@ MEU_APP_ORCAMENTO/
             ├── AdminCub.tsx           ← Admin de dados CUB
             ├── CalculadoraCubPage.tsx ← Calculadora paramétrica CUB (funcional)
             ├── Clientes.tsx           ← CRUD de clientes (funcional)
-            ├── Cronograma.tsx         ← Placeholder
+            ├── Cronograma.tsx         ← ✅ Funcional completo — Gantt + Curva S
             ├── Dashboard.tsx          ← ✅ Funcional completo — Dashboard executivo com seletor de orçamento
             ├── DashboardPage.tsx      ← Placeholder (não utilizado)
             ├── NovoOrcamentoPage.tsx
@@ -220,6 +220,16 @@ Capítulo (nível 1)
 |---|---|---|
 | POST | `/api/matching/sugerir` | Sugestão automática de insumo SINAPI por fuzzy search |
 
+### Cronograma `/api/cronograma`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/cronograma/:orcamentoId` | Lista tarefas ordenadas por ordem (limpa predecessoras inválidas automaticamente) |
+| POST | `/api/cronograma/gerar/:orcamentoId` | Gera cronograma automático a partir do orçamento + SINAPI (body: dataInicio, jornadaHoras) |
+| POST | `/api/cronograma/` | Cria tarefa manual |
+| PUT | `/api/cronograma/:id` | Atualiza tarefa (converte datas YYYY-MM-DD → ISO) |
+| DELETE | `/api/cronograma/:id` | Exclui tarefa |
+| GET | `/api/cronograma/:orcamentoId/curva-s` | Retorna dados da Curva S semanal (planejado vs realizado) |
+
 ### Dashboard `/api/dashboard`
 | Método | Rota | Descrição |
 |---|---|---|
@@ -237,7 +247,7 @@ Capítulo (nível 1)
 | `/sinapi` | `Sinapi.tsx` | ✅ Funcional — busca composições e insumos, filtros UF/modalidade/"não contém", modal analítico, paginação |
 | `/calculadora` | `CalculadoraCubPage.tsx` | ✅ Funcional — wizard CUB, estimativas vinculadas ao cliente, exportação PDF |
 | `/relatorios` | `Relatorios.tsx` | ✅ Funcional completo — 6 blocos de relatório, cache, PDF, Excel |
-| `/cronograma` | `Cronograma.tsx` | 🔵 Placeholder vazio |
+| `/cronograma` | `Cronograma.tsx` | ✅ Funcional completo — geração automática, predecessoras, equipe, reagendamento, Curva S |
 | `/dashboard` | `Dashboard.tsx` | ✅ Funcional completo — seletor de orçamento, 4 cards financeiros, 3 cards Curva ABC, tabela Material × Mão de Obra, tabela Curva ABC dos Materiais (layout card 2 linhas), tabela Composições Abertas com accordion multinível |
 
 ---
@@ -280,6 +290,18 @@ Capítulo (nível 1)
 - ✅ Dashboard: tabela Curva ABC dos Materiais (layout 2 linhas por item: código+descrição e métricas)
 - ✅ Dashboard: accordion Composições Abertas multinível (capítulo → item → insumos SINAPI)
 - ✅ Backend: `dashboard.js` — rota `GET /api/dashboard/:orcamentoId` com resolução recursiva de insumos via Prisma
+- ✅ Cronograma: geração automática a partir do orçamento (POST /api/cronograma/gerar/:id)
+- ✅ Cronograma: cálculo de duração com MO recursiva (subcomposições SINAPI incluídas)
+- ✅ Cronograma: hierarquia capítulos (nível 1) + composições (nível 2) com collapse independente na tabela e no Gantt
+- ✅ Cronograma: numeração hierárquica (1, 1.1, 1.2, 2, 2.1...) calculada no frontend
+- ✅ Cronograma: modal de equipe com ➖ ➕, recálculo de duração e formato original+extra no botão
+- ✅ Cronograma: filtro de MO (exclui EPI, Ferramentas — só pessoas)
+- ✅ Cronograma: predecessoras com modal de busca, tipos TI/II/TT/IT, defasagem em dias, recálculo em cascata
+- ✅ Cronograma: reagendamento da obra via botão ✏️ no card Início da Obra (desloca todas as datas)
+- ✅ Cronograma: cards de resumo no topo (Início, Término, Duração, Tarefas, Pico de Equipe, Progresso)
+- ✅ Cronograma: Curva S semanal (planejado vs realizado) com recharts, valores do orçamento, 3 cards de desvio
+- ✅ Cronograma: salvamento persistente no banco com conversão de datas YYYY-MM-DD → ISO completo
+- ✅ Backend: limpeza automática de predecessoras inválidas no GET /api/cronograma/:orcamentoId
 
 ---
 
@@ -322,7 +344,7 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 5. **Painel SINAPI fecha** — Clicar na área do orçamento pode fechar o painel lateral.
 
 ### 🔵 Não implementados (placeholders)
-- `/cronograma` — vazio
+- Exportação PDF do orçamento completo (react-pdf já instalado)
 
 ---
 
@@ -359,11 +381,11 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 - [x] Hook `useRelatorioCache` com invalidação por `updatedAt`
 - [x] Backend: `composicoes.js` enriquece analítico com `precoUnitario` por insumo
 
-### ✅ Fase 3 (parcialmente concluída)
-- [ ] Cronograma Gantt (react-gantt-task)
-- [ ] Curva S automática
-- [x] Dashboard com gráficos reais (recharts já instalado) ← concluído em 22/03/2026
-- [ ] Exportação PDF do orçamento completo (react-pdf já instalado)
+### ✅ Fase 3 (concluída)
+- [x] Cronograma Gantt automático (geração a partir do orçamento SINAPI)
+- [x] Predecessoras com tipos TI/II/TT/IT e defasagem
+- [x] Curva S automática semanal (planejado vs realizado)
+- [x] Dashboard com gráficos reais (recharts)
 
 ### 🔜 Fase 4
 - [ ] Integração IA (OpenAI)
@@ -461,4 +483,4 @@ VITE_API_URL=http://localhost:3001/api
 
 ---
 
-*Última atualização: 22/03/2026 — Checkpoint git: `b643ebe`*
+*Última atualização: 24/03/2026 — Checkpoint git: `be3b319`*
