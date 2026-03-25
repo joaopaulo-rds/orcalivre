@@ -460,6 +460,7 @@ model Empresa {
   email        String   @unique
   passwordHash String
   ativo        Boolean  @default(true)
+  isAdmin      Boolean  @default(false)
   criadoEm    DateTime @default(now())
 
   clientes     Cliente[]

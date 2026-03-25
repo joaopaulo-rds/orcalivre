@@ -11,7 +11,7 @@ const router = express.Router();
 // ─────────────────────────────────────────────
 function gerarToken(empresa) {
   return jwt.sign(
-    { empresaId: empresa.id, email: empresa.email, nome: empresa.nome },
+    { empresaId: empresa.id, email: empresa.email, nome: empresa.nome, isAdmin: empresa.isAdmin },
     process.env.JWT_SECRET,
     { expiresIn: '7d' }
   );
@@ -52,7 +52,7 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Email ou senha inválidos' });
     }
     if (!empresa.ativo) {
-      return res.status(401).json({ error: 'Conta desativada' });
+      return res.status(403).json({ error: 'Conta bloqueada. Entre em contato com o administrador.' });
     }
 
     const senhaValida = await bcrypt.compare(senha, empresa.passwordHash);
@@ -63,7 +63,7 @@ router.post('/login', async (req, res) => {
     const token = gerarToken(empresa);
     return res.json({
       token,
-      empresa: { id: empresa.id, nome: empresa.nome, email: empresa.email },
+      empresa: { id: empresa.id, nome: empresa.nome, email: empresa.email, isAdmin: empresa.isAdmin },
     });
   } catch (err) {
     console.error('[auth/login]', err);
@@ -172,6 +172,105 @@ router.post('/cadastro', async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
+// GET /api/auth/convites
+// Lista todos os convites — requer isAdmin
+// ─────────────────────────────────────────────
+router.get('/convites', async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Token não fornecido' });
+  }
+  let payload;
+  try {
+    payload = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
+  } catch {
+    return res.status(401).json({ error: 'Token inválido ou expirado' });
+  }
+  if (!payload.isAdmin) {
+    return res.status(403).json({ error: 'Acesso restrito a administradores' });
+  }
+
+  try {
+    const convites = await prisma.convite.findMany({
+      orderBy: { criadoEm: 'desc' },
+    });
+    return res.json(convites);
+  } catch (err) {
+    console.error('[auth/convites]', err);
+    return res.status(500).json({ error: 'Erro interno do servidor' });
+  }
+});
+
+// ─────────────────────────────────────────────
+// GET /api/auth/empresas
+// Lista todas as empresas não-admin — requer isAdmin
+// ─────────────────────────────────────────────
+router.get('/empresas', async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Token não fornecido' });
+  }
+  let payload;
+  try {
+    payload = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
+  } catch {
+    return res.status(401).json({ error: 'Token inválido ou expirado' });
+  }
+  if (!payload.isAdmin) {
+    return res.status(403).json({ error: 'Acesso restrito a administradores' });
+  }
+
+  try {
+    const empresas = await prisma.empresa.findMany({
+      where: { isAdmin: false },
+      orderBy: { criadoEm: 'desc' },
+      select: { id: true, nome: true, email: true, ativo: true, criadoEm: true },
+    });
+    return res.json(empresas);
+  } catch (err) {
+    console.error('[auth/empresas]', err);
+    return res.status(500).json({ error: 'Erro interno do servidor' });
+  }
+});
+
+// ─────────────────────────────────────────────
+// PUT /api/auth/empresas/:id/status
+// Ativa ou bloqueia uma empresa — requer isAdmin
+// ─────────────────────────────────────────────
+router.put('/empresas/:id/status', async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Token não fornecido' });
+  }
+  let payload;
+  try {
+    payload = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
+  } catch {
+    return res.status(401).json({ error: 'Token inválido ou expirado' });
+  }
+  if (!payload.isAdmin) {
+    return res.status(403).json({ error: 'Acesso restrito a administradores' });
+  }
+
+  try {
+    const { ativo } = req.body;
+    if (typeof ativo !== 'boolean') {
+      return res.status(400).json({ error: 'Campo ativo (boolean) é obrigatório' });
+    }
+
+    const empresa = await prisma.empresa.update({
+      where: { id: req.params.id },
+      data: { ativo },
+      select: { id: true, nome: true, email: true, ativo: true },
+    });
+    return res.json(empresa);
+  } catch (err) {
+    console.error('[auth/empresas/:id/status]', err);
+    return res.status(500).json({ error: 'Erro interno do servidor' });
+  }
+});
+
+// ─────────────────────────────────────────────
 // GET /api/auth/me
 // Retorna dados da empresa autenticada
 // ─────────────────────────────────────────────
@@ -187,6 +286,77 @@ router.get('/me', autenticar, async (req, res) => {
     return res.json(empresa);
   } catch (err) {
     console.error('[auth/me]', err);
+    return res.status(500).json({ error: 'Erro interno do servidor' });
+  }
+});
+
+// ─────────────────────────────────────────────
+// PUT /api/auth/me
+// Atualiza nome e email da empresa autenticada
+// ─────────────────────────────────────────────
+router.put('/me', autenticar, async (req, res) => {
+  try {
+    const { nome, email } = req.body;
+    if (!nome || !email) {
+      return res.status(400).json({ error: 'Nome e email são obrigatórios' });
+    }
+
+    // Verifica se o email já está em uso por outra empresa
+    const outra = await prisma.empresa.findFirst({
+      where: { email, id: { not: req.empresa.empresaId } },
+    });
+    if (outra) {
+      return res.status(400).json({ error: 'Este email já está em uso por outra conta' });
+    }
+
+    const empresa = await prisma.empresa.update({
+      where: { id: req.empresa.empresaId },
+      data: { nome, email },
+    });
+
+    const token = gerarToken(empresa);
+    return res.json({
+      token,
+      empresa: { id: empresa.id, nome: empresa.nome, email: empresa.email, isAdmin: empresa.isAdmin },
+    });
+  } catch (err) {
+    console.error('[auth/me PUT]', err);
+    return res.status(500).json({ error: 'Erro interno do servidor' });
+  }
+});
+
+// ─────────────────────────────────────────────
+// PUT /api/auth/senha
+// Altera a senha da empresa autenticada
+// ─────────────────────────────────────────────
+router.put('/senha', autenticar, async (req, res) => {
+  try {
+    const { senhaAtual, novaSenha } = req.body;
+    if (!senhaAtual || !novaSenha) {
+      return res.status(400).json({ error: 'senhaAtual e novaSenha são obrigatórios' });
+    }
+
+    const empresa = await prisma.empresa.findUnique({
+      where: { id: req.empresa.empresaId },
+    });
+    if (!empresa) {
+      return res.status(404).json({ error: 'Empresa não encontrada' });
+    }
+
+    const senhaValida = await bcrypt.compare(senhaAtual, empresa.passwordHash);
+    if (!senhaValida) {
+      return res.status(400).json({ error: 'Senha atual incorreta' });
+    }
+
+    const passwordHash = await bcrypt.hash(novaSenha, 10);
+    await prisma.empresa.update({
+      where: { id: req.empresa.empresaId },
+      data: { passwordHash },
+    });
+
+    return res.json({ message: 'Senha alterada com sucesso' });
+  } catch (err) {
+    console.error('[auth/senha]', err);
     return res.status(500).json({ error: 'Erro interno do servidor' });
   }
 });

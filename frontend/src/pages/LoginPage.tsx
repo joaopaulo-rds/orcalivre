@@ -8,11 +8,14 @@ export default function LoginPage() {
   const [email, setEmail]       = useState('');
   const [senha, setSenha]       = useState('');
   const [erro, setErro]         = useState('');
+  const [bloqueado, setBloqueado] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const [verSenha, setVerSenha]     = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErro('');
+    setBloqueado(false);
     setCarregando(true);
 
     try {
@@ -20,9 +23,11 @@ export default function LoginPage() {
       salvarToken(res.data.token);
       navigate('/orcamentos', { replace: true });
     } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error
         ?? 'Erro ao conectar com o servidor';
+      if (status === 403) setBloqueado(true);
       setErro(msg);
     } finally {
       setCarregando(false);
@@ -102,39 +107,60 @@ export default function LoginPage() {
             <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
               Senha
             </label>
-            <input
-              type="password"
-              value={senha}
-              onChange={e => setSenha(e.target.value)}
-              placeholder="••••••••"
-              required
-              style={{
-                width: '100%',
-                padding: '11px 14px',
-                border: '1.5px solid #d1d5db',
-                borderRadius: 10,
-                fontSize: 15,
-                color: '#111827',
-                outline: 'none',
-                boxSizing: 'border-box',
-                transition: 'border-color 0.15s',
-              }}
-              onFocus={e => (e.target.style.borderColor = '#7c3aed')}
-              onBlur={e => (e.target.style.borderColor = '#d1d5db')}
-            />
+            <div style={{ position: 'relative' }}>
+              <input
+                type={verSenha ? 'text' : 'password'}
+                value={senha}
+                onChange={e => setSenha(e.target.value)}
+                placeholder="••••••••"
+                required
+                style={{
+                  width: '100%',
+                  padding: '11px 40px 11px 14px',
+                  border: '1.5px solid #d1d5db',
+                  borderRadius: 10,
+                  fontSize: 15,
+                  color: '#111827',
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                  transition: 'border-color 0.15s',
+                }}
+                onFocus={e => (e.target.style.borderColor = '#7c3aed')}
+                onBlur={e => (e.target.style.borderColor = '#d1d5db')}
+              />
+              <button
+                type="button"
+                onClick={() => setVerSenha(v => !v)}
+                style={{
+                  position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  fontSize: 16, color: '#9ca3af', padding: '2px 4px', lineHeight: 1,
+                }}
+                onMouseEnter={e => ((e.currentTarget as HTMLButtonElement).style.color = '#4b5563')}
+                onMouseLeave={e => ((e.currentTarget as HTMLButtonElement).style.color = '#9ca3af')}
+                tabIndex={-1}
+                title={verSenha ? 'Ocultar senha' : 'Mostrar senha'}
+              >
+                {verSenha ? '⊙' : '⊘'}
+              </button>
+            </div>
           </div>
 
           {/* Mensagem de erro */}
           {erro && (
             <div style={{
-              background: '#fef2f2',
-              border: '1px solid #fca5a5',
+              background: bloqueado ? '#fff7ed' : '#fef2f2',
+              border: `1px solid ${bloqueado ? '#fed7aa' : '#fca5a5'}`,
               borderRadius: 8,
               padding: '10px 14px',
               marginBottom: 18,
               fontSize: 13,
-              color: '#dc2626',
+              color: bloqueado ? '#c2410c' : '#dc2626',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 8,
             }}>
+              <span style={{ flexShrink: 0 }}>{bloqueado ? '🚫' : '⚠'}</span>
               {erro}
             </div>
           )}

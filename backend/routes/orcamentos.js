@@ -11,6 +11,7 @@
 const express  = require('express');
 const { body, param, validationResult } = require('express-validator');
 const prisma   = require('../lib/prisma');
+const { autenticar } = require('./auth');
 
 const router = express.Router();
 
@@ -166,18 +167,28 @@ async function excluirRecursivo(itemId) {
   await prisma.orcamentoItem.delete({ where: { id: itemId } });
 }
 
+/**
+ * Verifica que o orçamento existe e pertence à empresa autenticada.
+ * Retorna o orçamento ou null.
+ */
+async function verificarOrcamento(orcamentoId, empresaId) {
+  return prisma.orcamento.findFirst({ where: { id: orcamentoId, empresaId } });
+}
+
 // ─────────────────────────────────────────────────────────
 // GET /api/orcamentos — Lista todos
 // ─────────────────────────────────────────────────────────
-router.get('/', async (req, res) => {
+router.get('/', autenticar, async (req, res) => {
   try {
     const { status, clienteId, busca } = req.query;
+    const empresaId = req.empresa.empresaId;
 
     // Busca multi-palavra: AND de ORs sobre nome, numeroOrcamento e nome do cliente
     const palavras = busca ? busca.trim().split(/\s+/).filter(p => p.length > 0) : [];
 
     const data = await prisma.orcamento.findMany({
       where: {
+        empresaId,
         ...(status    && { status }),
         ...(clienteId && { clienteId }),
         ...(palavras.length > 0 && {
@@ -226,8 +237,11 @@ router.get('/', async (req, res) => {
 // ─────────────────────────────────────────────────────────
 // GET /api/orcamentos/:id — Detalhe + árvore completa
 // ─────────────────────────────────────────────────────────
-router.get('/:id', [param('id').isUUID()], validate, async (req, res) => {
+router.get('/:id', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
+    const orc = await verificarOrcamento(req.params.id, req.empresa.empresaId);
+    if (!orc) return res.status(404).json({ error: 'Orçamento não encontrado' });
+
     const [orcamento, itens] = await Promise.all([
       prisma.orcamento.findUnique({
         where:   { id: req.params.id },
@@ -240,7 +254,6 @@ router.get('/:id', [param('id').isUUID()], validate, async (req, res) => {
       }),
     ]);
 
-    if (!orcamento) return res.status(404).json({ error: 'Orçamento não encontrado' });
     res.json({ ...orcamento, arvore: montarArvore(itens), itens });
   } catch { res.status(500).json({ error: 'Erro ao buscar orçamento' }); }
 });
@@ -248,7 +261,7 @@ router.get('/:id', [param('id').isUUID()], validate, async (req, res) => {
 // ─────────────────────────────────────────────────────────
 // POST /api/orcamentos — Criar cabeçalho
 // ─────────────────────────────────────────────────────────
-router.post('/', [
+router.post('/', autenticar, [
   body('nome').notEmpty().withMessage('Nome é obrigatório'),
   body('tipoObra').optional().isIn(['GALPAO','CASA','REFORMA','EDIFICIO','NAO_DEFINIDO']),
   body('bdiPercentual').optional().isFloat({ min: 0, max: 100 }),
@@ -269,6 +282,7 @@ router.post('/', [
         areaM2: areaM2 ? Number(areaM2) : null,
         status: 'RASCUNHO',
         numeroOrcamento,
+        empresaId: req.empresa.empresaId,
       },
       include: { cliente: { select: { id: true, nome: true } } },
     });
@@ -294,8 +308,11 @@ router.post('/', [
 // ─────────────────────────────────────────────────────────
 // PUT /api/orcamentos/:id — Atualizar cabeçalho
 // ─────────────────────────────────────────────────────────
-router.put('/:id', [param('id').isUUID()], validate, async (req, res) => {
+router.put('/:id', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
+    const existente = await verificarOrcamento(req.params.id, req.empresa.empresaId);
+    if (!existente) return res.status(404).json({ error: 'Orçamento não encontrado' });
+
     const { nome, clienteId, tipoObra, estado, desonerado, bdiPercentual, status, observacoes, enderecoObra, areaM2 } = req.body;
     const orc = await prisma.orcamento.update({
       where: { id: req.params.id },
@@ -324,8 +341,11 @@ router.put('/:id', [param('id').isUUID()], validate, async (req, res) => {
 // ─────────────────────────────────────────────────────────
 // DELETE /api/orcamentos/:id
 // ─────────────────────────────────────────────────────────
-router.delete('/:id', [param('id').isUUID()], validate, async (req, res) => {
+router.delete('/:id', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
+    const existente = await verificarOrcamento(req.params.id, req.empresa.empresaId);
+    if (!existente) return res.status(404).json({ error: 'Orçamento não encontrado' });
+
     await prisma.orcamento.delete({ where: { id: req.params.id } });
     res.status(204).send();
   } catch (err) {
@@ -337,8 +357,11 @@ router.delete('/:id', [param('id').isUUID()], validate, async (req, res) => {
 // ─────────────────────────────────────────────────────────
 // GET /api/orcamentos/:id/arvore — Árvore hierárquica leve
 // ─────────────────────────────────────────────────────────
-router.get('/:id/arvore', [param('id').isUUID()], validate, async (req, res) => {
+router.get('/:id/arvore', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
+    if (!await verificarOrcamento(req.params.id, req.empresa.empresaId)) {
+      return res.status(404).json({ error: 'Orçamento não encontrado' });
+    }
     const itens = await prisma.orcamentoItem.findMany({
       where:   { orcamentoId: req.params.id },
       select: {
@@ -356,13 +379,17 @@ router.get('/:id/arvore', [param('id').isUUID()], validate, async (req, res) => 
 // ─────────────────────────────────────────────────────────
 // POST /api/orcamentos/:id/itens — Adicionar item
 // ─────────────────────────────────────────────────────────
-router.post('/:id/itens', [
+router.post('/:id/itens', autenticar, [
   param('id').isUUID(),
   body('nivel').isInt({ min: 1, max: 3 }),
   body('descricao').notEmpty(),
 ], validate, async (req, res) => {
   try {
     const orcamentoId = req.params.id;
+    if (!await verificarOrcamento(orcamentoId, req.empresa.empresaId)) {
+      return res.status(404).json({ error: 'Orçamento não encontrado' });
+    }
+
     const { nivel, parentId, descricao, unidade, quantidade, precoUnitario, codigo, insumoId } = req.body;
 
     // Validar parentId
@@ -436,10 +463,14 @@ router.post('/:id/itens', [
 // ─────────────────────────────────────────────────────────
 // PUT /api/orcamentos/:id/itens/:itemId — Editar item
 // ─────────────────────────────────────────────────────────
-router.put('/:id/itens/:itemId', [
+router.put('/:id/itens/:itemId', autenticar, [
   param('id').isUUID(), param('itemId').isUUID(),
 ], validate, async (req, res) => {
   try {
+    if (!await verificarOrcamento(req.params.id, req.empresa.empresaId)) {
+      return res.status(404).json({ error: 'Orçamento não encontrado' });
+    }
+
     const { descricao, unidade, codigo, ordem, quantidade, precoUnitario, insumoId } = req.body;
     const atual = await prisma.orcamentoItem.findUnique({ where: { id: req.params.itemId } });
     if (!atual) return res.status(404).json({ error: 'Item não encontrado' });
@@ -473,10 +504,14 @@ router.put('/:id/itens/:itemId', [
 // ─────────────────────────────────────────────────────────
 // DELETE /api/orcamentos/:id/itens/:itemId
 // ─────────────────────────────────────────────────────────
-router.delete('/:id/itens/:itemId', [
+router.delete('/:id/itens/:itemId', autenticar, [
   param('id').isUUID(), param('itemId').isUUID(),
 ], validate, async (req, res) => {
   try {
+    if (!await verificarOrcamento(req.params.id, req.empresa.empresaId)) {
+      return res.status(404).json({ error: 'Orçamento não encontrado' });
+    }
+
     const item = await prisma.orcamentoItem.findUnique({ where: { id: req.params.itemId } });
     if (!item) return res.status(404).json({ error: 'Item não encontrado' });
     await excluirRecursivo(req.params.itemId);
@@ -489,8 +524,12 @@ router.delete('/:id/itens/:itemId', [
 // POST /api/orcamentos/:id/itens/reordenar
 // Body: { itens: [ { id, ordem } ] }
 // ─────────────────────────────────────────────────────────
-router.post('/:id/itens/reordenar', [param('id').isUUID()], validate, async (req, res) => {
+router.post('/:id/itens/reordenar', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
+    if (!await verificarOrcamento(req.params.id, req.empresa.empresaId)) {
+      return res.status(404).json({ error: 'Orçamento não encontrado' });
+    }
+
     const { itens } = req.body;
     if (!Array.isArray(itens)) return res.status(400).json({ error: 'itens deve ser array' });
 
@@ -507,8 +546,11 @@ router.post('/:id/itens/reordenar', [param('id').isUUID()], validate, async (req
 // POST /api/orcamentos/:id/renumerar
 // Renumera automaticamente: "01", "01.01", "01.01.001"
 // ─────────────────────────────────────────────────────────
-router.post('/:id/renumerar', [param('id').isUUID()], validate, async (req, res) => {
+router.post('/:id/renumerar', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
+    if (!await verificarOrcamento(req.params.id, req.empresa.empresaId)) {
+      return res.status(404).json({ error: 'Orçamento não encontrado' });
+    }
     await renumerarCodigos(req.params.id);
     res.json({ ok: true, msg: 'Códigos renumerados' });
   } catch { res.status(500).json({ error: 'Erro ao renumerar' }); }
@@ -521,13 +563,17 @@ router.post('/:id/renumerar', [param('id').isUUID()], validate, async (req, res)
 //   Nível 2: cria novo item filho nível 3 dentro do grupo
 //   Nível 1: reutiliza/cria grupo nível 2, depois cria item nível 3
 // ─────────────────────────────────────────────────────────
-router.post('/:id/itens/:itemId/vincular-insumo', [
+router.post('/:id/itens/:itemId/vincular-insumo', autenticar, [
   param('id').isUUID(), param('itemId').isUUID(),
   body('insumoId').isUUID(),
 ], validate, async (req, res) => {
   try {
-    const { insumoId, desonerado = true } = req.body;
     const orcamentoId = req.params.id;
+    if (!await verificarOrcamento(orcamentoId, req.empresa.empresaId)) {
+      return res.status(404).json({ error: 'Orçamento não encontrado' });
+    }
+
+    const { insumoId, desonerado = true } = req.body;
 
     const insumo = await prisma.insumo.findUnique({
       where:   { id: insumoId },
@@ -628,13 +674,16 @@ router.post('/:id/itens/:itemId/vincular-insumo', [
 // GET /api/orcamentos/:id/resumo
 // Totais por capítulo para o Dashboard / Curva S
 // ─────────────────────────────────────────────────────────
-router.get('/:id/resumo', [param('id').isUUID()], validate, async (req, res) => {
+router.get('/:id/resumo', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
+    if (!await verificarOrcamento(req.params.id, req.empresa.empresaId)) {
+      return res.status(404).json({ error: 'Orçamento não encontrado' });
+    }
+
     const orc = await prisma.orcamento.findUnique({
       where:  { id: req.params.id },
       select: { totalSemBdi: true, totalComBdi: true, bdiPercentual: true },
     });
-    if (!orc) return res.status(404).json({ error: 'Não encontrado' });
 
     const capitulos = await prisma.orcamentoItem.findMany({
       where:   { orcamentoId: req.params.id, nivel: 1 },
@@ -675,9 +724,13 @@ router.get('/:id/resumo', [param('id').isUUID()], validate, async (req, res) => 
 // Adiciona N itens de uma vez (com suporte a tempId para hierarquia)
 // Body: { itens: [ { tempId, parentTempId, nivel, descricao, ... } ] }
 // ─────────────────────────────────────────────────────────
-router.post('/:id/itens/lote', [param('id').isUUID()], validate, async (req, res) => {
+router.post('/:id/itens/lote', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
     const orcamentoId = req.params.id;
+    if (!await verificarOrcamento(orcamentoId, req.empresa.empresaId)) {
+      return res.status(404).json({ error: 'Orçamento não encontrado' });
+    }
+
     const { itens } = req.body;
     if (!Array.isArray(itens) || !itens.length) {
       return res.status(400).json({ error: 'itens deve ser array não vazio' });
@@ -719,14 +772,18 @@ router.post('/:id/itens/lote', [param('id').isUUID()], validate, async (req, res
 // Move um item para outro capítulo (cria grupo de serviços se necessário)
 // Body: { novoCapituloId: string }
 // ─────────────────────────────────────────────────────────
-router.put('/:id/itens/:itemId/mover', [
+router.put('/:id/itens/:itemId/mover', autenticar, [
   param('id').isUUID(),
   param('itemId').isUUID(),
   body('novoCapituloId').isUUID(),
 ], validate, async (req, res) => {
   try {
-    const { novoCapituloId } = req.body;
     const orcamentoId = req.params.id;
+    if (!await verificarOrcamento(orcamentoId, req.empresa.empresaId)) {
+      return res.status(404).json({ error: 'Orçamento não encontrado' });
+    }
+
+    const { novoCapituloId } = req.body;
     const itemId = req.params.itemId;
 
     const item = await prisma.orcamentoItem.findFirst({

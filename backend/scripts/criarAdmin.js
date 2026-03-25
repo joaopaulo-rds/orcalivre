@@ -23,6 +23,7 @@ async function criarAdmin() {
       email,
       passwordHash,
       ativo: true,
+      isAdmin: true,
     },
   });
 

@@ -2,6 +2,7 @@
 const express = require('express');
 const { body, param, validationResult } = require('express-validator');
 const prisma = require('../lib/prisma');
+const { autenticar } = require('./auth');
 
 const router = express.Router();
 
@@ -12,12 +13,14 @@ const validate = (req, res, next) => {
 };
 
 // ─── GET /api/clientes — Lista com busca e paginação ──────
-router.get('/', async (req, res) => {
+router.get('/', autenticar, async (req, res) => {
   try {
     const { busca, tipoObra, page = 1, limit = 20 } = req.query;
     const skip = (Number(page) - 1) * Number(limit);
+    const empresaId = req.empresa.empresaId;
 
     const where = {
+      empresaId,
       ...(busca && (() => {
         const palavras = busca.trim().split(/\s+/).filter(p => p.length > 0);
         if (palavras.length === 1) {
@@ -69,10 +72,10 @@ router.get('/', async (req, res) => {
 });
 
 // ─── GET /api/clientes/:id ─────────────────────────────────
-router.get('/:id', [param('id').isUUID()], validate, async (req, res) => {
+router.get('/:id', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
-    const cliente = await prisma.cliente.findUnique({
-      where: { id: req.params.id },
+    const cliente = await prisma.cliente.findFirst({
+      where: { id: req.params.id, empresaId: req.empresa.empresaId },
       include: {
         orcamentos: {
           select: { id: true, nome: true, status: true, totalComBdi: true, createdAt: true },
@@ -87,7 +90,7 @@ router.get('/:id', [param('id').isUUID()], validate, async (req, res) => {
 });
 
 // ─── POST /api/clientes ────────────────────────────────────
-router.post('/', [
+router.post('/', autenticar, [
   body('nome').notEmpty().withMessage('Nome é obrigatório'),
   body('email').optional({ checkFalsy: true }).isEmail().withMessage('Email inválido'),
   body('tipoObra').optional().isIn(['GALPAO', 'CASA', 'REFORMA', 'EDIFICIO', 'NAO_DEFINIDO']),
@@ -97,12 +100,13 @@ router.post('/', [
     const cliente = await prisma.cliente.create({
       data: {
         nome,
-        email:    email    || null,
-        telefone: telefone || null,
-        celular:  celular  || null,
-        endereco: endereco || null,
-        cnpjCpf:  cnpjCpf  || null,
-        tipoObra: tipoObra || 'NAO_DEFINIDO',
+        email:     email    || null,
+        telefone:  telefone || null,
+        celular:   celular  || null,
+        endereco:  endereco || null,
+        cnpjCpf:   cnpjCpf  || null,
+        tipoObra:  tipoObra || 'NAO_DEFINIDO',
+        empresaId: req.empresa.empresaId,
       },
     });
     res.status(201).json(cliente);
@@ -113,8 +117,14 @@ router.post('/', [
 });
 
 // ─── PUT /api/clientes/:id ─────────────────────────────────
-router.put('/:id', [param('id').isUUID()], validate, async (req, res) => {
+router.put('/:id', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
+    // Verifica propriedade antes de atualizar
+    const existente = await prisma.cliente.findFirst({
+      where: { id: req.params.id, empresaId: req.empresa.empresaId },
+    });
+    if (!existente) return res.status(404).json({ error: 'Cliente não encontrado' });
+
     const { nome, email, telefone, celular, endereco, cnpjCpf, tipoObra } = req.body;
     const cliente = await prisma.cliente.update({
       where: { id: req.params.id },
@@ -136,8 +146,14 @@ router.put('/:id', [param('id').isUUID()], validate, async (req, res) => {
 });
 
 // ─── DELETE /api/clientes/:id ──────────────────────────────
-router.delete('/:id', [param('id').isUUID()], validate, async (req, res) => {
+router.delete('/:id', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
+    // Verifica propriedade antes de excluir
+    const existente = await prisma.cliente.findFirst({
+      where: { id: req.params.id, empresaId: req.empresa.empresaId },
+    });
+    if (!existente) return res.status(404).json({ error: 'Cliente não encontrado' });
+
     const count = await prisma.orcamento.count({ where: { clienteId: req.params.id } });
     if (count > 0) {
       return res.status(409).json({

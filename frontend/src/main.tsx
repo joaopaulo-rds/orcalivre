@@ -18,10 +18,12 @@ import SinapiPage        from './pages/Sinapi';
 import RelatoriosPage    from './pages/Relatorios';
 import CronogramaPage    from './pages/Cronograma';
 import DashboardPage     from './pages/Dashboard';
-import AdminCubPage      from './pages/AdminCub';
-import LoginPage         from './pages/LoginPage';
+import AdminCubPage        from './pages/AdminCub';
+import AdminConvitesPage  from './pages/AdminConvitesPage';
+import LoginPage           from './pages/LoginPage';
 import CadastroPage      from './pages/CadastroPage';
-import { estaLogado }    from './lib/auth';
+import MinhaContaPage    from './pages/MinhaContaPage';
+import { estaLogado, obterToken } from './lib/auth';
 
 // ─── React Query: configuração global ─────────────────────
 const queryClient = new QueryClient({
@@ -69,7 +71,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/cronograma"         element={<CronogramaPage />} />
               <Route path="/sinapi"             element={<SinapiPage />} />
               <Route path="/relatorios"         element={<RelatoriosPage />} />
-              <Route path="/admin/cub"          element={<AdminCubPage />} />
+              <Route path="/minha-conta"        element={<MinhaContaPage />} />
+              <Route element={<RotaAdmin />}>
+                <Route path="/admin/cub"      element={<AdminCubPage />} />
+                <Route path="/admin/convites" element={<AdminConvitesPage />} />
+              </Route>
               <Route path="*"                   element={<PlaceholderPage title="404 — Página não encontrada" icon="🔍" />} />
             </Route>
           </Route>
@@ -86,6 +92,17 @@ function RotaProtegida() {
     return <Navigate to="/login" replace />;
   }
   return <Outlet />;
+}
+
+// ─── Rota admin — redireciona para /orcamentos se não for admin ───
+function RotaAdmin() {
+  try {
+    const token = obterToken();
+    if (!token) return <Navigate to="/orcamentos" replace />;
+    const payload = JSON.parse(atob(token.split('.')[1])) as { isAdmin?: boolean };
+    if (payload.isAdmin) return <Outlet />;
+  } catch { /* token malformado */ }
+  return <Navigate to="/orcamentos" replace />;
 }
 
 // ─── Layout wrapper para rotas com AppShell ───────────────

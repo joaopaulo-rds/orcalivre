@@ -5,8 +5,9 @@
 // que tem seu próprio layout completo.
 // ============================================================
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { removerToken, obterToken } from '../lib/auth';
 
 // ─── Itens de navegação ────────────────────────────────────
 
@@ -24,7 +25,8 @@ const NAV_FERRAMENTAS = [
 ];
 
 const NAV_ADMIN = [
-  { path: '/admin/cub', icon: '⚙', label: 'Admin CUB' },
+  { path: '/admin/cub',      icon: '⚙', label: 'Admin CUB' },
+  { path: '/admin/convites', icon: '✉', label: 'Convites'  },
 ];
 
 function isActive(pathname: string, path: string): boolean {
@@ -34,9 +36,42 @@ function isActive(pathname: string, path: string): boolean {
 
 // ─── Componente ────────────────────────────────────────────
 
+interface EmpresaLogada {
+  nome: string;
+  email: string;
+  isAdmin: boolean;
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const [empresa, setEmpresa] = useState<EmpresaLogada | null>(null);
+
+  useEffect(() => {
+    function decodificarToken() {
+      const token = obterToken();
+      if (!token) return;
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1])) as { nome?: string; email?: string; isAdmin?: boolean };
+        setEmpresa({
+          nome:    payload.nome    ?? '',
+          email:   payload.email   ?? '',
+          isAdmin: payload.isAdmin ?? false,
+        });
+      } catch {
+        // token malformado — ignora
+      }
+    }
+
+    decodificarToken();
+    window.addEventListener('token-atualizado', decodificarToken);
+    return () => window.removeEventListener('token-atualizado', decodificarToken);
+  }, []);
+
+  const handleLogout = () => {
+    removerToken();
+    navigate('/login');
+  };
 
   return (
     <>
@@ -80,28 +115,54 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             ))}
 
-            <div className="sidebar-section" style={{ marginTop: 8 }}>Administração</div>
-            {NAV_ADMIN.map(item => (
-              <button
-                key={item.path}
-                className={`sidebar-item ${isActive(pathname, item.path) ? 'active' : ''}`}
-                onClick={() => navigate(item.path)}
-              >
-                <div className="sidebar-dot" />
-                <span style={{ fontSize: 12 }}>{item.icon}</span>
-                {item.label}
-              </button>
-            ))}
+            {empresa?.isAdmin && (
+              <>
+                <div className="sidebar-section" style={{ marginTop: 8 }}>Administração</div>
+                {NAV_ADMIN.map(item => (
+                  <button
+                    key={item.path}
+                    className={`sidebar-item ${isActive(pathname, item.path) ? 'active' : ''}`}
+                    onClick={() => navigate(item.path)}
+                  >
+                    <div className="sidebar-dot" />
+                    <span style={{ fontSize: 12 }}>{item.icon}</span>
+                    {item.label}
+                  </button>
+                ))}
+              </>
+            )}
           </div>
 
           <div className="sidebar-footer">
-            <div className="sidebar-user">
-              <div className="sidebar-avatar">EN</div>
+            <div
+              className="sidebar-user"
+              onClick={() => navigate('/minha-conta')}
+              style={{ cursor: 'pointer' }}
+            >
+              <div className="sidebar-avatar">
+                {empresa ? empresa.nome.slice(0, 2).toUpperCase() : '…'}
+              </div>
               <div>
-                <div className="sidebar-user-name">Eng. Nakamura</div>
-                <div className="sidebar-user-role">Engenheiro Civil</div>
+                <div
+                  className="sidebar-user-name"
+                  title={empresa?.nome}
+                  style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '110px' }}
+                >
+                  {empresa?.nome ?? '...'}
+                </div>
+                <div
+                  className="sidebar-user-role"
+                  title={empresa?.email}
+                  style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '110px' }}
+                >
+                  {empresa?.email ?? '...'}
+                </div>
               </div>
             </div>
+            <button className="sidebar-logout" onClick={handleLogout}>
+              <span style={{ fontSize: 13 }}>⇥</span>
+              Sair
+            </button>
           </div>
         </nav>
 
@@ -157,6 +218,8 @@ const CSS = `
   .sidebar-avatar { width:32px; height:32px; border-radius:8px; background:linear-gradient(135deg,var(--purple-500),var(--purple-700)); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:white; }
   .sidebar-user-name { font-size:12px; font-weight:600; color:white; }
   .sidebar-user-role { font-size:11px; color:var(--purple-300); }
+  .sidebar-logout { display:flex; align-items:center; gap:8px; width:100%; margin-top:8px; padding:7px 8px; border-radius:8px; font-size:12px; font-weight:500; color:rgba(248,113,113,.7); background:none; border:none; cursor:pointer; transition:all .15s; font-family:'DM Sans',sans-serif; text-align:left; }
+  .sidebar-logout:hover { background:rgba(248,113,113,.1); color:rgb(252,165,165); }
 
   /* ── Main ────────────────────────────────────────────── */
   /* overflow-y:auto permite scroll geral; páginas com scroll interno
