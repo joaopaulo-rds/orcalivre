@@ -25,8 +25,9 @@ const NAV_FERRAMENTAS = [
 ];
 
 const NAV_ADMIN = [
-  { path: '/admin/cub',      icon: '⚙', label: 'Admin CUB' },
-  { path: '/admin/convites', icon: '✉', label: 'Convites'  },
+  { path: '/admin/cub',           icon: '⚙', label: 'Admin CUB'      },
+  { path: '/admin/convites',      icon: '✉', label: 'Convites'        },
+  { path: '/admin/sinapi-import', icon: '⬆', label: 'Importar SINAPI' },
 ];
 
 function isActive(pathname: string, path: string): boolean {

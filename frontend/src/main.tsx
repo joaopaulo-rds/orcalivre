@@ -22,7 +22,8 @@ import AdminCubPage        from './pages/AdminCub';
 import AdminConvitesPage  from './pages/AdminConvitesPage';
 import LoginPage           from './pages/LoginPage';
 import CadastroPage      from './pages/CadastroPage';
-import MinhaContaPage    from './pages/MinhaContaPage';
+import MinhaContaPage       from './pages/MinhaContaPage';
+import AdminSinapiImport   from './pages/AdminSinapiImport';
 import { estaLogado, obterToken } from './lib/auth';
 
 // ─── React Query: configuração global ─────────────────────
@@ -73,8 +74,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/relatorios"         element={<RelatoriosPage />} />
               <Route path="/minha-conta"        element={<MinhaContaPage />} />
               <Route element={<RotaAdmin />}>
-                <Route path="/admin/cub"      element={<AdminCubPage />} />
-                <Route path="/admin/convites" element={<AdminConvitesPage />} />
+                <Route path="/admin/cub"           element={<AdminCubPage />} />
+                <Route path="/admin/convites"      element={<AdminConvitesPage />} />
+                <Route path="/admin/sinapi-import" element={<AdminSinapiImport />} />
               </Route>
               <Route path="*"                   element={<PlaceholderPage title="404 — Página não encontrada" icon="🔍" />} />
             </Route>
