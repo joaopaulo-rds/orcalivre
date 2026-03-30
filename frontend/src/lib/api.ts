@@ -104,9 +104,30 @@ export interface Orcamento {
   enderecoObra?: string | null;
   areaM2?: string | null;
   numeroOrcamento?: string | null;
+  mesReferenceSinapi?: number | null;
+  anoReferenceSinapi?: number | null;
   createdAt: string;
   updatedAt: string;
   _count?: { itens: number };
+}
+
+// ─── Atualização de preços SINAPI ──────────────────────────
+export interface AtualizacaoPrecosSinapiPreview {
+  versaoAtual: { mes: number | null; ano: number | null };
+  versaoNova:  { mes: number | null; ano: number | null };
+  itens: Array<{
+    id:                string;
+    descricao:         string;
+    codigoSinapi:      string;
+    quantidade:        number | null;
+    precoAtual:        number;
+    precoNovo:         number;
+    diferenca:         number;
+    percentualMudanca: number;
+  }>;
+  totalAtual:     number;
+  totalNovo:      number;
+  diferencaTotal: number;
 }
 
 // Resposta completa de GET /orcamentos/:id
@@ -334,6 +355,18 @@ export const orcamentosApi = {
     const { data } = await api.post(`/orcamentos/${id}/itens/lote`, { itens });
     return data;
   },
+
+  // Preview das mudanças de preço SINAPI (sem aplicar)
+  previewAtualizacaoSinapi: (id: string) =>
+    api.post<AtualizacaoPrecosSinapiPreview>(`/orcamentos/${id}/atualizar-precos-sinapi`, {})
+      .then(r => r.data),
+
+  // Aplica as atualizações de preço SINAPI no orçamento
+  confirmarAtualizacaoSinapi: (id: string) =>
+    api.post<{ sucesso: boolean; itensAtualizados: number }>(
+      `/orcamentos/${id}/atualizar-precos-sinapi`,
+      { confirmar: true },
+    ).then(r => r.data),
 };
 
 // ═══════════════════════════════════════════════════════════

@@ -270,6 +270,8 @@ router.post('/', autenticar, [
     const { clienteId, nome, tipoObra, estado, desonerado, bdiPercentual, observacoes, tipoPCI, enderecoObra, areaM2 } = req.body;
     const anoAtual = new Date().getFullYear();
     const numeroOrcamento = await gerarNumeroOrcamento(anoAtual);
+    // Captura versão SINAPI ativa para registrar no orçamento
+    const versaoAtiva = await prisma.sinapiAtualizacao.findFirst({ where: { ativa: true } });
     const orc = await prisma.orcamento.create({
       data: {
         clienteId: clienteId || null, nome,
@@ -283,6 +285,8 @@ router.post('/', autenticar, [
         status: 'RASCUNHO',
         numeroOrcamento,
         empresaId: req.empresa.empresaId,
+        mesReferenceSinapi: versaoAtiva?.mesReferencia ?? null,
+        anoReferenceSinapi: versaoAtiva?.anoReferencia ?? null,
       },
       include: { cliente: { select: { id: true, nome: true } } },
     });
@@ -836,6 +840,141 @@ router.put('/:id/itens/:itemId/mover', autenticar, [
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erro ao mover item' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────
+// POST /api/orcamentos/:id/atualizar-precos-sinapi
+// Preview (sem ?confirmar) ou aplicação (body: { confirmar: true })
+// Busca preços da versão SINAPI ativa para todos os itens nível 3 com código SINAPI
+// ─────────────────────────────────────────────────────────
+router.post('/:id/atualizar-precos-sinapi', autenticar, [param('id').isUUID()], validate, async (req, res) => {
+  try {
+    const orcamento = await verificarOrcamento(req.params.id, req.empresa.empresaId);
+    if (!orcamento) return res.status(404).json({ error: 'Orçamento não encontrado' });
+
+    const versaoAtiva = await prisma.sinapiAtualizacao.findFirst({ where: { ativa: true } });
+    if (!versaoAtiva) return res.status(404).json({ error: 'Nenhuma versão SINAPI ativa encontrada' });
+
+    // Busca itens nível 3 com código preenchido (código SINAPI)
+    const itens = await prisma.orcamentoItem.findMany({
+      where: { orcamentoId: req.params.id, nivel: 3, codigo: { not: null } },
+    });
+
+    const uf         = orcamento.estado || 'SP';
+    const desonerado = orcamento.desonerado;
+
+    const previewItens = [];
+
+    for (const item of itens) {
+      if (!item.codigo) continue;
+
+      let precoNovo = null;
+
+      // 1. Tenta como composição SINAPI na versão ativa + UF do orçamento
+      const composicao = await prisma.composicao.findFirst({
+        where: {
+          codigoSinapi:  item.codigo,
+          mesReferencia: versaoAtiva.mesReferencia ?? undefined,
+          anoReferencia: versaoAtiva.anoReferencia ?? undefined,
+        },
+        include: { precos: { where: { uf, desonerado } } },
+      });
+
+      if (composicao && composicao.precos.length > 0) {
+        precoNovo = Number(composicao.precos[0].precoUnitario ?? 0);
+      } else if (composicao && uf !== 'SP') {
+        // fallback SP
+        const composicaoSP = await prisma.composicao.findFirst({
+          where: {
+            codigoSinapi:  item.codigo,
+            mesReferencia: versaoAtiva.mesReferencia ?? undefined,
+            anoReferencia: versaoAtiva.anoReferencia ?? undefined,
+          },
+          include: { precos: { where: { uf: 'SP', desonerado } } },
+        });
+        if (composicaoSP && composicaoSP.precos.length > 0) {
+          precoNovo = Number(composicaoSP.precos[0].precoUnitario ?? 0);
+        }
+      }
+
+      // 2. Se não achou como composição, tenta como insumo SINAPI
+      if (precoNovo === null) {
+        const insumoPreco = await prisma.insumoPreco.findFirst({
+          where: { insumo: { codigo: item.codigo }, uf, desonerado },
+        });
+        if (insumoPreco) {
+          precoNovo = Number(insumoPreco.precoUnitario ?? 0);
+        } else if (uf !== 'SP') {
+          const insumoPrecoSP = await prisma.insumoPreco.findFirst({
+            where: { insumo: { codigo: item.codigo }, uf: 'SP', desonerado },
+          });
+          if (insumoPrecoSP) precoNovo = Number(insumoPrecoSP.precoUnitario ?? 0);
+        }
+      }
+
+      if (precoNovo === null) continue; // código não encontrado no SINAPI
+
+      const precoAtual        = Number(item.precoUnitario ?? 0);
+      const diferenca         = Math.round((precoNovo - precoAtual) * 100) / 100;
+      const percentualMudanca = precoAtual !== 0
+        ? Math.round(((precoNovo - precoAtual) / precoAtual) * 10000) / 100
+        : 0;
+
+      previewItens.push({
+        id:               item.id,
+        descricao:        item.descricao,
+        codigoSinapi:     item.codigo,
+        quantidade:       item.quantidade ? Number(item.quantidade) : null,
+        precoAtual,
+        precoNovo,
+        diferenca,
+        percentualMudanca,
+      });
+    }
+
+    const totalAtual     = Math.round(previewItens.reduce((a, i) => a + i.precoAtual, 0) * 100) / 100;
+    const totalNovo      = Math.round(previewItens.reduce((a, i) => a + i.precoNovo,  0) * 100) / 100;
+    const diferencaTotal = Math.round((totalNovo - totalAtual) * 100) / 100;
+
+    // ── MODO PREVIEW (padrão) ──────────────────────────────────────────
+    if (!req.body.confirmar) {
+      return res.json({
+        versaoAtual: { mes: orcamento.mesReferenceSinapi, ano: orcamento.anoReferenceSinapi },
+        versaoNova:  { mes: versaoAtiva.mesReferencia,    ano: versaoAtiva.anoReferencia    },
+        itens:        previewItens,
+        totalAtual,
+        totalNovo,
+        diferencaTotal,
+      });
+    }
+
+    // ── MODO CONFIRMAÇÃO — aplica as mudanças ─────────────────────────
+    await prisma.$transaction([
+      ...previewItens.map(preview =>
+        prisma.orcamentoItem.update({
+          where: { id: preview.id },
+          data: {
+            precoUnitario: preview.precoNovo,
+            total: preview.quantidade !== null ? preview.quantidade * preview.precoNovo : null,
+          },
+        })
+      ),
+      prisma.orcamento.update({
+        where: { id: req.params.id },
+        data: {
+          mesReferenceSinapi: versaoAtiva.mesReferencia,
+          anoReferenceSinapi: versaoAtiva.anoReferencia,
+        },
+      }),
+    ]);
+
+    await recalcularTotais(req.params.id);
+
+    res.json({ sucesso: true, itensAtualizados: previewItens.length });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erro ao atualizar preços SINAPI' });
   }
 });
 

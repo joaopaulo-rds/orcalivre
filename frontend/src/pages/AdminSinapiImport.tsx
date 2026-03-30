@@ -1,5 +1,7 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { obterToken } from '../lib/auth';
+import { sinapiApi } from '../lib/api';
+import type { VersaoSinapi } from '../types/sinapi';
 
 const ANO_ATUAL = new Date().getFullYear();
 
@@ -40,7 +42,22 @@ export default function AdminSinapiImport() {
   const [resultado, setResultado]   = useState<ConcluiidoSSE | null>(null);
   const [erroMsg, setErroMsg]       = useState('');
 
+  const [versoes, setVersoes]               = useState<VersaoSinapi[]>([]);
+  const [carregandoVersoes, setCarregandoVersoes] = useState(false);
+
   const inputRef = useRef<HTMLInputElement>(null);
+
+  async function carregarVersoes() {
+    setCarregandoVersoes(true);
+    try {
+      const data = await sinapiApi.versoes();
+      setVersoes(data);
+    } catch { /* silencioso */ } finally {
+      setCarregandoVersoes(false);
+    }
+  }
+
+  useEffect(() => { carregarVersoes(); }, []);
 
   // ── Upload do arquivo ──────────────────────────────────────
   function handleArquivo(f: File | null) {
@@ -114,6 +131,7 @@ export default function AdminSinapiImport() {
           } else if (evento === 'concluido') {
             setResultado(dados as ConcluiidoSSE);
             setEstado('concluido');
+            carregarVersoes();
           } else if (evento === 'erro') {
             setErroMsg((dados as { mensagem: string }).mensagem);
             setEstado('erro');
@@ -260,6 +278,99 @@ export default function AdminSinapiImport() {
             </button>
           </div>
         </form>
+      </div>
+
+      {/* ── Versões importadas ── */}
+      <div style={{
+        background: 'white', borderRadius: 16, border: '1px solid #e2e8f0',
+        padding: 24, marginBottom: 20, boxShadow: '0 1px 4px rgba(0,0,0,.04)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+          <h2 style={{ fontSize: 14, fontWeight: 700, color: '#1e293b', margin: 0 }}>
+            Versões SINAPI importadas
+          </h2>
+          <button
+            onClick={carregarVersoes}
+            disabled={carregandoVersoes}
+            style={{
+              padding: '4px 12px', borderRadius: 7,
+              border: '1px solid #e2e8f0', background: '#f8fafc',
+              color: '#64748b', fontSize: 12, fontWeight: 600,
+              cursor: carregandoVersoes ? 'not-allowed' : 'pointer',
+            }}
+          >
+            {carregandoVersoes ? '⏳' : '↺'} Atualizar
+          </button>
+        </div>
+
+        {carregandoVersoes && versoes.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '20px 0', color: '#94a3b8', fontSize: 13 }}>
+            Carregando...
+          </div>
+        ) : versoes.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '20px 0', color: '#94a3b8', fontSize: 13 }}>
+            Nenhuma versão importada ainda.
+          </div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                  {['Versão', 'Importado em', 'Total insumos', 'Total composições', 'Status'].map(h => (
+                    <th key={h} style={{
+                      padding: '8px 12px', textAlign: 'left',
+                      fontSize: 11, fontWeight: 600, color: '#94a3b8',
+                      textTransform: 'uppercase', letterSpacing: 0.4,
+                    }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {versoes.map(v => {
+                  const mes  = v.mesReferencia ? String(v.mesReferencia).padStart(2, '0') : '??';
+                  const ano  = v.anoReferencia ?? '????';
+                  const data = new Date(v.executadoEm).toLocaleString('pt-BR', {
+                    day: '2-digit', month: '2-digit', year: '2-digit',
+                    hour: '2-digit', minute: '2-digit',
+                  });
+                  return (
+                    <tr key={v.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: 700, fontFamily: 'monospace', color: '#1e293b' }}>
+                        {mes}/{ano}
+                      </td>
+                      <td style={{ padding: '10px 12px', color: '#64748b' }}>{data}</td>
+                      <td style={{ padding: '10px 12px', color: '#334155' }}>
+                        {v.totalInsumos != null ? v.totalInsumos.toLocaleString('pt-BR') : '—'}
+                      </td>
+                      <td style={{ padding: '10px 12px', color: '#334155' }}>
+                        {v.totalComposicoes != null ? v.totalComposicoes.toLocaleString('pt-BR') : '—'}
+                      </td>
+                      <td style={{ padding: '10px 12px' }}>
+                        {v.ativa ? (
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 4,
+                            padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700,
+                            background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0',
+                          }}>
+                            ● Ativa
+                          </span>
+                        ) : (
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 4,
+                            padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 600,
+                            background: '#f8fafc', color: '#94a3b8', border: '1px solid #e2e8f0',
+                          }}>
+                            ○ Inativa
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* ── Painel de progresso ── */}

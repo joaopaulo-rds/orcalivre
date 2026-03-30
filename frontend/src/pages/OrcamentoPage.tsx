@@ -15,7 +15,8 @@ import {
 } from '../hooks/useOrcamento';
 import { useQueryClient } from '@tanstack/react-query';
 import type { OrcamentoItemNode } from '../lib/api';
-import { sinapiApi } from '../lib/api';
+import { api, sinapiApi, orcamentosApi } from '../lib/api';
+import type { AtualizacaoPrecosSinapiPreview } from '../lib/api';
 import type { Composicao } from '../types/sinapi';
 import { NOMES_UFS } from '../types/sinapi';
 
@@ -171,18 +172,14 @@ function SinapiModal({
     setAdicionando(comp.id);
     try {
       const preco = comp.precoUnitario ? Number(comp.precoUnitario) : 0;
-      await fetch(`/api/orcamentos/${orcamentoId}/itens`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nivel: 3,
-          parentId: capituloSelecionado,
-          descricao: comp.descricao,
-          unidade: comp.unidade,
-          quantidade: 1,
-          precoUnitario: preco,
-          codigo: comp.codigoSinapi,
-        }),
+      await api.post(`/orcamentos/${orcamentoId}/itens`, {
+        nivel: 3,
+        parentId: capituloSelecionado,
+        descricao: comp.descricao,
+        unidade: comp.unidade,
+        quantidade: 1,
+        precoUnitario: preco,
+        codigo: comp.codigoSinapi,
       });
       onAdicionado(`"${comp.descricao.substring(0, 40)}..." adicionado ao capítulo`);
     } catch {
@@ -796,6 +793,160 @@ function TableSkeleton() {
   );
 }
 
+// ─── Modal de atualização de preços SINAPI ────────────────
+const NOMES_MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+function ModalAtualizacaoSinapi({
+  open,
+  onClose,
+  preview,
+  onConfirmar,
+  confirmando,
+}: {
+  open: boolean;
+  onClose: () => void;
+  preview: AtualizacaoPrecosSinapiPreview;
+  onConfirmar: () => void;
+  confirmando: boolean;
+}) {
+  if (!open) return null;
+
+  const nomeMes = (m: number | null) => m ? (NOMES_MESES[m - 1] ?? String(m)) : '—';
+  const fmtR = (v: number) => `R$ ${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={!confirmando ? onClose : undefined} />
+      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col"
+        style={{ width: '80vw', maxWidth: 900, maxHeight: '80vh' }}>
+
+        {/* Header */}
+        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between rounded-t-xl flex-shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm"
+              style={{ background: '#2563eb' }}>🔄</div>
+            <div>
+              <h2 className="font-bold text-sm">Atualizar preços SINAPI</h2>
+              <p className="text-slate-400 text-xs mt-0.5">
+                {nomeMes(preview.versaoAtual.mes)}/{preview.versaoAtual.ano ?? '—'} → {nomeMes(preview.versaoNova.mes)}/{preview.versaoNova.ano ?? '—'}
+              </p>
+            </div>
+          </div>
+          {!confirmando && (
+            <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors text-lg leading-none">✕</button>
+          )}
+        </div>
+
+        {/* Cards de resumo */}
+        <div style={{ display: 'flex', gap: 12, padding: '14px 24px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', flexShrink: 0 }}>
+          {[
+            { label: 'Itens a atualizar', value: String(preview.itens.length), color: '#1e293b' },
+            { label: 'Total atual',       value: fmtR(preview.totalAtual),      color: '#64748b' },
+            { label: 'Total novo',        value: fmtR(preview.totalNovo),       color: '#1e293b' },
+            {
+              label: 'Diferença',
+              value: `${preview.diferencaTotal >= 0 ? '+' : '-'}${fmtR(preview.diferencaTotal)}`,
+              color: preview.diferencaTotal >= 0 ? '#15803d' : '#dc2626',
+            },
+          ].map(card => (
+            <div key={card.label} style={{
+              flex: 1, background: 'white', borderRadius: 8,
+              padding: '8px 12px', border: '1px solid #e2e8f0',
+            }}>
+              <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                {card.label}
+              </div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: card.color, marginTop: 3 }}>
+                {card.value}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Tabela de itens */}
+        <div className="flex-1 overflow-auto">
+          {preview.itens.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full text-slate-400 text-sm">
+              <div className="text-3xl mb-2">✓</div>
+              <p>Nenhum item com código SINAPI para atualizar.</p>
+            </div>
+          ) : (
+            <table style={{ width: '100%', fontSize: 13, borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+                  {['Código', 'Descrição', 'Preço atual', 'Novo preço', 'Diferença'].map(h => (
+                    <th key={h} style={{
+                      padding: '8px 14px', textAlign: h === 'Descrição' ? 'left' : 'right',
+                      fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase',
+                      ...(h === 'Código' && { textAlign: 'left' }),
+                    }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {preview.itens.map(item => (
+                  <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <td style={{ padding: '9px 14px', fontFamily: 'monospace', fontSize: 11, color: '#64748b' }}>
+                      {item.codigoSinapi}
+                    </td>
+                    <td style={{ padding: '9px 14px', color: '#334155', maxWidth: 280 }}>
+                      <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } as React.CSSProperties}>
+                        {item.descricao}
+                      </span>
+                    </td>
+                    <td style={{ padding: '9px 14px', textAlign: 'right', color: '#64748b' }}>
+                      {fmtR(item.precoAtual)}
+                    </td>
+                    <td style={{ padding: '9px 14px', textAlign: 'right', fontWeight: 600, color: '#1e293b' }}>
+                      {fmtR(item.precoNovo)}
+                    </td>
+                    <td style={{ padding: '9px 14px', textAlign: 'right' }}>
+                      <span style={{ fontWeight: 600, color: item.diferenca >= 0 ? '#15803d' : '#dc2626' }}>
+                        {item.diferenca >= 0 ? '+' : '-'}{fmtR(item.diferenca)}
+                      </span>
+                      <span style={{ display: 'block', fontSize: 10, color: item.percentualMudanca >= 0 ? '#15803d' : '#dc2626' }}>
+                        ({item.percentualMudanca >= 0 ? '+' : ''}{item.percentualMudanca.toFixed(1)}%)
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {/* Rodapé */}
+        <div style={{ padding: '12px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', gap: 10, justifyContent: 'flex-end', flexShrink: 0 }}>
+          <button
+            disabled={confirmando}
+            onClick={onClose}
+            style={{
+              padding: '9px 20px', borderRadius: 8, border: '1px solid #e2e8f0',
+              background: 'white', color: '#64748b', fontSize: 14, fontWeight: 600,
+              cursor: confirmando ? 'not-allowed' : 'pointer',
+            }}
+          >
+            Cancelar
+          </button>
+          <button
+            disabled={confirmando || preview.itens.length === 0}
+            onClick={onConfirmar}
+            style={{
+              padding: '9px 20px', borderRadius: 8, border: 'none',
+              background: confirmando || preview.itens.length === 0 ? '#a78bfa' : '#7c3aed',
+              color: 'white', fontSize: 14, fontWeight: 700,
+              cursor: confirmando || preview.itens.length === 0 ? 'not-allowed' : 'pointer',
+              fontFamily: "'DM Sans', sans-serif",
+            }}
+          >
+            {confirmando ? '⏳ Atualizando...' : `Confirmar atualização (${preview.itens.length} itens)`}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ═══════════════════════════════════════════════════════════
 // PÁGINA PRINCIPAL
 // ═══════════════════════════════════════════════════════════
@@ -830,6 +981,12 @@ export default function OrcamentoPage() {
   const [verDetalhamento, setVerDetalhamento] = useState<{ codigo: string; descricao: string } | null>(null);
   // Ref para cancelar o onBlur quando Escape é pressionado
   const editCancelledRef            = useRef(false);
+
+  // ─── Atualização de preços SINAPI ─────────────────────────
+  const [modalAtualizacaoOpen, setModalAtualizacaoOpen]     = useState(false);
+  const [previewAtualizacao, setPreviewAtualizacao]         = useState<AtualizacaoPrecosSinapiPreview | null>(null);
+  const [carregandoPreview, setCarregandoPreview]           = useState(false);
+  const [confirmandoAtualizacao, setConfirmandoAtualizacao] = useState(false);
 
   const toast = useCallback((msg: string, type: ToastItem['type'] = 'success') => {
     const id = ++toastRef.current;
@@ -905,6 +1062,36 @@ export default function OrcamentoPage() {
     setEditValue('');
   }, [editarItem, toast]);
 
+  // ─── Handlers de atualização de preços SINAPI ─────────────
+  const handleAbrirAtualizacao = useCallback(async () => {
+    setCarregandoPreview(true);
+    try {
+      const data = await orcamentosApi.previewAtualizacaoSinapi(orcamentoId);
+      setPreviewAtualizacao(data);
+      setModalAtualizacaoOpen(true);
+    } catch {
+      toast('Erro ao carregar preview de preços SINAPI', 'error');
+    } finally {
+      setCarregandoPreview(false);
+    }
+  }, [orcamentoId, toast]);
+
+  const handleConfirmarAtualizacao = useCallback(async () => {
+    setConfirmandoAtualizacao(true);
+    try {
+      const result = await orcamentosApi.confirmarAtualizacaoSinapi(orcamentoId);
+      toast(`${result.itensAtualizados} item(ns) atualizado(s) com preços SINAPI`);
+      setModalAtualizacaoOpen(false);
+      setPreviewAtualizacao(null);
+      queryClient.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+      queryClient.refetchQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+    } catch {
+      toast('Erro ao aplicar atualização de preços', 'error');
+    } finally {
+      setConfirmandoAtualizacao(false);
+    }
+  }, [orcamentoId, queryClient, toast]);
+
   // ─── Flatten tree com filtro de collapse ──────────────────
   const arvore   = orc?.arvore ?? [];
   const capitulosPCI = arvore.filter(n => n.nivel === 1).map(n => ({
@@ -916,6 +1103,15 @@ export default function OrcamentoPage() {
   const totalAtual = arvore.reduce((s, c) => s + calcCapituloTotal(c), 0);
   const bdi      = Number(orc?.bdiPercentual ?? 0);
   const totalComBdi = totalAtual * (1 + bdi / 100);
+
+  // Verifica se existe versão SINAPI mais nova que a do orçamento
+  const versaoOrcamento = orc?.mesReferenceSinapi && orc?.anoReferenceSinapi
+    ? { mes: Number(orc.mesReferenceSinapi), ano: Number(orc.anoReferenceSinapi) }
+    : null;
+  const temVersaoMaisNova = versaoSinapi && versaoOrcamento && (
+    versaoSinapi.ano > versaoOrcamento.ano ||
+    (versaoSinapi.ano === versaoOrcamento.ano && versaoSinapi.mes > versaoOrcamento.mes)
+  );
 
 
   const skipSet = new Set<string>();
@@ -1135,6 +1331,34 @@ export default function OrcamentoPage() {
                   {Number(orc.areaM2).toLocaleString('pt-BR')} m² · com BDI
                 </div>
               </div>
+            )}
+
+            {/* Botão de atualização SINAPI — só aparece se existe versão mais nova */}
+            {temVersaoMaisNova && (
+              <button
+                onClick={handleAbrirAtualizacao}
+                disabled={carregandoPreview}
+                style={{
+                  marginLeft: 'auto',
+                  alignSelf: 'center',
+                  flexShrink: 0,
+                  padding: '7px 14px',
+                  borderRadius: 8,
+                  border: '1.5px solid #bfdbfe',
+                  background: carregandoPreview ? '#eff6ff' : '#eff6ff',
+                  color: '#1d4ed8',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: carregandoPreview ? 'not-allowed' : 'pointer',
+                  whiteSpace: 'nowrap',
+                  transition: 'background 0.15s',
+                  fontFamily: "'DM Sans', sans-serif",
+                }}
+                onMouseEnter={e => { if (!carregandoPreview) (e.target as HTMLButtonElement).style.background = '#dbeafe'; }}
+                onMouseLeave={e => { (e.target as HTMLButtonElement).style.background = '#eff6ff'; }}
+              >
+                {carregandoPreview ? '⏳ Carregando...' : '🔄 Atualizar preços SINAPI'}
+              </button>
             )}
           </div>
 
@@ -1394,6 +1618,17 @@ export default function OrcamentoPage() {
           if (confirmarExclusao) handleExcluirItem(confirmarExclusao.id);
         }}
       />
+
+      {/* Modal de atualização de preços SINAPI */}
+      {previewAtualizacao && (
+        <ModalAtualizacaoSinapi
+          open={modalAtualizacaoOpen}
+          onClose={() => { setModalAtualizacaoOpen(false); setPreviewAtualizacao(null); }}
+          preview={previewAtualizacao}
+          onConfirmar={handleConfirmarAtualizacao}
+          confirmando={confirmandoAtualizacao}
+        />
+      )}
 
       {modalBasePropriaOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
