@@ -13,7 +13,7 @@
 
 **Problema resolvido:** Substituir uma planilha Excel complexa com VBA por uma aplicação web acessível, rápida e colaborativa, mantendo toda a lógica de negócio e integrações com bases de preços (SINAPI/TCPO).
 
-**Checkpoint atual:** `be3b319` — 24/03/2026 — Cronograma Gantt completo + Curva S.
+**Checkpoint atual:** `4d42b87` — 30/03/2026 — Fase 4: autenticação JWT, multi-tenant, importação SINAPI via upload.
 
 ---
 
@@ -36,6 +36,8 @@ MEU_APP_ORCAMENTO/
 | Estado assíncrono | React Query v5 (`@tanstack/react-query`) |
 | Animações | framer-motion |
 | Gráficos | recharts |
+| Autenticação | jsonwebtoken + bcryptjs |
+| Upload de arquivos | multer |
 | Servidor local backend | `http://localhost:3001` |
 | Servidor local frontend | `http://localhost:5173` |
 
@@ -53,19 +55,22 @@ MEU_APP_ORCAMENTO/
 │   │   └── migrations/
 │   │       └── 20260313000000_adicionar_sinapi_completo/
 │   ├── routes/
+│   │   ├── auth.js                    ← Autenticação JWT, convites, gestão de empresas
 │   │   ├── bdi.js                     ← Cálculo BDI (fórmula TCU)
 │   │   ├── calculadoras.js            ← Calculadoras paramétricas
-│   │   ├── clientes.js                ← CRUD completo
+│   │   ├── clientes.js                ← CRUD completo (filtrado por empresaId)
 │   │   ├── composicoes.js             ← Busca de composições SINAPI (enriquece analítico com precoUnitario)
 │   │   ├── cronograma.js              ← Cronograma (Fase 3)
 │   │   ├── cub.js                     ← Calculadora CUB
 │   │   ├── dashboard.js               ← Dashboard consolidado (financeiro, MvMO, Curva ABC, Composições Abertas)
 │   │   ├── insumos.js                 ← Busca insumos SINAPI/TCPO legados
 │   │   ├── matching.js                ← Matching automático SINAPI (fuzzy)
-│   │   ├── orcamentos.js              ← Gestão completa de orçamentos + geração de numeroOrcamento
-│   │   └── sinapi.js                  ← Versões SINAPI e estatísticas
+│   │   ├── orcamentos.js              ← Gestão completa de orçamentos + geração de numeroOrcamento + atualizar preços SINAPI
+│   │   ├── sinapi.js                  ← Versões SINAPI e estatísticas
+│   │   └── sinapiImport.js            ← Upload e importação de XLSX via SSE (requer isAdmin)
 │   ├── scripts/
-│   │   ├── importarSinapi.js          ← Importador base SINAPI completa
+│   │   ├── criarAdmin.js              ← Cria usuário administrador inicial
+│   │   ├── importarSinapi.js          ← Importador base SINAPI completa (CLI)
 │   │   ├── numerarOrcamentosExistentes.js ← Migração: atribui numeroOrcamento a orçamentos antigos
 │   │   └── seedInsumosTeste.js        ← Seed de 43 insumos de teste
 │   ├── services/
@@ -75,7 +80,8 @@ MEU_APP_ORCAMENTO/
 └── frontend/
     └── src/
         ├── lib/
-        │   └── api.ts                 ← Cliente Axios + todos os tipos + todos os objetos de API
+        │   ├── api.ts                 ← Cliente Axios + todos os tipos + todos os objetos de API + interceptor JWT
+        │   └── auth.ts                ← Funções de token JWT no frontend (salvarToken, obterToken, removerToken)
         ├── types/
         │   ├── sinapi.ts              ← Tipos SINAPI (Composicao, Insumo, VersaoSinapi, etc.)
         │   └── cub.ts                 ← Tipos CUB (ProjetoPadrao, CalculadoraResultado, etc.)
@@ -98,12 +104,17 @@ MEU_APP_ORCAMENTO/
         │       ├── EtapaResultado.tsx
         │       └── EtapaTipoObra.tsx
         └── pages/
+            ├── AdminConvitesPage.tsx  ← Gerenciar convites e empresas (somente admin)
             ├── AdminCub.tsx           ← Admin de dados CUB
+            ├── AdminSinapiImport.tsx  ← Importar base SINAPI via upload XLSX (somente admin)
             ├── CalculadoraCubPage.tsx ← Calculadora paramétrica CUB (funcional)
+            ├── CadastroPage.tsx       ← Cadastro via link de convite
             ├── Clientes.tsx           ← CRUD de clientes (funcional)
             ├── Cronograma.tsx         ← ✅ Funcional completo — Gantt + Curva S
             ├── Dashboard.tsx          ← ✅ Funcional completo — Dashboard executivo com seletor de orçamento
             ├── DashboardPage.tsx      ← Placeholder (não utilizado)
+            ├── LoginPage.tsx          ← Tela de login com JWT
+            ├── MinhaContaPage.tsx     ← Editar perfil (nome/email) e alterar senha
             ├── NovoOrcamentoPage.tsx
             ├── OrcamentoPage.tsx      ← Detalhe do orçamento (reformulada)
             ├── OrcamentosPage.tsx     ← Lista de orçamentos + ações (reformulada)
@@ -168,7 +179,20 @@ Capítulo (nível 1)
 | GET | `/api/composicoes/grupos` | Lista grupos/classificações únicos |
 | GET | `/api/composicoes/:codigo` | Detalhe completo com preços por UF e itens analíticos (inclui `precoUnitario` por insumo) |
 
-### SINAPI — Versões `/api/sinapi`
+### Auth `/api/auth`
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/api/auth/login` | Autentica empresa, retorna JWT |
+| POST | `/api/auth/cadastro` | Cadastro via token de convite |
+| POST | `/api/auth/convite/criar` | Admin cria convite (requer isAdmin) |
+| GET | `/api/auth/convites` | Lista convites (requer isAdmin) |
+| GET | `/api/auth/empresas` | Lista empresas cadastradas (requer isAdmin) |
+| PUT | `/api/auth/empresas/:id/status` | Bloquear/reativar empresa (requer isAdmin) |
+| GET | `/api/auth/me` | Retorna dados da empresa logada |
+| PUT | `/api/auth/me` | Atualiza nome e email, retorna novo JWT |
+| PUT | `/api/auth/senha` | Altera senha com verificação da atual |
+
+### SINAPI — Versões e Importação `/api/sinapi`
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/api/sinapi/versoes` | Lista versões importadas |
@@ -176,13 +200,14 @@ Capítulo (nível 1)
 | GET | `/api/sinapi/estados` | Lista 27 UFs disponíveis |
 | GET | `/api/sinapi/stats` | Estatísticas (total insumos, composições, preços) |
 | PUT | `/api/sinapi/versoes/:id/ativar` | Ativa uma versão específica |
+| POST | `/api/sinapi/importar` | Upload de XLSX com progresso via SSE (requer isAdmin) |
 
 ### Orçamentos `/api/orcamentos`
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/api/orcamentos` | Lista com _count de itens nível 3 reais e `numeroOrcamento` |
 | GET | `/api/orcamentos/:id` | Detalhe + árvore completa + itens planos |
-| POST | `/api/orcamentos` | Criar orçamento (aceita enderecoObra, areaM2; gera numeroOrcamento automaticamente) |
+| POST | `/api/orcamentos` | Criar orçamento (aceita enderecoObra, areaM2; gera numeroOrcamento + salva versão SINAPI ativa) |
 | PUT | `/api/orcamentos/:id` | Atualizar orçamento |
 | DELETE | `/api/orcamentos/:id` | Excluir orçamento (cascata) |
 | GET | `/api/orcamentos/:id/arvore` | Árvore hierárquica leve |
@@ -195,6 +220,7 @@ Capítulo (nível 1)
 | POST | `/api/orcamentos/:id/itens/lote` | Adicionar N itens com hierarquia (tempId/parentTempId) |
 | POST | `/api/orcamentos/:id/itens/:itemId/vincular-insumo` | Vincular insumo SINAPI ao item |
 | PUT | `/api/orcamentos/:id/itens/:itemId/mover` | Mover item entre capítulos |
+| POST | `/api/orcamentos/:id/atualizar-precos-sinapi` | Preview de mudanças de preço (ou `?confirmar=true` para aplicar) |
 
 ### BDI `/api/bdi`
 | Método | Rota | Descrição |
@@ -241,8 +267,13 @@ Capítulo (nível 1)
 
 | Rota | Arquivo | Estado |
 |---|---|---|
+| `/login` | `LoginPage.tsx` | ✅ Funcional — email/senha, JWT, toggle de senha, erro 403 para bloqueados |
+| `/cadastro` | `CadastroPage.tsx` | ✅ Funcional — cadastro via token de convite de 7 dias |
+| `/minha-conta` | `MinhaContaPage.tsx` | ✅ Funcional — editar nome/email, alterar senha com validação |
+| `/admin/convites` | `AdminConvitesPage.tsx` | ✅ Funcional — criar convites, listar empresas, bloquear/reativar |
+| `/admin/sinapi-import` | `AdminSinapiImport.tsx` | ✅ Funcional — drag-and-drop XLSX, progresso SSE, lista de versões |
 | `/orcamentos` | `OrcamentosPage.tsx` | ✅ Funcional — lista, filtros, menu de ações, Nº ORÇA., busca inteligente |
-| `/orcamentos/:id` | `OrcamentoPage.tsx` | ✅ Funcional — tabela hierárquica, painel SINAPI, BDI editável, Nº ORÇA. na segunda barra |
+| `/orcamentos/:id` | `OrcamentoPage.tsx` | ✅ Funcional — tabela hierárquica, painel SINAPI, BDI editável, botão atualizar preços SINAPI |
 | `/clientes` | `Clientes.tsx` | ✅ Funcional — CRUD completo, busca, paginação |
 | `/sinapi` | `Sinapi.tsx` | ✅ Funcional — busca composições e insumos, filtros UF/modalidade/"não contém", modal analítico, paginação |
 | `/calculadora` | `CalculadoraCubPage.tsx` | ✅ Funcional — wizard CUB, estimativas vinculadas ao cliente, exportação PDF |
@@ -302,6 +333,20 @@ Capítulo (nível 1)
 - ✅ Cronograma: Curva S semanal (planejado vs realizado) com recharts, valores do orçamento, 3 cards de desvio
 - ✅ Cronograma: salvamento persistente no banco com conversão de datas YYYY-MM-DD → ISO completo
 - ✅ Backend: limpeza automática de predecessoras inválidas no GET /api/cronograma/:orcamentoId
+- ✅ Sistema de autenticação JWT com login e logout
+- ✅ Cadastro via convite com link único de 7 dias
+- ✅ Separação de dados por empresa (cada empresa vê apenas seus orçamentos e clientes)
+- ✅ Proteção de rotas — quem não está logado é redirecionado para /login
+- ✅ Proteção de rotas admin — só isAdmin acessa /admin/*
+- ✅ Sidebar dinâmica — menus admin (CUB, Convites, Importar SINAPI) só aparecem para administrador
+- ✅ Perfil do usuário na sidebar com nome e email reais (decodificados do JWT)
+- ✅ Página "Minha Conta" — editar nome, email e alterar senha
+- ✅ Bloquear/reativar acesso de empresas pelo painel admin
+- ✅ Upload de XLSX SINAPI com progresso em tempo real via SSE (insumos 0–30%, composições 30–70%, analítico 70–100%)
+- ✅ Lista de versões SINAPI importadas na tela de importação (badges verde/cinza, data, totais)
+- ✅ Versão SINAPI travada por orçamento (mesReferenceSinapi/anoReferenceSinapi gravados ao criar)
+- ✅ Botão "Atualizar preços SINAPI" no orçamento com modal de preview e confirmação
+- ✅ Token JWT enviado automaticamente em todas as requisições via interceptor Axios
 
 ---
 
@@ -342,6 +387,7 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 3. **Breadcrumb duplicado** — Topbar pode exibir "Orçamentos › CASA 01 › CASA 01".
 4. **Exportação PDF** — Botão "⇓ PDF" sem feedback.
 5. **Painel SINAPI fecha** — Clicar na área do orçamento pode fechar o painel lateral.
+6. **LocalStorage e JWT** — `useRelatorioCache` usa `localStorage` para cache de relatórios (exceção documentada às regras gerais). O token JWT é armazenado em `localStorage` via `auth.ts` (chave `obrasmais_token`) — aceito por decisão de design para MVP.
 
 ### 🔵 Não implementados (placeholders)
 - Exportação PDF do orçamento completo (react-pdf já instalado)
@@ -387,10 +433,14 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 - [x] Curva S automática semanal (planejado vs realizado)
 - [x] Dashboard com gráficos reais (recharts)
 
-### 🔜 Fase 4
+### 🔄 Fase 4 (em andamento)
+- [x] Autenticação multi-usuário (JWT) com convites
+- [x] Separação de dados por empresa
+- [x] Importação manual SINAPI via upload XLSX com progresso SSE
+- [x] Versão SINAPI por orçamento + botão de atualização de preços
+- [ ] reCAPTCHA no login/cadastro (implementar quando publicar)
+- [ ] Sincronização automática SINAPI (cron job — implementar quando publicar)
 - [ ] Integração IA (OpenAI)
-- [ ] Sincronização automática SINAPI (cron job)
-- [ ] Autenticação multi-usuário (JWT)
 
 ---
 
@@ -407,7 +457,7 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 - Um componente por arquivo
 - PascalCase nos nomes de arquivos e componentes
 - Hooks customizados em `src/hooks/` com prefixo `use`
-- **Proibido** usar `localStorage` ou `sessionStorage` (exceto via `useRelatorioCache` que é o padrão do projeto para cache de relatórios)
+- **Proibido** usar `localStorage` ou `sessionStorage` diretamente — exceções documentadas: `useRelatorioCache` (cache de relatórios) e `auth.ts` (token JWT com chave `obrasmais_token`)
 - CSS inline via `style={{}}` ou via `const PAGE_CSS = \`...\`` + `<style>{PAGE_CSS}</style>`
 
 ### Estilização
@@ -440,9 +490,10 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 # BACKEND
 cd backend
 npm install
-cp .env.example .env          # configurar DATABASE_URL do Supabase
+cp .env.example .env          # configurar DATABASE_URL e JWT_SECRET
 npx prisma migrate dev         # aplicar migrations
 npx prisma studio              # visualizar banco no browser
+node scripts/criarAdmin.js    # criar usuário admin inicial (primeira vez)
 npm run dev                    # → http://localhost:3001
 
 # FRONTEND
@@ -474,6 +525,7 @@ node scripts/seedInsumosTeste.js
 ```
 DATABASE_URL=postgresql://postgres...@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
 PORT=3001
+JWT_SECRET=seu_segredo_aqui
 ```
 
 **Frontend `.env`:**
@@ -483,4 +535,4 @@ VITE_API_URL=http://localhost:3001/api
 
 ---
 
-*Última atualização: 24/03/2026 — Checkpoint git: `be3b319`*
+*Última atualização: 30/03/2026 — Checkpoint git: `4d42b87`*

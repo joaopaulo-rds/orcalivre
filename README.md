@@ -4,7 +4,7 @@ Conversão de uma planilha Excel de 43 MB em uma aplicação web moderna para or
 
 **Público-alvo:** Construtores, engenheiros, orçamentistas e autônomos da construção civil brasileira.
 
-**Checkpoint git:** `be3b319` — 24/03/2026
+**Checkpoint git:** `4d42b87` — 30/03/2026
 
 ---
 
@@ -17,7 +17,9 @@ Conversão de uma planilha Excel de 43 MB em uma aplicação web moderna para or
 | Backend | Node.js + Express 4 |
 | ORM | Prisma 5 |
 | Banco de dados | PostgreSQL (Supabase) |
-| HTTP Client | Axios |
+| HTTP Client | Axios (com interceptor JWT automático) |
+| Autenticação | jsonwebtoken + bcryptjs |
+| Upload de arquivos | multer |
 
 ---
 
@@ -29,31 +31,41 @@ MEU_APP_ORCAMENTO/
 │   ├── lib/prisma.js              # Singleton Prisma
 │   ├── prisma/schema.prisma       # Schema do banco
 │   ├── routes/
+│   │   ├── auth.js                # Autenticação JWT, convites, gestão de empresas
 │   │   ├── bdi.js                 # Fórmula TCU para BDI
 │   │   ├── calculadoras.js        # Calculadoras paramétricas
-│   │   ├── clientes.js            # CRUD de clientes
+│   │   ├── clientes.js            # CRUD de clientes (filtrado por empresaId)
 │   │   ├── composicoes.js         # Base SINAPI — composições
 │   │   ├── cronograma.js          # Cronograma (fase 3)
 │   │   ├── cub.js                 # Calculadora CUB
 │   │   ├── dashboard.js           # Dashboard consolidado (financeiro + MvMO + Curva ABC + Composições)
 │   │   ├── insumos.js             # Insumos legados
 │   │   ├── matching.js            # Fuzzy search SINAPI
-│   │   ├── orcamentos.js          # Orçamentos + itens hierárquicos + numeroOrcamento
-│   │   └── sinapi.js              # Versões e stats SINAPI
+│   │   ├── orcamentos.js          # Orçamentos + itens hierárquicos + atualizar preços SINAPI
+│   │   ├── sinapi.js              # Versões e stats SINAPI
+│   │   └── sinapiImport.js        # Upload XLSX com progresso SSE (requer isAdmin)
 │   ├── scripts/
-│   │   ├── importarSinapi.js      # Importador da base SINAPI completa
+│   │   ├── criarAdmin.js          # Cria usuário administrador inicial
+│   │   ├── importarSinapi.js      # Importador da base SINAPI completa (CLI)
 │   │   └── numerarOrcamentosExistentes.js  # Migração de numeração
 │   └── server.js                  # Entry point (porta 3001)
 │
 └── frontend/src/
-    ├── lib/api.ts                 # Axios client + todos os tipos + APIs
+    ├── lib/
+    │   ├── api.ts                 # Axios client + tipos + APIs + interceptor JWT
+    │   └── auth.ts                # Funções de token JWT (salvar, obter, remover)
     ├── types/sinapi.ts            # Tipos SINAPI
     ├── types/cub.ts               # Tipos CUB
     ├── hooks/useRelatorioCache.ts # Cache localStorage para relatórios
-    ├── components/AppShell.tsx    # Layout global
+    ├── components/AppShell.tsx    # Layout global (sidebar dinâmica por isAdmin)
     └── pages/
+        ├── LoginPage.tsx          # Tela de login com JWT
+        ├── CadastroPage.tsx       # Cadastro via link de convite
+        ├── MinhaContaPage.tsx     # Editar perfil e senha
+        ├── AdminConvitesPage.tsx  # Gerenciar convites e empresas (admin)
+        ├── AdminSinapiImport.tsx  # Importar base SINAPI via upload (admin)
         ├── OrcamentosPage.tsx     # Lista de orçamentos
-        ├── OrcamentoPage.tsx      # Detalhe do orçamento
+        ├── OrcamentoPage.tsx      # Detalhe do orçamento + atualizar preços SINAPI
         ├── Clientes.tsx           # CRUD de clientes
         ├── Sinapi.tsx             # Busca na base SINAPI
         ├── CalculadoraCubPage.tsx # Calculadora paramétrica CUB
@@ -76,8 +88,9 @@ MEU_APP_ORCAMENTO/
 cd backend
 npm install
 cp .env.example .env
-# Editar .env com a DATABASE_URL do Supabase
+# Editar .env com DATABASE_URL (Supabase) e JWT_SECRET
 npx prisma migrate dev
+node scripts/criarAdmin.js   # criar admin inicial (primeira vez)
 npm run dev
 # → http://localhost:3001
 ```
@@ -94,6 +107,13 @@ npm run dev
 
 ### Importar Base SINAPI
 
+Via tela web (recomendado — requer conta admin):
+1. Acesse `/admin/sinapi-import`
+2. Faça drag-and-drop do arquivo `SINAPI_Referência_[mês]_[ano].xlsx`
+3. Selecione mês e ano de referência
+4. Acompanhe o progresso em tempo real (SSE)
+
+Via linha de comando:
 ```bash
 cd backend
 node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 --ano=2026
@@ -102,6 +122,16 @@ node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 -
 ---
 
 ## Funcionalidades Implementadas
+
+### Autenticação (Fase 4)
+- Login com email e senha — JWT armazenado em localStorage
+- Cadastro via convite: admin gera link único de 7 dias, usuário acessa e cria conta
+- Separação de dados por empresa — cada empresa vê apenas seus orçamentos e clientes
+- Painel admin (`/admin/convites`) — criar convites, listar empresas, bloquear/reativar acesso
+- Página "Minha Conta" — editar nome, email e alterar senha com verificação da atual
+- Token JWT enviado automaticamente em todas as requisições via interceptor Axios
+- Sidebar dinâmica — menus admin só aparecem para `isAdmin === true`
+- Proteção de rotas: `RotaProtegida` (requer login) e `RotaAdmin` (requer isAdmin)
 
 ### Orçamentos
 - Lista de orçamentos com coluna **Nº ORÇA.** (formato `AAAA-NNNN`, sequencial por ano)
@@ -131,6 +161,15 @@ node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 -
 - BDI (%) editável inline
 - Total com BDI
 - Custo/m² (quando área cadastrada)
+- Botão **🔄 Atualizar preços SINAPI** — aparece quando existe versão mais nova que a do orçamento; exibe modal com preview das mudanças (preço atual × novo, diferença %) antes de confirmar
+
+### Importação SINAPI — Tela /admin/sinapi-import
+- Drag-and-drop ou clique para selecionar arquivo XLSX (`SINAPI_Referência_[mês]_[ano].xlsx`)
+- Seletor de mês e ano de referência
+- Progresso em tempo real via SSE: insumos (0–30%), composições (30–70%), analítico (70–100%)
+- Cards de resultado: total de insumos, composições e registros analíticos importados
+- Tabela de versões importadas com data, totais e badge de status (Ativa / Inativa)
+- Aviso sobre duração do processo (~2 horas para base completa)
 
 ### Base SINAPI — Tela /sinapi
 - Busca por texto com múltiplas palavras
@@ -204,11 +243,12 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 
 | Grupo | Base | Métodos |
 |---|---|---|
-| Clientes | `/api/clientes` | GET, POST, PUT, DELETE |
-| Orçamentos | `/api/orcamentos` | GET, POST, PUT, DELETE + sub-rotas de itens |
+| Auth | `/api/auth` | POST login/cadastro/convite; GET me/convites/empresas; PUT me/senha/empresas/:id/status |
+| Clientes | `/api/clientes` | GET, POST, PUT, DELETE (filtrado por empresa) |
+| Orçamentos | `/api/orcamentos` | GET, POST, PUT, DELETE + sub-rotas de itens + atualizar-precos-sinapi |
 | Itens | `/api/orcamentos/:id/itens` | POST, PUT, DELETE, reordenar, lote, vincular, mover |
 | Composições SINAPI | `/api/composicoes` | GET (busca, grupos, detalhe com precoUnitario) |
-| Versões SINAPI | `/api/sinapi` | GET versoes, versao/ativa, estados, stats |
+| SINAPI | `/api/sinapi` | GET versoes/versao-ativa/estados/stats; PUT ativar; POST importar (SSE) |
 | CUB | `/api/cub` | GET projetos, estados, valores; POST calcular, estimativas |
 | BDI | `/api/bdi` | POST calcular, salvar; GET referencias |
 | Matching | `/api/matching` | POST sugerir |
@@ -221,6 +261,11 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 
 | Rota | Estado |
 |---|---|
+| `/login` | ✅ Funcional |
+| `/cadastro` | ✅ Funcional — cadastro via convite |
+| `/minha-conta` | ✅ Funcional — editar perfil e senha |
+| `/admin/convites` | ✅ Funcional — gerenciar convites e empresas |
+| `/admin/sinapi-import` | ✅ Funcional — importar SINAPI com progresso SSE |
 | `/orcamentos` | ✅ Funcional completo |
 | `/orcamentos/:id` | ✅ Funcional completo |
 | `/clientes` | ✅ Funcional completo |
@@ -232,18 +277,22 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 
 ---
 
-## Próximas Etapas (Fase 4)
+## Fase 4 — Em andamento
 
+- [x] Autenticação multi-usuário (JWT) com convites
+- [x] Separação de dados por empresa
+- [x] Importação manual SINAPI via upload com progresso SSE
+- [x] Versão SINAPI por orçamento + botão de atualização de preços
+- [ ] reCAPTCHA (quando publicar)
+- [ ] Sincronização automática SINAPI (cron job — quando publicar)
 - [ ] Integração IA (OpenAI)
-- [ ] Sincronização automática SINAPI (cron job)
-- [ ] Autenticação multi-usuário (JWT)
 
 ---
 
 ## Regras de Desenvolvimento
 
 - Nunca usar `any` no TypeScript
-- Nunca usar `localStorage` ou `sessionStorage` diretamente (usar `useRelatorioCache` para cache de relatórios)
+- Nunca usar `localStorage` diretamente — exceções: `useRelatorioCache` (cache de relatórios) e `auth.ts` (token JWT)
 - Nunca instalar bibliotecas de componentes UI (MUI, Ant Design, etc.)
 - Sempre rodar `npx prisma migrate dev` após alterar `schema.prisma`
 - Sempre rodar `npm run build` para confirmar 0 erros TypeScript antes de commitar
@@ -251,4 +300,4 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 
 ---
 
-*Última atualização: 24/03/2026*
+*Última atualização: 30/03/2026*
