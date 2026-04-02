@@ -58,11 +58,10 @@ router.get('/', async (req, res) => {
               precos: {
                 where: {
                   uf: uf.toUpperCase(),
-                  ...(desonerado !== undefined && {
-                    desonerado: desonerado === 'true',
-                  }),
+                  ...(desonerado !== undefined && { desonerado: desonerado === 'true' }),
                 },
                 select: { uf: true, desonerado: true, precoUnitario: true },
+                take: 1,
               },
             }
           : false,
@@ -70,12 +69,41 @@ router.get('/', async (req, res) => {
       prisma.composicao.count({ where: whereComPreco }),
     ])
 
-    // Achatar preços para facilitar o uso no frontend
+    // Buscar preços SP em lote para composições sem preço na UF solicitada
+    let precosSPMap = {}
+    if (uf && uf.toUpperCase() !== 'SP') {
+      const semPreco = composicoes.filter(c => !c.precos || c.precos.length === 0)
+      if (semPreco.length > 0) {
+        const codigosSemPreco = semPreco.map(c => c.codigoSinapi)
+        const precosSP = await prisma.composicaoPreco.findMany({
+          where: {
+            codigoSinapi: { in: codigosSemPreco },
+            uf: 'SP',
+            ...(desonerado !== undefined && { desonerado: desonerado === 'true' }),
+            precoUnitario: { not: null },
+          },
+          select: { codigoSinapi: true, precoUnitario: true },
+        })
+        precosSPMap = Object.fromEntries(precosSP.map(p => [p.codigoSinapi, p.precoUnitario]))
+      }
+    }
+
+    // Achatar preços para facilitar o uso no frontend — com fallback para SP
     const data = composicoes.map(comp => {
       if (!uf || !comp.precos) return comp
       const { precos, ...resto } = comp
-      const precoSelecionado = precos[0]?.precoUnitario ?? null
-      return { ...resto, precoUnitario: precoSelecionado, uf: uf.toUpperCase() }
+      const precoUF = precos[0]?.precoUnitario ?? null
+      if (precoUF !== null) {
+        return { ...resto, precoUnitario: precoUF, uf: uf.toUpperCase(), usouFallbackSP: false }
+      }
+      const precoSP = precosSPMap[comp.codigoSinapi] ?? null
+      return {
+        ...resto,
+        precoUnitario: precoSP,
+        precoFallbackSP: precoSP,
+        uf: uf.toUpperCase(),
+        usouFallbackSP: precoSP !== null,
+      }
     })
 
     res.json({
@@ -156,42 +184,89 @@ router.get('/:codigo', async (req, res) => {
         ...(desoneradoBool !== undefined && { desonerado: desoneradoBool }),
       }
 
-      // Busca preços de insumos e sub-composições em paralelo
-      const [insumosPrecos, subCompPrecos] = await Promise.all([
+      // Buscar preços na UF solicitada
+      const [insumosPrecos, subCompsPrecos] = await Promise.all([
         prisma.insumo.findMany({
           where: { codigo: { in: codigos }, ativo: true },
-          select: {
-            codigo: true,
+          include: {
             precos: {
-              where: wherePreco,
-              select: { precoUnitario: true },
+              where: { uf: uf.toUpperCase(), desonerado: desonerado === 'true' },
+              take: 1,
             },
           },
         }),
         prisma.composicao.findMany({
           where: { codigoSinapi: { in: codigos }, ativo: true },
-          select: {
-            codigoSinapi: true,
+          include: {
             precos: {
-              where: wherePreco,
-              select: { precoUnitario: true },
+              where: { uf: uf.toUpperCase(), desonerado: desonerado === 'true' },
+              take: 1,
             },
           },
         }),
       ])
 
-      const insumoPrecoMap = new Map(
-        insumosPrecos.map(ins => [ins.codigo, ins.precos[0]?.precoUnitario ?? null])
-      )
-      const subCompPrecoMap = new Map(
-        subCompPrecos.map(comp => [comp.codigoSinapi, comp.precos[0]?.precoUnitario ?? null])
-      )
+      // Identificar itens sem preço na UF para buscar fallback SP
+      const insumosSemPreco = insumosPrecos.filter(i => !i.precos || i.precos.length === 0).map(i => i.codigo)
+      const subCompsSemPreco = subCompsPrecos.filter(c => !c.precos || c.precos.length === 0).map(c => c.codigoSinapi)
+
+      // Buscar fallback SP para itens sem preço na UF
+      const [insumosSP, subCompsSP] = await Promise.all([
+        insumosSemPreco.length > 0 ? prisma.insumo.findMany({
+          where: { codigo: { in: insumosSemPreco }, ativo: true },
+          include: {
+            precos: {
+              where: { uf: 'SP', desonerado: desonerado === 'true' },
+              take: 1,
+            },
+          },
+        }) : [],
+        subCompsSemPreco.length > 0 ? prisma.composicao.findMany({
+          where: { codigoSinapi: { in: subCompsSemPreco }, ativo: true },
+          include: {
+            precos: {
+              where: { uf: 'SP', desonerado: desonerado === 'true' },
+              take: 1,
+            },
+          },
+        }) : [],
+      ])
+
+      // Montar Maps com fallback SP + sets para rastrear quem usou fallback
+      const insumoPrecoMap = new Map()
+      const insumoFallbackSPSet = new Set()
+      for (const ins of insumosPrecos) {
+        const preco = ins.precos?.[0]?.precoUnitario ?? null
+        insumoPrecoMap.set(ins.codigo, preco)
+      }
+      for (const ins of insumosSP) {
+        if (!insumoPrecoMap.has(ins.codigo) || insumoPrecoMap.get(ins.codigo) === null) {
+          insumoPrecoMap.set(ins.codigo, ins.precos?.[0]?.precoUnitario ?? null)
+          if (ins.precos?.[0]?.precoUnitario != null) insumoFallbackSPSet.add(ins.codigo)
+        }
+      }
+
+      const subCompPrecoMap = new Map()
+      const subCompFallbackSPSet = new Set()
+      for (const comp of subCompsPrecos) {
+        const preco = comp.precos?.[0]?.precoUnitario ?? null
+        subCompPrecoMap.set(comp.codigoSinapi, preco)
+      }
+      for (const comp of subCompsSP) {
+        if (!subCompPrecoMap.has(comp.codigoSinapi) || subCompPrecoMap.get(comp.codigoSinapi) === null) {
+          subCompPrecoMap.set(comp.codigoSinapi, comp.precos?.[0]?.precoUnitario ?? null)
+          if (comp.precos?.[0]?.precoUnitario != null) subCompFallbackSPSet.add(comp.codigoSinapi)
+        }
+      }
 
       itensEnriquecidos = composicao.itens.map(item => ({
         ...item,
         precoUnitario: item.itemTipo === 'INSUMO'
           ? (insumoPrecoMap.get(item.itemCodigo) ?? null)
           : (subCompPrecoMap.get(item.itemCodigo) ?? null),
+        usouFallbackSP: item.itemTipo === 'INSUMO'
+          ? insumoFallbackSPSet.has(item.itemCodigo)
+          : subCompFallbackSPSet.has(item.itemCodigo),
       }))
     }
 

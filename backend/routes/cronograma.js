@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../lib/prisma');
+const { autenticar } = require('./auth');
 
 // ─────────────────────────────────────────────
 // FUNÇÃO AUXILIAR — calcula horas de MO recursivamente
@@ -134,9 +134,13 @@ async function montarEquipePadrao(codigoSinapi, visitados = new Set()) {
 // ─────────────────────────────────────────────
 // GET /:orcamentoId — lista tarefas do cronograma
 // ─────────────────────────────────────────────
-router.get('/:orcamentoId', async (req, res) => {
+router.get('/:orcamentoId', autenticar, async (req, res) => {
   try {
     const { orcamentoId } = req.params;
+    const empresaId = req.empresa.empresaId;
+    const orcamentoCheck = await prisma.orcamento.findFirst({ where: { id: orcamentoId, empresaId } });
+    if (!orcamentoCheck) return res.status(403).json({ error: 'Acesso negado a este orçamento' });
+
     const tarefas = await prisma.cronogramaTarefa.findMany({
       where: { orcamentoId },
       orderBy: [{ ordem: 'asc' }]
@@ -162,9 +166,13 @@ router.get('/:orcamentoId', async (req, res) => {
 // ─────────────────────────────────────────────
 // POST /gerar/:orcamentoId — gera cronograma automático
 // ─────────────────────────────────────────────
-router.post('/gerar/:orcamentoId', async (req, res) => {
+router.post('/gerar/:orcamentoId', autenticar, async (req, res) => {
   try {
     const { orcamentoId } = req.params;
+    const empresaId = req.empresa.empresaId;
+    const orcamentoCheck = await prisma.orcamento.findFirst({ where: { id: orcamentoId, empresaId } });
+    if (!orcamentoCheck) return res.status(403).json({ error: 'Acesso negado a este orçamento' });
+
     const { dataInicio, jornadaHoras } = req.body;
 
     if (!dataInicio) return res.status(400).json({ error: 'dataInicio é obrigatória' });
@@ -390,9 +398,12 @@ router.delete('/:id', async (req, res) => {
 // GET /:orcamentoId/curva-s — dados para Curva S financeira
 // Retorna evolução semanal planejada e realizada (%)
 // ─────────────────────────────────────────────
-router.get('/:orcamentoId/curva-s', async (req, res) => {
+router.get('/:orcamentoId/curva-s', autenticar, async (req, res) => {
   try {
     const { orcamentoId } = req.params;
+    const empresaId = req.empresa.empresaId;
+    const orcamentoCheck = await prisma.orcamento.findFirst({ where: { id: orcamentoId, empresaId } });
+    if (!orcamentoCheck) return res.status(403).json({ error: 'Acesso negado a este orçamento' });
 
     // Busca tarefas nível 2 (itens do cronograma) com datas e progresso
     const tarefas = await prisma.cronogramaTarefa.findMany({

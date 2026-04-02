@@ -19,6 +19,7 @@ const composicoesRouter   = require('./routes/composicoes');
 const sinapiRouter        = require('./routes/sinapi');
 const sinapiImportRouter  = require('./routes/sinapiImport');
 const dashboardRouter     = require('./routes/dashboard');
+const basePropiaRouter    = require('./routes/basePropria');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -65,6 +66,7 @@ app.use('/api/composicoes',  composicoesRouter);
 app.use('/api/sinapi',       sinapiRouter);
 app.use('/api/sinapi',       sinapiImportRouter);
 app.use('/api/dashboard',    dashboardRouter);
+app.use('/api/base-propria', basePropiaRouter);
 
 // ─── Erro 404 ──────────────────────────────────────────────
 app.use((req, res) => {

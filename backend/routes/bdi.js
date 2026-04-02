@@ -4,6 +4,7 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const prisma = require('../lib/prisma');
+const { autenticar } = require('./auth');
 
 const router = express.Router();
 
@@ -41,7 +42,7 @@ const REFERENCIAS_TCU = {
 };
 
 // ─── POST /api/bdi/calcular ────────────────────────────────
-router.post('/calcular', [
+router.post('/calcular', autenticar, [
   body('ac').isFloat({ min: 0, max: 50 }).withMessage('Administração Central inválida'),
   body('s').isFloat({ min: 0, max: 20 }).withMessage('Seguro inválido'),
   body('r').isFloat({ min: 0, max: 20 }).withMessage('Risco inválido'),
@@ -77,7 +78,7 @@ router.post('/calcular', [
 });
 
 // ─── GET /api/bdi/referencias ─────────────────────────────
-router.get('/referencias', (req, res) => {
+router.get('/referencias', autenticar, (req, res) => {
   const resultado = {};
   for (const [chave, params] of Object.entries(REFERENCIAS_TCU)) {
     resultado[chave] = {
@@ -89,7 +90,7 @@ router.get('/referencias', (req, res) => {
 });
 
 // ─── POST /api/bdi/salvar ─────────────────────────────────
-router.post('/salvar', async (req, res) => {
+router.post('/salvar', autenticar, async (req, res) => {
   try {
     const { nome, ac, s, r, g, df, l } = req.body;
     const bdiCalculado = calcularBDI({ ac, s, r, g, df, l });

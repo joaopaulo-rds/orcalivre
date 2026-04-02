@@ -17,6 +17,7 @@
 const express = require('express');
 const { param, validationResult } = require('express-validator');
 const prisma = require('../lib/prisma');
+const { autenticar } = require('./auth');
 
 const router = express.Router();
 
@@ -111,9 +112,18 @@ async function resolverInsumosRecursivo(
 }
 
 // ─── GET /api/dashboard/:orcamentoId ─────────────────────────────────────────
-router.get('/:orcamentoId', [param('orcamentoId').isUUID()], validate, async (req, res) => {
+router.get('/:orcamentoId', autenticar, [param('orcamentoId').isUUID()], validate, async (req, res) => {
   try {
     const { orcamentoId } = req.params;
+    const empresaId = req.empresa.empresaId;
+
+    // Verificar se o orçamento pertence à empresa logada
+    const orcamentoVerificado = await prisma.orcamento.findFirst({
+      where: { id: orcamentoId, empresaId }
+    });
+    if (!orcamentoVerificado) {
+      return res.status(403).json({ error: 'Acesso negado a este orçamento' });
+    }
 
     // ── 1. Orçamento + cliente ──────────────────────────────────────────────
     const orc = await prisma.orcamento.findUnique({

@@ -19,9 +19,10 @@ const NAV_PRINCIPAL = [
 ];
 
 const NAV_FERRAMENTAS = [
-  { path: '/calculadora', icon: '⬢', label: 'Orç. Paramétrico' },
-  { path: '/sinapi',      icon: '⬡', label: 'Base SINAPI' },
-  { path: '/relatorios',  icon: '◻', label: 'Relatórios'  },
+  { path: '/calculadora',  icon: '⬢', label: 'Orç. Paramétrico' },
+  { path: '/sinapi',       icon: '⬡', label: 'Base SINAPI' },
+  { path: '/base-propria', icon: '🧱', label: 'Base Própria' },
+  { path: '/relatorios',   icon: '◻', label: 'Relatórios'  },
 ];
 
 const NAV_ADMIN = [

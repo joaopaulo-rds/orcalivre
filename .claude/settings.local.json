@@ -52,7 +52,22 @@
       "Bash(node -e \"require\\(''./routes/cronograma.js''\\); console.log\\(''OK''\\);\")",
       "Bash(node scripts/limparPredecessorasInvalidas.js)",
       "Bash(node scripts/verItem.js)",
-      "Bash(node scripts/_investigar.js)"
+      "Bash(node scripts/_investigar.js)",
+      "Bash(node -e \"const p = require\\(''./package.json''\\); console.log\\(JSON.stringify\\(p.dependencies, null, 2\\)\\)\")",
+      "Bash(node -e \"require\\(''./routes/clientes''\\); require\\(''./routes/orcamentos''\\); console.log\\(''OK''\\);\")",
+      "Bash(node -e \"require\\(''multer''\\); console.log\\(''multer OK''\\)\")",
+      "Bash(node -e \"require\\(''./routes/sinapiImport''\\); console.log\\(''sinapiImport OK''\\)\")",
+      "Bash(node scripts/verificarUFs.js)",
+      "Bash(del \"f:\\\\00-ARQUIVOS-ANTIGOS\\\\18-APP-CRIADOS\\\\MEU_APP_ORCAMENTO\\\\backend\\\\scripts\\\\verificarUFs.js\")",
+      "Bash(node -e ':*)",
+      "Bash(set PRISMA_MIGRATE_SKIP_INTERACTIVE=1)",
+      "Bash(CI=true npx prisma migrate dev --name adicionar_base_propria)",
+      "Bash(node -e \"require\\('./routes/basePropria'\\); console.log\\('OK'\\)\")",
+      "Bash(node -e \"require\\('./server'\\); console.log\\('OK'\\)\")",
+      "Bash(npx kill-port:*)",
+      "Bash(node scripts/testarFallbackSP.js)",
+      "Bash(echo \"Backend iniciando PID $!\")",
+      "Bash(echo \"Frontend iniciando PID $!\")"
     ]
   }
 }

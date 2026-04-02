@@ -347,6 +347,24 @@ Capítulo (nível 1)
 - ✅ Versão SINAPI travada por orçamento (mesReferenceSinapi/anoReferenceSinapi gravados ao criar)
 - ✅ Botão "Atualizar preços SINAPI" no orçamento com modal de preview e confirmação
 - ✅ Token JWT enviado automaticamente em todas as requisições via interceptor Axios
+- ✅ Modal "Editar info" no menu de orçamentos — substitui "Trocar cliente", abre preenchido com dados atuais (nome, cliente, endereço, tipo, estado, desonerado, área m²)
+- ✅ Badge "ref. SP" na listagem da Base SINAPI — backend busca fallback SP em lote para composições sem preço na UF selecionada
+- ✅ Painel SINAPI não fecha ao clicar dentro do modal (stopPropagation no container)
+- ✅ Segurança: rotas dashboard, cronograma, BDI e CUB protegidas com autenticar + verificação de empresaId
+- ✅ handleMoverItem em OrcamentoPage.tsx corrigido para usar api.put (Axios com JWT) em vez de fetch nativo
+- ✅ Base Própria — página /base-propria com tabela de composições por empresa
+- ✅ Base Própria — código automático formato BP-XXXX (tabela ContadorBasePropria, nunca reutiliza)
+- ✅ Base Própria — modal de criação/edição com insumos inline (tabela editável de coef. e preço)
+- ✅ Base Própria — importação do SINAPI com detalhamento completo (insumos + fallback SP)
+- ✅ Base Própria — preço unitário calculado automaticamente pela soma dos insumos
+- ✅ Base Própria — busca com debounce e paginação
+- ✅ Modal "Editar item" no orçamento — abre com insumos carregados; item SINAPI é convertido para Base Própria (novo código BP-XXXX); item PRÓPRIA sincroniza com Base Própria
+- ✅ Preço unitário na tabela do orçamento não é mais editável diretamente — edição centralizada no modal ✏️
+- ✅ OrcamentoPage migrada para AppShellLayout — sidebar correta e consistente com todas as outras páginas
+- ✅ Modal Base Própria no orçamento — busca e adiciona composições BP diretamente no capítulo selecionado, atualiza tabela imediatamente
+- ✅ Modal de detalhamento analítico para composições da Base Própria (👁) — visual padronizado igual ao modal SINAPI
+- ✅ Modal "Editar item" no orçamento — converte SINAPI → Base Própria (novo código BP-XXXX); item PRÓPRIA sincroniza com Base Própria
+- ✅ Buscar insumos/composições SINAPI ao criar composição na Base Própria — botão "🔍 Buscar no SINAPI" no modal de criação/edição
 
 ---
 
@@ -382,15 +400,18 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 
 ### 🟡 Pendentes
 
-1. **BUG A (Sinapi.tsx):** Cabeçalho da tabela não é sticky — `overflow:auto` no div container bloqueia `position:sticky` dos `th`.
-2. **BUG B (Sinapi.tsx):** Badge "ref. SP" não aparece na listagem principal — possível problema de mutação de array ou re-render.
-3. **Breadcrumb duplicado** — Topbar pode exibir "Orçamentos › CASA 01 › CASA 01".
-4. **Exportação PDF** — Botão "⇓ PDF" sem feedback.
-5. **Painel SINAPI fecha** — Clicar na área do orçamento pode fechar o painel lateral.
-6. **LocalStorage e JWT** — `useRelatorioCache` usa `localStorage` para cache de relatórios (exceção documentada às regras gerais). O token JWT é armazenado em `localStorage` via `auth.ts` (chave `obrasmais_token`) — aceito por decisão de design para MVP.
+1. **Exportação PDF** — Botão "⇓ PDF" sem feedback.
+2. **LocalStorage e JWT** — `useRelatorioCache` usa `localStorage` para cache de relatórios (exceção documentada às regras gerais). O token JWT é armazenado em `localStorage` via `auth.ts` (chave `obrasmais_token`) — aceito por decisão de design para MVP.
+
+### ✅ Resolvidos (histórico)
+
+- ~~**BUG A (Sinapi.tsx):** Cabeçalho da tabela não é sticky~~ — `sticky top-0 z-10` nos `th` já funcionava corretamente; investigação confirmou que não havia bloqueio real.
+- ~~**BUG B (Sinapi.tsx):** Badge "ref. SP" não aparecia na listagem~~ — corrigido em `composicoes.js`: backend agora busca preços SP em lote como fallback e retorna `usouFallbackSP: true` / `precoFallbackSP`.
+- ~~**Breadcrumb duplicado**~~ — corrigido.
+- ~~**Painel SINAPI fecha**~~ — corrigido: `onClick={e => e.stopPropagation()}` adicionado ao container do modal SINAPI em `OrcamentoPage.tsx`.
 
 ### 🔵 Não implementados (placeholders)
-- Exportação PDF do orçamento completo (react-pdf já instalado)
+- Exportação PDF do orçamento completo — descartado; relatórios analíticos já cobrem essa necessidade via PDF por capítulos.
 
 ---
 
@@ -438,6 +459,7 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 - [x] Separação de dados por empresa
 - [x] Importação manual SINAPI via upload XLSX com progresso SSE
 - [x] Versão SINAPI por orçamento + botão de atualização de preços
+- [x] Base Própria — composições e insumos personalizados por empresa (/base-propria)
 - [ ] reCAPTCHA no login/cadastro (implementar quando publicar)
 - [ ] Sincronização automática SINAPI (cron job — implementar quando publicar)
 - [ ] Integração IA (OpenAI)

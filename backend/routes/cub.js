@@ -7,6 +7,7 @@ const fs       = require('fs');
 const path     = require('path');
 const prisma   = require('../lib/prisma');
 const { parseCub } = require('../src/services/cubParser');
+const { autenticar } = require('./auth');
 
 // multer: armazena o PDF em memória para processar antes de salvar no disco
 const upload = multer({
@@ -174,7 +175,7 @@ router.get('/valor/:sigla', async (req, res) => {
 // ─── POST /api/cub/calcular ──────────────────────────────────
 // Calcula o custo estimado da obra com base no CUB + BDI.
 // Body: { sigla, estado, area, areaEquivalente, bdi, desonerado, mes, ano }
-router.post('/calcular', async (req, res) => {
+router.post('/calcular', autenticar, async (req, res) => {
   try {
     const { sigla, estado, area, areaEquivalente, bdi, desonerado, mes, ano } = req.body;
 
@@ -264,7 +265,7 @@ function arredondar(n) { return Math.round(n * 100) / 100; }
 // Salva uma estimativa CUB em CalculadoraResultado.
 // Body: { tipoObra, estado, sigla, areaM2, cubUnitario, fatorCorrecao,
 //         valorEstimado, clienteId, orcamentoId, parametros }
-router.post('/salvar-resultado', async (req, res) => {
+router.post('/salvar-resultado', autenticar, async (req, res) => {
   try {
     const {
       tipoObra, estado, sigla, areaM2, cubUnitario,
@@ -324,12 +325,16 @@ router.post('/salvar-resultado', async (req, res) => {
 // ─── GET /api/cub/estimativas ─────────────────────────────────
 // Lista estimativas paramétricas de um cliente.
 // Query: { clienteId: string }
-router.get('/estimativas', async (req, res) => {
+router.get('/estimativas', autenticar, async (req, res) => {
   try {
     const { clienteId } = req.query;
     if (!clienteId) {
       return res.status(400).json({ error: 'clienteId é obrigatório' });
     }
+
+    const empresaId = req.empresa.empresaId;
+    const clienteCheck = await prisma.cliente.findFirst({ where: { id: clienteId, empresaId } });
+    if (!clienteCheck) return res.status(403).json({ error: 'Acesso negado a este cliente' });
 
     const registros = await prisma.calculadoraResultado.findMany({
       where:   { clienteId: String(clienteId) },
@@ -373,7 +378,7 @@ router.get('/estimativas', async (req, res) => {
 
 // ─── DELETE /api/cub/estimativas/:id ─────────────────────────
 // Exclui uma estimativa paramétrica pelo id.
-router.delete('/estimativas/:id', async (req, res) => {
+router.delete('/estimativas/:id', autenticar, async (req, res) => {
   try {
     const { id } = req.params;
     await prisma.calculadoraResultado.delete({ where: { id } });

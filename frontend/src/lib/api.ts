@@ -867,3 +867,63 @@ export const dashboardApi = {
   stats: (orcamentoId: string): Promise<DashboardStats> =>
     api.get<DashboardStats>(`/dashboard/${orcamentoId}`).then(r => r.data),
 };
+
+// ═══════════════════════════════════════════════════════════
+// API — BASE PRÓPRIA
+// ═══════════════════════════════════════════════════════════
+
+export const basePropiaApi = {
+  listar: (params?: { busca?: string; page?: number; limit?: number }) =>
+    api.get('/base-propria', { params }).then(r => r.data),
+
+  buscarPorId: (id: string) =>
+    api.get(`/base-propria/${id}`).then(r => r.data),
+
+  criar: (data: {
+    codigo?: string;
+    descricao: string;
+    unidade: string;
+    precoUnitario?: number;
+    observacoes?: string;
+    insumos?: Array<{
+      codigo?: string;
+      descricao: string;
+      unidade: string;
+      coeficiente?: number;
+      precoUnitario?: number;
+      tipo?: string;
+    }>;
+  }) => api.post('/base-propria', data).then(r => r.data),
+
+  atualizar: (id: string, data: {
+    codigo?: string;
+    descricao?: string;
+    unidade?: string;
+    precoUnitario?: number;
+    observacoes?: string;
+  }) => api.put(`/base-propria/${id}`, data).then(r => r.data),
+
+  excluir: (id: string) =>
+    api.delete(`/base-propria/${id}`).then(r => r.data),
+
+  adicionarInsumo: (composicaoId: string, data: {
+    codigo?: string;
+    descricao: string;
+    unidade: string;
+    coeficiente?: number;
+    precoUnitario?: number;
+    tipo?: string;
+  }) => api.post(`/base-propria/${composicaoId}/insumos`, data).then(r => r.data),
+
+  editarInsumo: (composicaoId: string, insumoId: string, data: {
+    codigo?: string;
+    descricao?: string;
+    unidade?: string;
+    coeficiente?: number;
+    precoUnitario?: number;
+    tipo?: string;
+  }) => api.put(`/base-propria/${composicaoId}/insumos/${insumoId}`, data).then(r => r.data),
+
+  removerInsumo: (composicaoId: string, insumoId: string) =>
+    api.delete(`/base-propria/${composicaoId}/insumos/${insumoId}`).then(r => r.data),
+};

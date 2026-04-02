@@ -24,6 +24,7 @@ import LoginPage           from './pages/LoginPage';
 import CadastroPage      from './pages/CadastroPage';
 import MinhaContaPage       from './pages/MinhaContaPage';
 import AdminSinapiImport   from './pages/AdminSinapiImport';
+import BasePropria         from './pages/BasePropria';
 import { estaLogado, obterToken } from './lib/auth';
 
 // ─── React Query: configuração global ─────────────────────
@@ -55,14 +56,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/login"    element={<LoginPage />} />
           <Route path="/cadastro" element={<CadastroPage />} />
 
-          {/* /orcamentos/:id tem layout próprio — protegida, NÃO usa AppShell */}
-          <Route element={<RotaProtegida />}>
-            <Route path="/orcamentos/:id" element={<OrcamentoPage />} />
-          </Route>
-
-          {/* Todas as outras rotas protegidas usam AppShell (sidebar unificada) */}
+          {/* Todas as rotas protegidas usam AppShell (sidebar unificada) */}
           <Route element={<RotaProtegida />}>
             <Route element={<AppShellLayout />}>
+              <Route path="/orcamentos/:id"     element={<OrcamentoPage />} />
               <Route path="/orcamentos"         element={<OrcamentosPage />} />
               <Route path="/orcamentos/novo"    element={<NovoOrcamentoPage />} />
               <Route path="/clientes"           element={<PaginaClientes />} />
@@ -72,6 +69,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/cronograma"         element={<CronogramaPage />} />
               <Route path="/sinapi"             element={<SinapiPage />} />
               <Route path="/relatorios"         element={<RelatoriosPage />} />
+              <Route path="/base-propria"       element={<BasePropria />} />
               <Route path="/minha-conta"        element={<MinhaContaPage />} />
               <Route element={<RotaAdmin />}>
                 <Route path="/admin/cub"           element={<AdminCubPage />} />

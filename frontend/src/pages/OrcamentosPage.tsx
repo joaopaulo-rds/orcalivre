@@ -323,6 +323,240 @@ function NovoOrcamentoModal({
   );
 }
 
+// ─── Modal de edição de orçamento existente ───────────────────────────────────
+
+interface EditarOrcamentoModalProps {
+  orcamento: Orcamento;
+  clientes: Cliente[];
+  onClose: () => void;
+  onSalvo: () => void;
+}
+
+function EditarOrcamentoModal({ orcamento, clientes, onClose, onSalvo }: EditarOrcamentoModalProps) {
+  const [nome, setNome] = useState(orcamento.nome || '');
+  const [clienteId, setClienteId] = useState(orcamento.clienteId || '');
+  const [enderecoObra, setEnderecoObra] = useState((orcamento as Orcamento & { enderecoObra?: string | null }).enderecoObra || '');
+  const [areaM2, setAreaM2] = useState((orcamento as Orcamento & { areaM2?: number | null }).areaM2 ? String((orcamento as Orcamento & { areaM2?: number | null }).areaM2) : '');
+  const [estado, setEstado] = useState(orcamento.estado || 'GO');
+  const [desonerado, setDesonerado] = useState(orcamento.desonerado ?? false);
+  const [tipoPCI, setTipoPCI] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const UFS = ['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'];
+
+  async function handleSubmit() {
+    if (!nome.trim()) { setError('Nome do orçamento é obrigatório'); return; }
+    setLoading(true);
+    setError('');
+    try {
+      await orcamentosApi.atualizar(orcamento.id, {
+        nome: nome.trim(),
+        clienteId: clienteId || null,
+        enderecoObra: enderecoObra.trim() || null,
+        areaM2: areaM2 ? parseFloat(areaM2) : null,
+        estado,
+        desonerado,
+      } as unknown as Partial<Orcamento>);
+      onSalvo();
+      onClose();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'Erro ao salvar';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}
+        style={{ width: '520px', maxHeight: '90vh', overflowY: 'auto' }}>
+
+        {/* Header */}
+        <div style={{ background: '#0f172a', padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontSize: 24 }}>✏️</span>
+          <div style={{ flex: 1 }}>
+            <div style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>Editar Orçamento</div>
+            <div style={{ color: '#94a3b8', fontSize: 12 }}>{(orcamento as Orcamento & { numeroOrcamento?: string }).numeroOrcamento}</div>
+          </div>
+          <button onClick={onClose} style={{ color: '#94a3b8', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+        </div>
+
+        {/* Corpo */}
+        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+
+          {/* Nome */}
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              NOME DO ORÇAMENTO *
+            </label>
+            <input
+              className="form-input"
+              value={nome}
+              onChange={e => setNome(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleSubmit()}
+              placeholder="Ex: Casa Residencial — João Silva"
+              style={{ marginTop: 6, width: '100%' }}
+              autoFocus
+            />
+          </div>
+
+          {/* Cliente */}
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              CLIENTE
+            </label>
+            <select
+              className="form-select"
+              value={clienteId}
+              onChange={e => setClienteId(e.target.value)}
+              style={{ marginTop: 6, width: '100%' }}
+            >
+              <option value="">— Sem cliente —</option>
+              {clientes.map(c => (
+                <option key={c.id} value={c.id}>{c.nome}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Endereço */}
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              ENDEREÇO DA OBRA
+            </label>
+            <input
+              className="form-input"
+              value={enderecoObra}
+              onChange={e => setEnderecoObra(e.target.value)}
+              placeholder="Ex: Rua das Flores, 123 — Goiânia/GO"
+              style={{ marginTop: 6, width: '100%' }}
+            />
+          </div>
+
+          {/* Tipo de Orçamento */}
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              TIPO DE ORÇAMENTO
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 8 }}>
+              <button
+                type="button"
+                onClick={() => setTipoPCI(true)}
+                style={{
+                  padding: '14px 12px', borderRadius: 10, border: `2px solid ${tipoPCI ? '#7c3aed' : '#e2e8f0'}`,
+                  background: tipoPCI ? '#f5f3ff' : '#fff', cursor: 'pointer', textAlign: 'left'
+                }}
+              >
+                <div style={{ fontSize: 20, marginBottom: 4 }}>🏦</div>
+                <div style={{ fontWeight: 700, color: tipoPCI ? '#7c3aed' : '#1e293b', fontSize: 14 }}>PCI Caixa</div>
+                <div style={{ fontSize: 11, color: '#64748b' }}>20 capítulos fixos</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTipoPCI(false)}
+                style={{
+                  padding: '14px 12px', borderRadius: 10, border: `2px solid ${!tipoPCI ? '#7c3aed' : '#e2e8f0'}`,
+                  background: !tipoPCI ? '#f5f3ff' : '#fff', cursor: 'pointer', textAlign: 'left'
+                }}
+              >
+                <div style={{ fontSize: 20, marginBottom: 4 }}>📋</div>
+                <div style={{ fontWeight: 700, color: !tipoPCI ? '#7c3aed' : '#1e293b', fontSize: 14 }}>Livre</div>
+                <div style={{ fontSize: 11, color: '#64748b' }}>Capítulos personalizados</div>
+              </button>
+            </div>
+            {tipoPCI && (
+              <div style={{ marginTop: 8, padding: '8px 12px', background: '#f0fdf4', borderRadius: 8, fontSize: 12, color: '#16a34a' }}>
+                ℹ Os 20 capítulos da planilha PCI da Caixa serão mantidos.
+              </div>
+            )}
+          </div>
+
+          {/* Estado + Desonerado */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                ESTADO (UF)
+              </label>
+              <select
+                className="form-select"
+                value={estado}
+                onChange={e => setEstado(e.target.value)}
+                style={{ marginTop: 6, width: '100%' }}
+              >
+                {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                TABELA SINAPI
+              </label>
+              <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setDesonerado(!desonerado)}
+                  style={{
+                    width: 44, height: 24, borderRadius: 12, border: 'none', cursor: 'pointer',
+                    background: desonerado ? '#7c3aed' : '#cbd5e1', position: 'relative', transition: 'background 0.2s'
+                  }}
+                >
+                  <div style={{
+                    width: 18, height: 18, borderRadius: '50%', background: '#fff',
+                    position: 'absolute', top: 3, left: desonerado ? 23 : 3, transition: 'left 0.2s'
+                  }} />
+                </button>
+                <span style={{ fontSize: 13, color: '#475569' }}>{desonerado ? 'Com desoneração' : 'Sem desoneração'}</span>
+              </div>
+              <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+                {desonerado ? 'Contrib. previdenciária sobre receita' : 'INSS sobre folha'}
+              </div>
+            </div>
+          </div>
+
+          {/* Área m² */}
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              ÁREA TOTAL DA OBRA (M²)
+            </label>
+            <div style={{ position: 'relative', marginTop: 6 }}>
+              <input
+                className="form-input"
+                type="number"
+                value={areaM2}
+                onChange={e => setAreaM2(e.target.value)}
+                placeholder="Ex: 120"
+                style={{ width: '100%', paddingRight: 36 }}
+              />
+              <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: 13 }}>m²</span>
+            </div>
+          </div>
+
+          {/* Erro */}
+          {error && (
+            <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '10px 14px', color: '#dc2626', fontSize: 13 }}>
+              {error}
+            </div>
+          )}
+
+          {/* Botões */}
+          <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', marginTop: 4 }}>
+            <button className="btn btn-ghost" onClick={onClose} disabled={loading}>Cancelar</button>
+            <button
+              className="btn btn-primary"
+              onClick={handleSubmit}
+              disabled={!nome.trim() || loading}
+            >
+              {loading ? 'Salvando...' : '✓ Salvar alterações'}
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Helpers para reconstrução do PDF a partir de EstimativaCub ──────────────
 
 const MESES_ABBR = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
@@ -578,12 +812,12 @@ function SecaoEstimativasCub({ clienteId, addToast }: SecaoEstimativasProps) {
 function MenuAcoesOrcamento({
   onDuplicar,
   onRenomear,
-  onTrocarCliente,
+  onEditarInfo,
   onExcluir,
 }: {
   onDuplicar: () => void;
   onRenomear: () => void;
-  onTrocarCliente: () => void;
+  onEditarInfo: () => void;
   onExcluir: () => void;
 }) {
   const [aberto, setAberto] = useState(false);
@@ -629,8 +863,8 @@ function MenuAcoesOrcamento({
           <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onRenomear(); }}>
             <span>✏</span> Renomear
           </button>
-          <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onTrocarCliente(); }}>
-            <span>👤</span> Trocar cliente
+          <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onEditarInfo(); }}>
+            <span>✏️</span> Editar info
           </button>
           <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onDuplicar(); }}>
             <span>⧉</span> Duplicar
@@ -674,8 +908,7 @@ export default function OrcamentosPage() {
   const qc = useQueryClient();
   const [renomearOrc, setRenomearOrc] = useState<{ id: string; nome: string } | null>(null);
   const [novoNome, setNovoNome] = useState('');
-  const [trocarClienteOrc, setTrocarClienteOrc] = useState<{ id: string; nome: string } | null>(null);
-  const [novoClienteId, setNovoClienteId] = useState('');
+  const [editarInfoOrc, setEditarInfoOrc] = useState<Orcamento | null>(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState<{ id: string; nome: string } | null>(null);
   const [processando, setProcessando] = useState(false);
 
@@ -802,22 +1035,6 @@ export default function OrcamentosPage() {
       setNovoNome('');
     } catch {
       addToast('Erro ao renomear', 'error');
-    } finally {
-      setProcessando(false);
-    }
-  }
-
-  async function handleTrocarCliente() {
-    if (!trocarClienteOrc) return;
-    setProcessando(true);
-    try {
-      await orcamentosApi.atualizar(trocarClienteOrc.id, { clienteId: novoClienteId || null });
-      qc.invalidateQueries({ queryKey: ['orcamentos'] });
-      addToast('Cliente atualizado', 'success');
-      setTrocarClienteOrc(null);
-      setNovoClienteId('');
-    } catch {
-      addToast('Erro ao trocar cliente', 'error');
     } finally {
       setProcessando(false);
     }
@@ -988,7 +1205,7 @@ export default function OrcamentosPage() {
                         <MenuAcoesOrcamento
                           onDuplicar={() => handleDuplicar(orc)}
                           onRenomear={() => { setRenomearOrc({ id: orc.id, nome: orc.nome }); setNovoNome(orc.nome); }}
-                          onTrocarCliente={() => { setTrocarClienteOrc({ id: orc.id, nome: orc.nome }); setNovoClienteId(orc.clienteId ?? ''); }}
+                          onEditarInfo={() => setEditarInfoOrc(orc)}
                           onExcluir={() => setConfirmarExclusao({ id: orc.id, nome: orc.nome })}
                         />
                       </div>
@@ -1042,37 +1259,14 @@ export default function OrcamentosPage() {
         </div>
       )}
 
-      {/* Modal Trocar Cliente */}
-      {trocarClienteOrc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setTrocarClienteOrc(null)} />
-          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
-            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">👤</div>
-                <h2 className="font-bold text-sm">Trocar Cliente</h2>
-              </div>
-              <button onClick={() => setTrocarClienteOrc(null)} className="text-slate-400 hover:text-white text-lg leading-none">✕</button>
-            </div>
-            <div className="p-6 space-y-4">
-              <p className="text-sm text-slate-500">Orçamento: <strong className="text-slate-700">{trocarClienteOrc.nome}</strong></p>
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Cliente</label>
-                <select value={novoClienteId} onChange={e => setNovoClienteId(e.target.value)}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white">
-                  <option value="">— Sem cliente —</option>
-                  {clientes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
-                </select>
-              </div>
-              <div className="flex gap-3">
-                <button onClick={() => setTrocarClienteOrc(null)} className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">Cancelar</button>
-                <button onClick={handleTrocarCliente} disabled={processando} className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50 rounded-lg transition-colors">
-                  {processando ? 'Salvando…' : 'Confirmar'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* Modal Editar Info */}
+      {editarInfoOrc && (
+        <EditarOrcamentoModal
+          orcamento={editarInfoOrc}
+          clientes={clientes}
+          onClose={() => setEditarInfoOrc(null)}
+          onSalvo={() => { qc.invalidateQueries({ queryKey: ['orcamentos'] }); }}
+        />
       )}
 
       {/* Modal Confirmar Exclusão */}

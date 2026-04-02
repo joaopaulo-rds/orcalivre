@@ -15,7 +15,7 @@ import {
 } from '../hooks/useOrcamento';
 import { useQueryClient } from '@tanstack/react-query';
 import type { OrcamentoItemNode } from '../lib/api';
-import { api, sinapiApi, orcamentosApi } from '../lib/api';
+import { api, sinapiApi, orcamentosApi, basePropiaApi } from '../lib/api';
 import type { AtualizacaoPrecosSinapiPreview } from '../lib/api';
 import type { Composicao } from '../types/sinapi';
 import { NOMES_UFS } from '../types/sinapi';
@@ -194,7 +194,7 @@ function SinapiModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col"
+      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
         style={{ width: '80vw', height: '70vh', maxWidth: 1200 }}>
 
         {/* Header */}
@@ -368,6 +368,193 @@ function SinapiModal({
           desonerado={desonerado}
         />
       )}
+    </div>
+  );
+}
+
+// ─── Modal Base Própria ───────────────────────────────────────
+interface ModalBasePropriaProps {
+  orcamentoId: string;
+  capitulos: Array<{ id: string; codigo?: string; descricao: string }>;
+  onClose: () => void;
+  onAdicionado: (msg: string) => void;
+}
+
+function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: ModalBasePropriaProps) {
+  const [busca, setBusca] = useState('');
+  const [buscaDebounced, setBuscaDebounced] = useState('');
+  const [composicoes, setComposicoes] = useState<Array<{
+    id: string; codigo: string; descricao: string; unidade: string;
+    precoUnitario: number; insumos: Array<{ coeficiente: number; precoUnitario: number }>;
+  }>>([]);
+  const [carregando, setCarregando] = useState(false);
+  const [capituloSelecionado, setCapituloSelecionado] = useState(capitulos[0]?.id || '');
+  const [adicionando, setAdicionando] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+
+  function calcularTotal(insumos: Array<{ coeficiente: number; precoUnitario: number }>) {
+    return insumos.reduce((acc, ins) => acc + ins.coeficiente * ins.precoUnitario, 0);
+  }
+
+  function fmtMoeda(v: number) {
+    return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setBuscaDebounced(busca);
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [busca]);
+
+  useEffect(() => {
+    buscarComposicoes(1);
+  }, [buscaDebounced]);
+
+  async function buscarComposicoes(novaPagina = 1) {
+    setCarregando(true);
+    try {
+      const res = await basePropiaApi.listar({ busca: buscaDebounced, page: novaPagina, limit: 15 });
+      setComposicoes(res.composicoes || []);
+      setTotalPages(res.totalPages || 1);
+      setTotal(res.total || 0);
+      setPage(novaPagina);
+    } catch {
+      setComposicoes([]);
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function handleAdicionar(comp: { id: string; codigo: string; descricao: string; unidade: string; insumos: Array<{ coeficiente: number; precoUnitario: number }> }) {
+    if (!capituloSelecionado) return;
+    setAdicionando(comp.id);
+    try {
+      const precoUnitario = calcularTotal(comp.insumos);
+      await api.post(`/orcamentos/${orcamentoId}/itens`, {
+        nivel: 3,
+        parentId: capituloSelecionado,
+        descricao: comp.descricao,
+        unidade: comp.unidade,
+        quantidade: 1,
+        precoUnitario,
+        codigo: comp.codigo,
+        fonte: 'PROPRIO',
+      });
+      onAdicionado(`✓ "${comp.descricao.substring(0, 40)}..." adicionado ao orçamento`);
+    } catch {
+      // silencioso
+    } finally {
+      setAdicionando(null);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
+        style={{ width: '75vw', maxWidth: 1000, height: '75vh' }}>
+
+        {/* Header */}
+        <div style={{ background: '#0f172a', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
+          <span style={{ fontSize: 20 }}>🧱</span>
+          <div style={{ flex: 1, color: '#fff', fontWeight: 700, fontSize: 16 }}>Base Própria</div>
+          <button onClick={onClose} style={{ color: '#94a3b8', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+        </div>
+
+        {/* Seletor de capítulo + busca */}
+        <div style={{ padding: '12px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', gap: 10, flexShrink: 0 }}>
+          <select
+            value={capituloSelecionado}
+            onChange={e => setCapituloSelecionado(e.target.value)}
+            style={{ padding: '7px 10px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 13, minWidth: 200, background: '#fff' }}
+          >
+            {capitulos.map(c => (
+              <option key={c.id} value={c.id}>
+                {c.codigo ? `${c.codigo} — ` : ''}{c.descricao}
+              </option>
+            ))}
+          </select>
+          <input
+            style={{ flex: 1, padding: '7px 12px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 13 }}
+            placeholder="Buscar na base própria..."
+            value={busca}
+            onChange={e => setBusca(e.target.value)}
+            autoFocus
+          />
+        </div>
+
+        {/* Total de resultados */}
+        {total > 0 && (
+          <div style={{ padding: '6px 20px', fontSize: 12, color: '#64748b', borderBottom: '1px solid #f1f5f9', flexShrink: 0 }}>
+            {total} composição{total !== 1 ? 'ões' : ''} encontrada{total !== 1 ? 's' : ''}
+          </div>
+        )}
+
+        {/* Lista de composições */}
+        <div style={{ flex: 1, overflowY: 'auto' }}>
+          {carregando && (
+            <div style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>Carregando...</div>
+          )}
+          {!carregando && composicoes.length === 0 && (
+            <div style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>
+              <div style={{ fontSize: 32, marginBottom: 8 }}>🧱</div>
+              {buscaDebounced ? 'Nenhuma composição encontrada' : 'Nenhuma composição cadastrada na Base Própria'}
+            </div>
+          )}
+          {composicoes.map(comp => {
+            const precoFinal = calcularTotal(comp.insumos);
+            return (
+              <div key={comp.id} style={{ padding: '12px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 11, fontFamily: 'monospace', background: '#f3f0ff', color: '#7c3aed', padding: '2px 7px', borderRadius: 4, fontWeight: 600 }}>
+                      {comp.codigo}
+                    </span>
+                    <span style={{ fontSize: 13, color: '#1e293b', fontWeight: 500 }}>{comp.descricao}</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>
+                    {comp.unidade} · {comp.insumos.length} insumo{comp.insumos.length !== 1 ? 's' : ''}
+                  </div>
+                </div>
+                <div style={{ fontWeight: 700, color: '#059669', fontSize: 14, whiteSpace: 'nowrap' }}>
+                  {fmtMoeda(precoFinal)}
+                </div>
+                <button
+                  onClick={() => handleAdicionar(comp)}
+                  disabled={adicionando === comp.id || !capituloSelecionado}
+                  style={{
+                    padding: '6px 14px', borderRadius: 8, border: '1px solid #7c3aed',
+                    background: adicionando === comp.id ? '#f3f0ff' : '#7c3aed',
+                    color: adicionando === comp.id ? '#7c3aed' : '#fff',
+                    fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap'
+                  }}
+                >
+                  {adicionando === comp.id ? '...' : '+ Adicionar'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Paginação */}
+        {totalPages > 1 && (
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '10px 0', borderTop: '1px solid #e2e8f0', flexShrink: 0 }}>
+            <button onClick={() => buscarComposicoes(page - 1)} disabled={page === 1}
+              style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', cursor: 'pointer', fontSize: 13 }}>
+              ← Anterior
+            </button>
+            <span style={{ fontSize: 13, color: '#64748b', padding: '5px 12px' }}>{page} / {totalPages}</span>
+            <button onClick={() => buscarComposicoes(page + 1)} disabled={page === totalPages}
+              style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', cursor: 'pointer', fontSize: 13 }}>
+              Próxima →
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -629,6 +816,483 @@ function MenuAcoes({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+// ─── Modal de detalhamento Base Própria ───────────────────
+interface ModalDetalhamentoBPProps {
+  codigo: string;
+  descricao: string;
+  onClose: () => void;
+}
+
+function ModalDetalhamentoBP({ codigo, descricao, onClose }: ModalDetalhamentoBPProps) {
+  const [composicao, setComposicao] = useState<{
+    codigo: string; descricao: string; unidade: string;
+    precoUnitario: number;
+    insumos: Array<{ id: string; tipo: string; descricao: string; unidade: string; coeficiente: number; precoUnitario: number }>;
+  } | null>(null);
+  const [carregando, setCarregando] = useState(true);
+
+  const totalInsumos = composicao
+    ? composicao.insumos.reduce((acc, ins) => acc + ins.coeficiente * ins.precoUnitario, 0)
+    : 0;
+
+  useEffect(() => {
+    async function carregar() {
+      setCarregando(true);
+      try {
+        const res = await basePropiaApi.listar({ busca: codigo, limit: 5 });
+        const comp = res.composicoes?.find((c: { codigo: string }) => c.codigo === codigo);
+        if (comp) setComposicao(comp);
+      } catch {
+        setComposicao(null);
+      } finally {
+        setCarregando(false);
+      }
+    }
+    carregar();
+  }, [codigo]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
+        style={{ width: '75vw', maxWidth: 1100, maxHeight: '80vh' }}>
+
+        {/* Header — igual ao ModalDetalhamento */}
+        <div className="flex items-center gap-3 px-6 py-4 rounded-t-xl" style={{ background: '#0f172a' }}>
+          <span className="text-2xl">👁</span>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs text-slate-400 font-medium mb-0.5">Detalhamento Analítico</div>
+            <div className="text-white text-sm font-semibold leading-snug line-clamp-2">{descricao}</div>
+          </div>
+          <button onClick={onClose} className="text-slate-400 hover:text-white text-xl leading-none ml-2" style={{ background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
+        </div>
+
+        {/* Barra de info — igual ao ModalDetalhamento */}
+        {composicao && (
+          <div className="flex items-center gap-6 px-6 py-2.5 border-b border-slate-100 text-sm flex-shrink-0">
+            <span className="text-slate-500">Código: <strong className="text-slate-700">{composicao.codigo}</strong></span>
+            <span className="text-slate-500">Unidade: <strong className="text-slate-700">{composicao.unidade}</strong></span>
+            <span className="text-slate-500">Custo total: <strong className="text-emerald-600">
+              R$ {totalInsumos.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </strong></span>
+            <span style={{ fontSize: 11, fontWeight: 700, background: '#dcfce7', color: '#166534', padding: '2px 8px', borderRadius: 4 }}>PRÓPRIA</span>
+          </div>
+        )}
+
+        {/* Conteúdo com scroll */}
+        <div className="flex-1 overflow-auto">
+          {carregando && (
+            <div className="flex items-center justify-center py-16 text-slate-400">Carregando...</div>
+          )}
+          {!carregando && !composicao && (
+            <div className="flex items-center justify-center py-16 text-slate-400">Composição não encontrada</div>
+          )}
+          {!carregando && composicao && composicao.insumos.length === 0 && (
+            <div className="flex items-center justify-center py-16 text-slate-400 italic">Nenhum insumo cadastrado nesta composição</div>
+          )}
+          {composicao && !carregando && composicao.insumos.length > 0 && (
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10">
+                <tr className="text-left text-xs text-slate-400 uppercase bg-slate-50 border-b border-slate-200">
+                  <th className="px-4 py-3 font-medium">Tipo</th>
+                  <th className="px-4 py-3 font-medium">Descrição</th>
+                  <th className="px-4 py-3 font-medium text-center">Und</th>
+                  <th className="px-4 py-3 font-medium text-right">Coeficiente</th>
+                  <th className="px-4 py-3 font-medium text-right">R$/Un</th>
+                  <th className="px-4 py-3 font-medium text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {composicao.insumos.map(ins => (
+                  <tr key={ins.id} className="border-b border-slate-100 hover:bg-slate-50">
+                    <td className="px-4 py-2.5">
+                      <span className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${
+                        ins.tipo === 'MATERIAL' ? 'bg-blue-50 text-blue-600' :
+                        ins.tipo === 'MAO_DE_OBRA' ? 'bg-purple-50 text-purple-600' :
+                        'bg-amber-50 text-amber-600'
+                      }`}>
+                        {ins.tipo === 'MATERIAL' ? 'Insumo' : ins.tipo === 'MAO_DE_OBRA' ? 'Composição' : 'Equipamento'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-700 text-xs">{ins.descricao}</td>
+                    <td className="px-4 py-2.5 text-center text-slate-500 text-xs">{ins.unidade}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-slate-600 text-xs">
+                      {Number(ins.coeficiente).toLocaleString('pt-BR', { maximumFractionDigits: 6 })}
+                    </td>
+                    <td className="px-4 py-2.5 text-right text-xs">
+                      <span className="text-slate-500 font-medium">
+                        R$ {Number(ins.precoUnitario).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-right text-xs text-emerald-700 font-medium" style={{ minWidth: 110 }}>
+                      R$ {(ins.coeficiente * ins.precoUnitario).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {/* Rodapé */}
+        <div className="flex justify-end px-6 py-3 border-t border-slate-100 flex-shrink-0">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" style={{ background: 'none', border: '1px solid #e2e8f0', cursor: 'pointer' }}>
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Modal de edição de item ──────────────────────────────
+interface ModalEditarItemProps {
+  item: OrcamentoItemNode;
+  orcamentoId: string;
+  onClose: () => void;
+  onSalvo: (msg: string) => void;
+}
+
+function ModalEditarItem({ item, orcamentoId, onClose, onSalvo }: ModalEditarItemProps) {
+  const queryClient = useQueryClient();
+  const [descricao, setDescricao] = useState(item.descricao || '');
+  const [unidade, setUnidade] = useState(item.unidade || '');
+  const [quantidade, setQuantidade] = useState(String(item.quantidade || 1));
+  const [insumos, setInsumos] = useState<Array<{
+    id: string; descricao: string; unidade: string;
+    coeficiente: number; precoUnitario: number; tipo: string; usouFallbackSP?: boolean;
+  }>>([]);
+  const [carregandoInsumos, setCarregandoInsumos] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [adicionandoInsumo, setAdicionandoInsumo] = useState(false);
+  const [novoInsumo, setNovoInsumo] = useState({
+    descricao: '', unidade: '', coeficiente: '1', precoUnitario: '', tipo: 'MATERIAL'
+  });
+
+  const isPropria = item.codigo?.startsWith('BP-') ?? false;
+  const isSinapi = !isPropria && !!item.codigo;
+
+  function fmtMoeda(v: number) {
+    return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  const totalInsumos = insumos.reduce((acc, ins) => acc + ins.coeficiente * ins.precoUnitario, 0);
+
+  useEffect(() => {
+    async function carregarInsumos() {
+      setCarregandoInsumos(true);
+      try {
+        if (isPropria && item.codigo) {
+          const res = await basePropiaApi.listar({ busca: item.codigo, limit: 1 });
+          const comp = (res.composicoes || [])[0];
+          if (comp) setInsumos(comp.insumos || []);
+        } else if (isSinapi && item.codigo) {
+          const detalhe = await sinapiApi.detalheComposicao(item.codigo, 'GO');
+          setInsumos((detalhe.itens || []).map((it: {
+            itemTipo: string; itemCodigo: string; itemDescricao?: string;
+            unidade?: string; coeficiente: string | number; precoUnitario?: string | number | null; usouFallbackSP?: boolean;
+          }) => ({
+            id: `sinapi-${it.itemCodigo}`,
+            descricao: it.itemDescricao || it.itemCodigo,
+            unidade: it.unidade || 'UN',
+            coeficiente: Number(it.coeficiente) || 1,
+            precoUnitario: Number(it.precoUnitario) || 0,
+            tipo: it.itemTipo === 'COMPOSICAO' ? 'MAO_DE_OBRA' : 'MATERIAL',
+            usouFallbackSP: it.usouFallbackSP ?? false,
+          })));
+        }
+      } catch {
+        setInsumos([]);
+      } finally {
+        setCarregandoInsumos(false);
+      }
+    }
+    carregarInsumos();
+  }, []);
+
+  function handleAdicionarInsumo() {
+    if (!novoInsumo.descricao.trim() || !novoInsumo.unidade.trim()) return;
+    setInsumos(prev => [...prev, {
+      id: `temp-${Date.now()}`,
+      descricao: novoInsumo.descricao.trim(),
+      unidade: novoInsumo.unidade.trim(),
+      coeficiente: parseFloat(novoInsumo.coeficiente) || 1,
+      precoUnitario: parseFloat(novoInsumo.precoUnitario) || 0,
+      tipo: novoInsumo.tipo,
+    }]);
+    setNovoInsumo({ descricao: '', unidade: '', coeficiente: '1', precoUnitario: '', tipo: 'MATERIAL' });
+    setAdicionandoInsumo(false);
+  }
+
+  async function handleSalvar() {
+    if (!descricao.trim() || !unidade.trim()) {
+      setError('Descrição e unidade são obrigatórios');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const precoUnitario = totalInsumos > 0 ? totalInsumos : Number(item.precoUnitario);
+
+      if (isSinapi) {
+        // Criar nova composição na Base Própria com os insumos editados
+        const novaComp = await basePropiaApi.criar({
+          descricao: descricao.trim(),
+          unidade: unidade.trim(),
+          precoUnitario: 0,
+          insumos: insumos.map(ins => ({
+            descricao: ins.descricao,
+            unidade: ins.unidade,
+            coeficiente: ins.coeficiente,
+            precoUnitario: ins.precoUnitario,
+            tipo: ins.tipo,
+          })),
+        });
+        await api.put(`/orcamentos/${orcamentoId}/itens/${item.id}`, {
+          descricao: descricao.trim(),
+          unidade: unidade.trim(),
+          quantidade: parseFloat(quantidade) || 1,
+          precoUnitario,
+          codigo: novaComp.codigo,
+        });
+        queryClient.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+        onSalvo(`✓ Item convertido para Base Própria (${novaComp.codigo})`);
+      } else if (isPropria) {
+        // Buscar composição da Base Própria pelo código
+        const resBP = await basePropiaApi.listar({ busca: item.codigo!, limit: 1 });
+        const compBP = (resBP.composicoes || [])[0];
+        if (compBP) {
+          await basePropiaApi.atualizar(compBP.id, {
+            descricao: descricao.trim(),
+            unidade: unidade.trim(),
+          });
+          const insumosOriginais: Array<{ id: string; coeficiente: number; precoUnitario: number }> = compBP.insumos || [];
+          const idsAtuais = insumos.filter(i => !i.id.startsWith('temp-') && !i.id.startsWith('sinapi-')).map(i => i.id);
+          for (const ins of insumosOriginais) {
+            if (!idsAtuais.includes(ins.id)) await basePropiaApi.removerInsumo(compBP.id, ins.id);
+          }
+          const originaisMap = Object.fromEntries(insumosOriginais.map(i => [i.id, i]));
+          for (const ins of insumos.filter(i => !i.id.startsWith('temp-') && !i.id.startsWith('sinapi-'))) {
+            const original = originaisMap[ins.id];
+            if (original && (original.coeficiente !== ins.coeficiente || original.precoUnitario !== ins.precoUnitario)) {
+              await basePropiaApi.editarInsumo(compBP.id, ins.id, {
+                coeficiente: ins.coeficiente,
+                precoUnitario: ins.precoUnitario,
+              });
+            }
+          }
+          for (const ins of insumos.filter(i => i.id.startsWith('temp-'))) {
+            await basePropiaApi.adicionarInsumo(compBP.id, {
+              descricao: ins.descricao,
+              unidade: ins.unidade,
+              coeficiente: ins.coeficiente,
+              precoUnitario: ins.precoUnitario,
+              tipo: ins.tipo,
+            });
+          }
+        }
+        await api.put(`/orcamentos/${orcamentoId}/itens/${item.id}`, {
+          descricao: descricao.trim(),
+          unidade: unidade.trim(),
+          quantidade: parseFloat(quantidade) || 1,
+          precoUnitario,
+        });
+        queryClient.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+        onSalvo('✓ Item atualizado com sucesso');
+      } else {
+        // Item manual — atualiza apenas o item do orçamento
+        await api.put(`/orcamentos/${orcamentoId}/itens/${item.id}`, {
+          descricao: descricao.trim(),
+          unidade: unidade.trim(),
+          quantidade: parseFloat(quantidade) || 1,
+          precoUnitario: Number(item.precoUnitario),
+        });
+        queryClient.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+        onSalvo('✓ Item atualizado com sucesso');
+      }
+      onClose();
+    } catch {
+      setError('Erro ao salvar. Tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' };
+  const tipoBadge = (tipo: string) => ({
+    background: tipo === 'MATERIAL' ? '#dbeafe' : tipo === 'MAO_DE_OBRA' ? '#dcfce7' : '#fef3c7',
+    color: tipo === 'MATERIAL' ? '#1d4ed8' : tipo === 'MAO_DE_OBRA' ? '#166534' : '#92400e',
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
+        style={{ width: '80vw', maxWidth: 1100, height: '80vh' }}>
+
+        {/* Header */}
+        <div style={{ background: '#0f172a', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
+          <span style={{ fontSize: 20 }}>✏️</span>
+          <div style={{ flex: 1 }}>
+            <div style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>
+              Editar Item {isSinapi ? '— será salvo na Base Própria' : isPropria ? `— ${item.codigo}` : ''}
+            </div>
+            {isSinapi && (
+              <div style={{ color: '#94a3b8', fontSize: 12, marginTop: 2 }}>
+                Este item SINAPI será convertido para a sua Base Própria com um novo código BP
+              </div>
+            )}
+          </div>
+          {totalInsumos > 0 && (
+            <span style={{ color: '#10b981', fontWeight: 700, fontSize: 16 }}>{fmtMoeda(totalInsumos)}</span>
+          )}
+          <button onClick={onClose} style={{ color: '#94a3b8', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+        </div>
+
+        {/* Campos principais */}
+        <div style={{ padding: '16px 24px', borderBottom: '1px solid #e2e8f0', flexShrink: 0, display: 'grid', gridTemplateColumns: '1fr 90px 90px', gap: 12 }}>
+          <div>
+            <label style={labelStyle}>DESCRIÇÃO *</label>
+            <input className="form-input" value={descricao} onChange={e => setDescricao(e.target.value)}
+              style={{ marginTop: 4, width: '100%' }} autoFocus />
+          </div>
+          <div>
+            <label style={labelStyle}>UNIDADE</label>
+            <input className="form-input" value={unidade} onChange={e => setUnidade(e.target.value)}
+              style={{ marginTop: 4, width: '100%' }} />
+          </div>
+          <div>
+            <label style={labelStyle}>QUANTIDADE</label>
+            <input className="form-input" type="number" value={quantidade} onChange={e => setQuantidade(e.target.value)}
+              style={{ marginTop: 4, width: '100%' }} />
+          </div>
+        </div>
+
+        {/* Tabela de insumos */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '0 24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0' }}>
+            <span style={{ ...labelStyle, fontSize: 11 }}>INSUMOS {insumos.length > 0 && `(${insumos.length})`}</span>
+            {!adicionandoInsumo && (
+              <button className="btn btn-outline btn-sm" onClick={() => setAdicionandoInsumo(true)}>+ Adicionar</button>
+            )}
+          </div>
+
+          {carregandoInsumos && (
+            <div style={{ textAlign: 'center', padding: 20, color: '#94a3b8' }}>Carregando insumos...</div>
+          )}
+
+          {!carregandoInsumos && insumos.length === 0 && !adicionandoInsumo && (
+            <div style={{ fontSize: 13, color: '#94a3b8', fontStyle: 'italic', padding: '8px 0' }}>
+              Nenhum insumo — clique em "+ Adicionar" para incluir
+            </div>
+          )}
+
+          {!carregandoInsumos && insumos.length > 0 && (
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ background: '#f8fafc' }}>
+                  {['TIPO', 'DESCRIÇÃO', 'UN', 'COEF.', 'R$/UN', 'TOTAL', ''].map(col => (
+                    <th key={col} style={{ padding: '8px 12px', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', textAlign: 'left', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, background: '#f8fafc' }}>{col}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {insumos.map(ins => (
+                  <tr key={ins.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <td style={{ padding: '8px 12px' }}>
+                      <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 3, ...tipoBadge(ins.tipo) }}>
+                        {ins.tipo === 'MATERIAL' ? 'MAT' : ins.tipo === 'MAO_DE_OBRA' ? 'MO' : 'EQP'}
+                      </span>
+                    </td>
+                    <td style={{ padding: '8px 12px', fontSize: 13, color: '#334155' }}>{ins.descricao}</td>
+                    <td style={{ padding: '8px 12px', fontSize: 11, color: '#64748b' }}>{ins.unidade}</td>
+                    <td style={{ padding: '8px 12px' }}>
+                      <input type="number" value={ins.coeficiente}
+                        onChange={e => setInsumos(prev => prev.map(i => i.id === ins.id ? { ...i, coeficiente: parseFloat(e.target.value) || 0 } : i))}
+                        style={{ width: 70, padding: '3px 6px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 12, textAlign: 'right' }} />
+                    </td>
+                    <td style={{ padding: '8px 12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <input type="number" value={ins.precoUnitario}
+                          onChange={e => setInsumos(prev => prev.map(i => i.id === ins.id ? { ...i, precoUnitario: parseFloat(e.target.value) || 0 } : i))}
+                          style={{ width: 90, padding: '3px 6px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 12, textAlign: 'right' }} />
+                        {ins.usouFallbackSP && (
+                          <span style={{ fontSize: 10, fontWeight: 700, background: '#fef3c7', color: '#92400e', padding: '1px 5px', borderRadius: 3 }}>ref. SP</span>
+                        )}
+                      </div>
+                    </td>
+                    <td style={{ padding: '8px 12px', fontSize: 12, fontWeight: 600, color: '#059669' }}>{fmtMoeda(ins.coeficiente * ins.precoUnitario)}</td>
+                    <td style={{ padding: '8px 12px' }}>
+                      <button onClick={() => setInsumos(prev => prev.filter(i => i.id !== ins.id))}
+                        style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 16 }}>×</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {adicionandoInsumo && (
+            <div style={{ background: '#f8fafc', borderRadius: 8, padding: 12, marginTop: 8, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr 80px 80px 110px', gap: 8, alignItems: 'end' }}>
+                <div>
+                  <label style={labelStyle}>TIPO</label>
+                  <select className="form-select" value={novoInsumo.tipo} onChange={e => setNovoInsumo(p => ({ ...p, tipo: e.target.value }))}
+                    style={{ marginTop: 3, width: '100%' }}>
+                    <option value="MATERIAL">Material</option>
+                    <option value="MAO_DE_OBRA">Mão de Obra</option>
+                    <option value="EQUIPAMENTO">Equipamento</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={labelStyle}>DESCRIÇÃO *</label>
+                  <input className="form-input" value={novoInsumo.descricao} onChange={e => setNovoInsumo(p => ({ ...p, descricao: e.target.value }))}
+                    placeholder="Descrição do insumo" style={{ marginTop: 3, width: '100%' }} autoFocus />
+                </div>
+                <div>
+                  <label style={labelStyle}>UN *</label>
+                  <input className="form-input" value={novoInsumo.unidade} onChange={e => setNovoInsumo(p => ({ ...p, unidade: e.target.value }))}
+                    style={{ marginTop: 3, width: '100%' }} />
+                </div>
+                <div>
+                  <label style={labelStyle}>COEF.</label>
+                  <input className="form-input" type="number" value={novoInsumo.coeficiente} onChange={e => setNovoInsumo(p => ({ ...p, coeficiente: e.target.value }))}
+                    style={{ marginTop: 3, width: '100%' }} />
+                </div>
+                <div>
+                  <label style={labelStyle}>R$/UN</label>
+                  <input className="form-input" type="number" value={novoInsumo.precoUnitario} onChange={e => setNovoInsumo(p => ({ ...p, precoUnitario: e.target.value }))}
+                    placeholder="0,00" style={{ marginTop: 3, width: '100%' }} />
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="btn btn-ghost btn-sm" onClick={() => setAdicionandoInsumo(false)}>Cancelar</button>
+                <button className="btn btn-primary btn-sm" onClick={handleAdicionarInsumo}
+                  disabled={!novoInsumo.descricao.trim() || !novoInsumo.unidade.trim()}>+ Adicionar</button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Rodapé */}
+        <div style={{ padding: '16px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+          <div style={{ fontSize: 14, color: '#475569' }}>
+            Total: <strong style={{ color: '#059669', fontSize: 16 }}>{fmtMoeda(totalInsumos)}</strong>
+          </div>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            {error && <span style={{ fontSize: 13, color: '#dc2626' }}>{error}</span>}
+            <button className="btn btn-ghost" onClick={onClose} disabled={loading}>Cancelar</button>
+            <button className="btn btn-primary" onClick={handleSalvar} disabled={loading || !descricao.trim()}>
+              {loading ? 'Salvando...' : isSinapi ? '✓ Converter para Base Própria' : '✓ Salvar alterações'}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -976,9 +1640,11 @@ export default function OrcamentoPage() {
   // ─── Estado de edição inline da descrição ─────────────────
   const [editRowId, setEditRowId]   = useState<string | null>(null);
   const [editValue, setEditValue]   = useState('');
+  const [editandoItem, setEditandoItem] = useState<OrcamentoItemNode | null>(null);
   const [moverItem, setMoverItem]   = useState<{ id: string; descricao: string } | null>(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState<{ id: string; descricao: string } | null>(null);
   const [verDetalhamento, setVerDetalhamento] = useState<{ codigo: string; descricao: string } | null>(null);
+  const [verDetalhamentoBP, setVerDetalhamentoBP] = useState<{ codigo: string; descricao: string } | null>(null);
   // Ref para cancelar o onBlur quando Escape é pressionado
   const editCancelledRef            = useRef(false);
 
@@ -1035,12 +1701,7 @@ export default function OrcamentoPage() {
 
   const handleMoverItem = useCallback(async (itemId: string, novoCapituloId: string) => {
     try {
-      const resp = await fetch(`/api/orcamentos/${orcamentoId}/itens/${itemId}/mover`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ novoCapituloId }),
-      });
-      if (!resp.ok) throw new Error('Erro ao mover item');
+      await api.put(`/orcamentos/${orcamentoId}/itens/${itemId}/mover`, { novoCapituloId });
       toast('Item movido com sucesso', 'success');
       queryClient.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
       queryClient.refetchQueries({ queryKey: KEYS.orcamento(orcamentoId) });
@@ -1134,31 +1795,27 @@ export default function OrcamentoPage() {
 
   // ─── Loading / Error states ────────────────────────────────
   if (isLoading) return (
-    <div className="app">
-      <SidebarStatic />
-      <div className="main">
-        <div className="topbar">
-          <div className="topbar-left">
-            <div className="skel" style={{ width: 200, height: 18 }} />
-          </div>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', height: '100%' }}>
+      <style>{CSS}</style>
+      <div className="topbar">
+        <div className="topbar-left">
+          <div className="skel" style={{ width: 200, height: 18 }} />
         </div>
-        <div style={{ padding: 24 }}><TableSkeleton /></div>
       </div>
+      <div style={{ padding: 24 }}><TableSkeleton /></div>
     </div>
   );
 
   if (isError) return (
-    <div className="app">
-      <SidebarStatic />
-      <div className="main" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ textAlign: 'center', padding: 40 }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
-          <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Erro ao carregar orçamento</div>
-          <div style={{ color: '#64748b', marginBottom: 24 }}>{(error as Error)?.message}</div>
-          <button className="btn btn-primary" onClick={() => navigate('/orcamentos')}>
-            ← Voltar para orçamentos
-          </button>
-        </div>
+    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <style>{CSS}</style>
+      <div style={{ textAlign: 'center', padding: 40 }}>
+        <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
+        <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Erro ao carregar orçamento</div>
+        <div style={{ color: '#64748b', marginBottom: 24 }}>{(error as Error)?.message}</div>
+        <button className="btn btn-primary" onClick={() => navigate('/orcamentos')}>
+          ← Voltar para orçamentos
+        </button>
       </div>
     </div>
   );
@@ -1168,10 +1825,7 @@ export default function OrcamentoPage() {
     <>
       <style>{CSS}</style>
 
-      <div className="app">
-        <SidebarStatic activeRoute="orcamentos" />
-
-        <div className="main">
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', height: '100%' }}>
           {/* Topbar */}
           <div className="topbar">
             <div className="topbar-left">
@@ -1423,7 +2077,13 @@ export default function OrcamentoPage() {
                         {/* Base */}
                         <td>
                           <div className="td-inner">
-                            {row.nivel === 3 && (() => {
+                            {row.nivel === 3 && row.codigo?.startsWith('BP-') && (
+                              <span style={{
+                                fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 4,
+                                background: '#dcfce7', color: '#166534', border: '1px solid #bbf7d0'
+                              }}>PRÓPRIA</span>
+                            )}
+                            {row.nivel === 3 && !row.codigo?.startsWith('BP-') && (() => {
                               const codigo = row.codigo ?? '';
                               const editado = codigo.startsWith('E');
                               const fonte = row.insumo?.fonte ?? 'SINAPI';
@@ -1514,7 +2174,9 @@ export default function OrcamentoPage() {
                         <td style={{ whiteSpace: 'nowrap' }}>
                           <div className="td-inner right">
                             {row.nivel === 3 && (
-                              <EditCell value={row.precoUnitario} prefix="R$ " onSave={v => handleEditItem(row.id, 'precoUnitario', v)} />
+                              <span style={{ fontFamily: 'monospace', fontSize: 13 }}>
+                                R$ {Number(row.precoUnitario).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </span>
                             )}
                           </div>
                         </td>
@@ -1535,7 +2197,14 @@ export default function OrcamentoPage() {
                               <button
                                 className="action-btn-olho"
                                 title="Ver detalhamento analítico"
-                                onClick={e => { e.stopPropagation(); setVerDetalhamento({ codigo: row.codigo!, descricao: row.descricao }); }}
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  if (row.codigo?.startsWith('BP-')) {
+                                    setVerDetalhamentoBP({ codigo: row.codigo!, descricao: row.descricao });
+                                  } else {
+                                    setVerDetalhamento({ codigo: row.codigo!, descricao: row.descricao });
+                                  }
+                                }}
                               >
                                 👁
                               </button>
@@ -1562,7 +2231,7 @@ export default function OrcamentoPage() {
                               </div>
                             ) : row.nivel === 3 ? (
                               <MenuAcoes
-                                onEditar={() => toast('Funcionalidade de edição em breve', 'info')}
+                                onEditar={() => setEditandoItem(row)}
                                 onMover={() => setMoverItem({ id: row.id, descricao: row.descricao })}
                                 onExcluir={() => setConfirmarExclusao({ id: row.id, descricao: row.descricao })}
                               />
@@ -1578,7 +2247,6 @@ export default function OrcamentoPage() {
           </div>
 
         </div>
-      </div>
 
       {/* Modal SINAPI */}
       <SinapiModal
@@ -1630,91 +2298,46 @@ export default function OrcamentoPage() {
         />
       )}
 
-      {modalBasePropriaOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setModalBasePropriaOpen(false)} />
-          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
-            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-violet-500 rounded-lg flex items-center justify-center text-sm">📦</div>
-                <h2 className="font-bold text-sm">Base Própria</h2>
-              </div>
-              <button onClick={() => setModalBasePropriaOpen(false)} className="text-slate-400 hover:text-white transition-colors text-lg leading-none">✕</button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div className="flex items-center justify-center text-5xl py-4">🚧</div>
-              <h3 className="text-center text-lg font-bold text-slate-800">Funcionalidade em desenvolvimento</h3>
-              <p className="text-center text-sm text-slate-500 leading-relaxed">
-                A <strong>Base Própria</strong> permitirá que você crie e gerencie um banco de composições personalizadas com preços e serviços da sua realidade regional — funcionando igual à Base SINAPI, mas com seus próprios dados.
-              </p>
-              <p className="text-center text-xs text-slate-400">Esta funcionalidade estará disponível em breve.</p>
-              <button
-                onClick={() => setModalBasePropriaOpen(false)}
-                className="w-full px-4 py-2.5 text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 rounded-lg transition-colors"
-              >
-                Entendi
-              </button>
-            </div>
-          </div>
-        </div>
+      {modalBasePropriaOpen && orc && (
+        <ModalBasePropria
+          orcamentoId={orcamentoId}
+          capitulos={allFlat.filter(r => r.nivel === 1).map(r => ({
+            id: r.id,
+            codigo: r.codigo ?? undefined,
+            descricao: r.descricao,
+          }))}
+          onClose={() => setModalBasePropriaOpen(false)}
+          onAdicionado={(msg) => {
+            setModalBasePropriaOpen(false);
+            toast(msg, 'success');
+            queryClient.refetchQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+          }}
+        />
+      )}
+
+      {verDetalhamentoBP && (
+        <ModalDetalhamentoBP
+          codigo={verDetalhamentoBP.codigo}
+          descricao={verDetalhamentoBP.descricao}
+          onClose={() => setVerDetalhamentoBP(null)}
+        />
+      )}
+
+      {editandoItem && (
+        <ModalEditarItem
+          item={editandoItem}
+          orcamentoId={orcamentoId}
+          onClose={() => setEditandoItem(null)}
+          onSalvo={(msg) => {
+            setEditandoItem(null);
+            toast(msg, 'success');
+            queryClient.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+          }}
+        />
       )}
 
       <Toast toasts={toasts} />
     </>
-  );
-}
-
-// ─── Sidebar estática (será extraída para layout compartilhado) ──
-function SidebarStatic({ activeRoute = '' }: { activeRoute?: string }) {
-  const nav = useNavigate();
-  const items = [
-    { key: 'dashboard',   icon: '◎', label: 'Dashboard'   },
-    { key: 'clientes',    icon: '◈', label: 'Clientes',    badge: '' },
-    { key: 'orcamentos',  icon: '◆', label: 'Orçamentos'  },
-    { key: 'cronograma',  icon: '◉', label: 'Cronograma'  },
-  ];
-  return (
-    <nav className="sidebar">
-      <div className="sidebar-logo">
-        <div className="sidebar-logo-icon">🏗</div>
-        <div>
-          <div className="sidebar-logo-text">ObrasMais</div>
-          <div className="sidebar-logo-sub">v1.0 · Fase 1</div>
-        </div>
-      </div>
-      <div className="sidebar-nav">
-        <div className="sidebar-section">Principal</div>
-        {items.map(item => (
-          <div key={item.key} className={`sidebar-item ${activeRoute === item.key ? 'active' : ''}`}
-            onClick={() => nav(`/${item.key}`)}>
-            <div className="sidebar-dot" />
-            <span style={{ fontSize: 12 }}>{item.icon}</span>
-            {item.label}
-          </div>
-        ))}
-        <div className="sidebar-section" style={{ marginTop: 8 }}>Ferramentas</div>
-        {[
-          { icon: '⬡', label: 'Base SINAPI' },
-          { icon: '⬢', label: 'Calculadora' },
-          { icon: '◻', label: 'Relatórios' },
-        ].map(item => (
-          <div key={item.label} className="sidebar-item">
-            <div className="sidebar-dot" />
-            <span style={{ fontSize: 12 }}>{item.icon}</span>
-            {item.label}
-          </div>
-        ))}
-      </div>
-      <div className="sidebar-footer">
-        <div className="sidebar-user">
-          <div className="sidebar-avatar">EN</div>
-          <div>
-            <div className="sidebar-user-name">Eng. Nakamura</div>
-            <div className="sidebar-user-role">Engenheiro Civil</div>
-          </div>
-        </div>
-      </div>
-    </nav>
   );
 }
 
@@ -1737,31 +2360,6 @@ const CSS = `
     --sidebar-w:180px; --panel-w:380px;
   }
   body { font-family:'DM Sans',sans-serif; background:var(--slate-100); color:var(--slate-900); }
-  .app { display:flex; height:100vh; overflow:hidden; }
-
-  /* Sidebar */
-  .sidebar { width:var(--sidebar-w); background:linear-gradient(170deg,var(--purple-900) 0%,var(--purple-800) 60%,var(--purple-700) 100%); display:flex; flex-direction:column; flex-shrink:0; position:relative; overflow:hidden; }
-  .sidebar::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 80% 10%,rgba(167,139,250,.15) 0%,transparent 60%); pointer-events:none; }
-  .sidebar-logo { padding:20px 20px 16px; display:flex; align-items:center; gap:10px; border-bottom:1px solid rgba(255,255,255,.08); }
-  .sidebar-logo-icon { width:36px; height:36px; background:linear-gradient(135deg,var(--purple-400),var(--purple-600)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; box-shadow:0 4px 12px rgba(124,58,237,.4); }
-  .sidebar-logo-text { font-size:15px; font-weight:700; color:white; letter-spacing:-.3px; }
-  .sidebar-logo-sub  { font-size:10px; color:var(--purple-300); }
-  .sidebar-section { padding:16px 12px 8px; font-size:10px; font-weight:600; color:var(--purple-400); letter-spacing:1px; text-transform:uppercase; }
-  .sidebar-nav { flex:1; overflow-y:auto; padding:4px 8px; }
-  .sidebar-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; font-size:13px; font-weight:500; color:rgba(255,255,255,.65); cursor:pointer; transition:all .15s; margin-bottom:2px; }
-  .sidebar-item:hover { background:rgba(255,255,255,.07); color:white; }
-  .sidebar-item.active { background:rgba(167,139,250,.2); color:white; }
-  .sidebar-item.active .sidebar-dot { background:var(--purple-400); box-shadow:0 0 8px var(--purple-400); }
-  .sidebar-dot { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.25); flex-shrink:0; }
-  .sidebar-footer { padding:12px 12px 16px; border-top:1px solid rgba(255,255,255,.08); }
-  .sidebar-user { display:flex; align-items:center; gap:10px; padding:8px; border-radius:8px; cursor:pointer; transition:background .15s; }
-  .sidebar-user:hover { background:rgba(255,255,255,.06); }
-  .sidebar-avatar { width:32px; height:32px; border-radius:8px; background:linear-gradient(135deg,var(--purple-500),var(--purple-700)); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:white; }
-  .sidebar-user-name { font-size:12px; font-weight:600; color:white; }
-  .sidebar-user-role { font-size:11px; color:var(--purple-300); }
-
-  /* Main */
-  .main { flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
 
   /* Topbar */
   .topbar { background:white; border-bottom:1px solid var(--slate-200); padding:0 24px; height:56px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
@@ -1911,4 +2509,7 @@ const CSS = `
   .toast-icon    { font-size:15px; }
   @keyframes slideIn { from{transform:translateX(20px);opacity:0} to{transform:translateX(0);opacity:1} }
   ::-webkit-scrollbar { width:5px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--slate-300); border-radius:3px; } ::-webkit-scrollbar-thumb:hover { background:var(--slate-400); }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
 `;

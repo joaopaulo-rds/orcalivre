@@ -465,8 +465,10 @@ model Empresa {
   isAdmin      Boolean  @default(false)
   criadoEm    DateTime @default(now())
 
-  clientes     Cliente[]
-  orcamentos   Orcamento[]
+  clientes              Cliente[]
+  orcamentos            Orcamento[]
+  composicoesProprias    BasePropiaComposicao[]
+  contadorBasePropria    ContadorBasePropria?
 
   @@map("empresas")
 }
@@ -484,4 +486,55 @@ model Convite {
   criadoEm  DateTime @default(now())
 
   @@map("convites")
+}
+
+// ─────────────────────────────────────────────
+// CONTADOR DE BASE PRÓPRIA (numeração automática por empresa)
+// ─────────────────────────────────────────────
+model ContadorBasePropria {
+  empresaId String  @id
+  contador  Int     @default(0)
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+
+  @@map("contador_base_propria")
+}
+
+// ─────────────────────────────────────────────
+// BASE PRÓPRIA DE COMPOSIÇÕES (por empresa)
+// Composições personalizadas criadas pela empresa
+// ─────────────────────────────────────────────
+model BasePropiaComposicao {
+  id             String   @id @default(cuid())
+  empresaId      String
+  codigo         String?
+  descricao      String
+  unidade        String
+  precoUnitario  Float    @default(0)
+  observacoes    String?
+  criadoEm       DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  empresa        Empresa  @relation(fields: [empresaId], references: [id])
+  insumos        BasePropriaInsumo[]
+
+  @@map("base_propria_composicoes")
+}
+
+// ─────────────────────────────────────────────
+// INSUMOS DA BASE PRÓPRIA
+// Componentes analíticos de cada composição própria
+// ─────────────────────────────────────────────
+model BasePropriaInsumo {
+  id              String   @id @default(cuid())
+  composicaoId    String
+  codigo          String?
+  descricao       String
+  unidade         String
+  coeficiente     Float    @default(1)
+  precoUnitario   Float    @default(0)
+  tipo            String   @default("MATERIAL")
+
+  composicao      BasePropiaComposicao @relation(fields: [composicaoId], references: [id], onDelete: Cascade)
+
+  @@map("base_propria_insumos")
 }
