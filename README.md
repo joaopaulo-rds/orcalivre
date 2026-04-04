@@ -4,7 +4,7 @@ Conversão de uma planilha Excel de 43 MB em uma aplicação web moderna para or
 
 **Público-alvo:** Construtores, engenheiros, orçamentistas e autônomos da construção civil brasileira.
 
-**Checkpoint git:** `4d42b87` — 30/03/2026
+**Checkpoint git:** `28766c4` — 02/04/2026
 
 ---
 
@@ -171,6 +171,20 @@ node scripts/importarSinapi.js --arquivo=../../sinapi.xlsx --estado=SP --mes=1 -
 - Tabela de versões importadas com data, totais e badge de status (Ativa / Inativa)
 - Aviso sobre duração do processo (~2 horas para base completa)
 
+### Base Própria — Tela /base-propria
+- Página com tabela de composições personalizadas por empresa
+- Código automático **BP-XXXX** gerado pelo backend (nunca duplica, nunca reutiliza)
+- Modal de criação/edição com insumos inline (tabela editável de coeficiente e preço)
+- Botão **🔍 Buscar no SINAPI** dentro do modal — busca insumos ou composições SINAPI e importa direto para a lista de insumos
+- Importação de composições do SINAPI com detalhamento analítico completo (insumos + fallback SP)
+- Preço unitário calculado automaticamente pela soma dos insumos
+- Busca com debounce e paginação
+- **Integração no orçamento:**
+  - Botão **+ Base Própria** no painel lateral — busca e adiciona composições BP no capítulo selecionado
+  - Badge **PRÓPRIA** na coluna Base da tabela do orçamento
+  - Botão 👁 nos itens BP abre modal analítico com visual idêntico ao modal SINAPI
+  - Modal **Editar item** (☰ → Editar): item SINAPI é convertido automaticamente para nova composição BP-XXXX; item PRÓPRIA sincroniza insumos com a Base Própria
+
 ### Base SINAPI — Tela /sinapi
 - Busca por texto com múltiplas palavras
 - Filtro por estado (27 UFs)
@@ -274,6 +288,7 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 | `/relatorios` | ✅ Funcional completo — 6 blocos |
 | `/cronograma` | ✅ Funcional completo |
 | `/dashboard` | ✅ Funcional completo |
+| `/base-propria` | ✅ Funcional completo |
 
 ---
 
@@ -283,6 +298,7 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 - [x] Separação de dados por empresa
 - [x] Importação manual SINAPI via upload com progresso SSE
 - [x] Versão SINAPI por orçamento + botão de atualização de preços
+- [x] Base Própria — composições e insumos personalizados por empresa (/base-propria)
 - [ ] reCAPTCHA (quando publicar)
 - [ ] Sincronização automática SINAPI (cron job — quando publicar)
 - [ ] Integração IA (OpenAI)
@@ -300,4 +316,4 @@ O backend cria automaticamente o grupo nível 2 ao inserir um item nível 3 em u
 
 ---
 
-*Última atualização: 30/03/2026*
+*Última atualização: 02/04/2026*

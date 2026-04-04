@@ -1,6 +1,7 @@
 // routes/sinapi.js — Gestão de versões e estatísticas SINAPI
 const express = require('express')
 const prisma  = require('../lib/prisma')
+const { autenticar } = require('./auth')
 
 const router = express.Router()
 
@@ -82,7 +83,8 @@ router.get('/stats', async (req, res) => {
 
 // ─── PUT /api/sinapi/versoes/:id/ativar ───────────────────────────────────────
 // Ativa uma versão específica e desativa as demais
-router.put('/versoes/:id/ativar', async (req, res) => {
+router.put('/versoes/:id/ativar', autenticar, async (req, res) => {
+  if (!req.empresa.isAdmin) return res.status(403).json({ error: 'Acesso restrito a administradores' })
   try {
     const { id } = req.params
 

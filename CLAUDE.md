@@ -13,7 +13,7 @@
 
 **Problema resolvido:** Substituir uma planilha Excel complexa com VBA por uma aplicação web acessível, rápida e colaborativa, mantendo toda a lógica de negócio e integrações com bases de preços (SINAPI/TCPO).
 
-**Checkpoint atual:** `4d42b87` — 30/03/2026 — Fase 4: autenticação JWT, multi-tenant, importação SINAPI via upload.
+**Checkpoint atual:** `28766c4` — 02/04/2026 — Fase 4: Base Própria completa + integração orçamento.
 
 ---
 
@@ -409,6 +409,7 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 - ~~**BUG B (Sinapi.tsx):** Badge "ref. SP" não aparecia na listagem~~ — corrigido em `composicoes.js`: backend agora busca preços SP em lote como fallback e retorna `usouFallbackSP: true` / `precoFallbackSP`.
 - ~~**Breadcrumb duplicado**~~ — corrigido.
 - ~~**Painel SINAPI fecha**~~ — corrigido: `onClick={e => e.stopPropagation()}` adicionado ao container do modal SINAPI em `OrcamentoPage.tsx`.
+- ~~**Bug fallback SP no detalhamento analítico** (`GET /composicoes/:codigo`)~~ — corrigido: backend usa `codigo` para insumos e `codigoSinapi` para subcomposições corretamente; Sets `insumoFallbackSPSet` e `subCompFallbackSPSet` marcam `usouFallbackSP: true` apenas quando há preço real em SP.
 
 ### 🔵 Não implementados (placeholders)
 - Exportação PDF do orçamento completo — descartado; relatórios analíticos já cobrem essa necessidade via PDF por capítulos.
@@ -557,4 +558,4 @@ VITE_API_URL=http://localhost:3001/api
 
 ---
 
-*Última atualização: 30/03/2026 — Checkpoint git: `4d42b87`*
+*Última atualização: 02/04/2026 — Checkpoint git: `28766c4`*
