@@ -1,4 +1,4 @@
-// pages/Sinapi.tsx — Tela de consulta à base SINAPI
+﻿// pages/Sinapi.tsx — Tela de consulta à base SINAPI
 import { useState, useEffect, useCallback } from 'react'
 import { sinapiApi } from '../lib/api'
 import type { Insumo, Composicao, StatsSinapi } from '../types/sinapi'
@@ -434,7 +434,7 @@ export default function Sinapi() {
             <button
               onClick={() => { setTipoBusca('composicoes'); setItens([]); setBuscaFeita(false) }}
               className={`px-4 py-2 text-sm font-medium transition-colors ${
-                tipoBusca === 'composicoes' ? 'bg-violet-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                tipoBusca === 'composicoes' ? 'bg-cyan-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
               Composições
@@ -442,7 +442,7 @@ export default function Sinapi() {
             <button
               onClick={() => { setTipoBusca('insumos'); setItens([]); setBuscaFeita(false) }}
               className={`px-4 py-2 text-sm font-medium transition-colors ${
-                tipoBusca === 'insumos' ? 'bg-violet-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                tipoBusca === 'insumos' ? 'bg-cyan-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
               Insumos
@@ -455,7 +455,7 @@ export default function Sinapi() {
             <select
               value={uf}
               onChange={e => setUf(e.target.value)}
-              className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500"
+              className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500"
             >
               {UFS_BRASIL.map(sigla => (
                 <option key={sigla} value={sigla}>{sigla} — {NOMES_UFS[sigla]}</option>
@@ -468,7 +468,7 @@ export default function Sinapi() {
             <select
               value={desonerado ? 'com' : 'sem'}
               onChange={e => setDesonerado(e.target.value === 'com')}
-              className="min-w-[160px] px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500"
+              className="min-w-[160px] px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500"
             >
               <option value="sem">Sem desoneração</option>
               <option value="com">Com desoneração</option>
@@ -486,7 +486,7 @@ export default function Sinapi() {
             placeholder={tipoBusca === 'composicoes'
               ? 'Buscar composição (ex: alvenaria, concreto, revestimento...)'
               : 'Buscar insumo (ex: cimento, areia, pedreiro...)'}
-            className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
+            className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
           />
           <input
             type="text"
@@ -499,7 +499,7 @@ export default function Sinapi() {
           <button
             onClick={handleBuscar}
             disabled={carregando}
-            className="px-6 py-2 text-sm font-medium bg-violet-600 hover:bg-violet-700 disabled:bg-violet-300 text-white rounded-lg transition-colors whitespace-nowrap"
+            className="px-6 py-2 text-sm font-medium bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-300 text-white rounded-lg transition-colors whitespace-nowrap"
           >
             {carregando ? 'Buscando...' : 'Buscar'}
           </button>
@@ -522,7 +522,7 @@ export default function Sinapi() {
                 <button
                   key={sugestao}
                   onClick={() => setBusca(sugestao)}
-                  className="px-3 py-1 text-xs rounded-full border border-violet-200 text-violet-600 hover:bg-violet-50 transition-colors"
+                  className="px-3 py-1 text-xs rounded-full border border-cyan-200 text-cyan-600 hover:bg-cyan-50 transition-colors"
                 >
                   {sugestao}
                 </button>
@@ -583,14 +583,14 @@ export default function Sinapi() {
                         key={item.id}
                         onClick={() => tipoBusca === 'composicoes' ? setCodigoDetalhe(item.codigo) : null}
                         className={`border-b border-slate-100 last:border-0 transition-colors ${
-                          tipoBusca === 'composicoes' ? 'hover:bg-violet-50 cursor-pointer' : 'hover:bg-slate-50'
+                          tipoBusca === 'composicoes' ? 'hover:bg-cyan-50 cursor-pointer' : 'hover:bg-slate-50'
                         }`}
                       >
                         <td className="px-4 py-3 font-mono text-xs text-slate-500">{item.codigo}</td>
                         <td className="px-4 py-3 text-slate-700 max-w-md">
                           <span className="line-clamp-2">{item.descricao}</span>
                           {tipoBusca === 'composicoes' && (
-                            <span className="text-xs text-violet-500 mt-0.5 block font-medium">
+                            <span className="text-xs text-cyan-500 mt-0.5 block font-medium">
                               Clique para ver detalhamento analítico →
                             </span>
                           )}

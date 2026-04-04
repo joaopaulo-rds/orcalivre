@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { salvarToken } from '../lib/auth';
@@ -19,7 +19,7 @@ export default function CadastroPage() {
     return (
       <div style={{
         minHeight: '100vh',
-        background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%)',
+        background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #013a47 100%)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontFamily: "'DM Sans', 'Inter', sans-serif",
       }}>
@@ -82,7 +82,7 @@ export default function CadastroPage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%)',
+      background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #013a47 100%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -101,7 +101,7 @@ export default function CadastroPage() {
         <div style={{ textAlign: 'center', marginBottom: 36 }}>
           <div style={{
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            width: 56, height: 56, background: '#5b21b6', borderRadius: 14,
+            width: 56, height: 56, background: '#025a6e', borderRadius: 14,
             fontSize: 28, marginBottom: 14,
           }}>
             🏗
@@ -127,7 +127,7 @@ export default function CadastroPage() {
               placeholder="Ex: Construtora Silva"
               required
               style={inputStyle}
-              onFocus={e => (e.target.style.borderColor = '#7c3aed')}
+              onFocus={e => (e.target.style.borderColor = '#0588A6')}
               onBlur={e => (e.target.style.borderColor = '#d1d5db')}
             />
           </div>
@@ -143,7 +143,7 @@ export default function CadastroPage() {
               placeholder="Mínimo 6 caracteres"
               required
               style={inputStyle}
-              onFocus={e => (e.target.style.borderColor = '#7c3aed')}
+              onFocus={e => (e.target.style.borderColor = '#0588A6')}
               onBlur={e => (e.target.style.borderColor = '#d1d5db')}
             />
           </div>
@@ -159,7 +159,7 @@ export default function CadastroPage() {
               placeholder="Repita a senha"
               required
               style={inputStyle}
-              onFocus={e => (e.target.style.borderColor = '#7c3aed')}
+              onFocus={e => (e.target.style.borderColor = '#0588A6')}
               onBlur={e => (e.target.style.borderColor = '#d1d5db')}
             />
           </div>
@@ -185,7 +185,7 @@ export default function CadastroPage() {
             style={{
               width: '100%',
               padding: '13px',
-              background: carregando ? '#a78bfa' : '#5b21b6',
+              background: carregando ? '#36adc6' : '#025a6e',
               color: '#fff',
               border: 'none',
               borderRadius: 10,
@@ -194,8 +194,8 @@ export default function CadastroPage() {
               cursor: carregando ? 'not-allowed' : 'pointer',
               fontFamily: 'inherit',
             }}
-            onMouseEnter={e => { if (!carregando) (e.target as HTMLButtonElement).style.background = '#4c1d95'; }}
-            onMouseLeave={e => { if (!carregando) (e.target as HTMLButtonElement).style.background = '#5b21b6'; }}
+            onMouseEnter={e => { if (!carregando) (e.target as HTMLButtonElement).style.background = '#013a47'; }}
+            onMouseLeave={e => { if (!carregando) (e.target as HTMLButtonElement).style.background = '#025a6e'; }}
           >
             {carregando ? 'Criando conta…' : 'Criar conta'}
           </button>
@@ -203,7 +203,7 @@ export default function CadastroPage() {
 
         <div style={{ textAlign: 'center', marginTop: 24, fontSize: 13, color: '#6b7280' }}>
           Já tem conta?{' '}
-          <a href="/login" style={{ color: '#7c3aed', fontWeight: 600, textDecoration: 'none' }}>
+          <a href="/login" style={{ color: '#0588A6', fontWeight: 600, textDecoration: 'none' }}>
             Entrar
           </a>
         </div>

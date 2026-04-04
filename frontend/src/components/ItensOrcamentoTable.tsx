@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ItensOrcamentoTable.tsx
  * Tabela de Itens do Orçamento com marcação visual de auto-pareamento
  *
@@ -183,7 +183,7 @@ export function MatchBadge({
                   {insumoSugerido.descricao}
                 </div>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <span style={{ color: '#8b5cf6', fontSize: 11 }}>
+                  <span style={{ color: '#0598b8', fontSize: 11 }}>
                     Unidade: {insumoSugerido.unidade ?? '—'}
                   </span>
                   {insumoSugerido.precoUnitario && (
@@ -429,7 +429,7 @@ export function MatchStatsBar({ total, alta, media, baixa, manual, valorEstimado
           <span style={{ color: '#9ca3af', fontSize: 11, letterSpacing: '0.08em' }}>
             PAREAMENTO AUTOMÁTICO
           </span>
-          <span style={{ color: '#a78bfa', fontSize: 11, fontFamily: 'monospace' }}>
+          <span style={{ color: '#36adc6', fontSize: 11, fontFamily: 'monospace' }}>
             {alta + media + baixa}/{total}
           </span>
         </div>
@@ -607,7 +607,7 @@ export default function ItensOrcamentoTable({ itens, onItensChange, readOnly = f
                       <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ color: '#9ca3af', fontSize: 10, marginBottom: 2 }}>Unit.</div>
                         <div style={{
-                          color: item.precoUnitario ? '#a78bfa' : '#4b5563',
+                          color: item.precoUnitario ? '#36adc6' : '#4b5563',
                           fontSize: 13, fontFamily: 'monospace',
                         }}>
                           {item.precoUnitario
@@ -654,7 +654,7 @@ export default function ItensOrcamentoTable({ itens, onItensChange, readOnly = f
                               border: `1px solid ${buscaAberta ? 'rgba(139,92,246,0.5)' : 'rgba(255,255,255,0.07)'}`,
                               borderRadius: 6, cursor: 'pointer',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              color: buscaAberta ? '#a78bfa' : '#6b7280',
+                              color: buscaAberta ? '#36adc6' : '#6b7280',
                               fontSize: 13, transition: 'all 0.15s',
                             }}
                           >

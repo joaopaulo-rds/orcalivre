@@ -1,4 +1,4 @@
-// src/pages/Dashboard.tsx
+﻿// src/pages/Dashboard.tsx
 // ============================================================
 // Dashboard de análise de orçamento.
 // Seleciona um orçamento via modal e exibe:
@@ -180,18 +180,18 @@ function renderNodos(
           <td style={{ paddingLeft: indentBase }}>
             {temFilhos && <span className="rpt-ca-icon">{subAberto ? '▼' : '▶'}</span>}
           </td>
-          <td style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: '#6d28d9' }}>
+          <td style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: '#037a96' }}>
             {nodo.codigo}
           </td>
-          <td style={{ color: '#4c1d95', fontWeight: 600, lineHeight: 1.3 }}>{nodo.descricao}</td>
+          <td style={{ color: '#013a47', fontWeight: 600, lineHeight: 1.3 }}>{nodo.descricao}</td>
           <td style={{ color: '#64748b' }}>{nodo.unidade}</td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#6d28d9' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
             {nodo.quantidadeReal.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}
           </td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#6d28d9' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
             {fmtBRL(nodo.precoUnitario)}
           </td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#6d28d9' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#037a96' }}>
             {fmtBRL(nodo.custoTotal)}
           </td>
         </tr>,
@@ -273,7 +273,7 @@ const PAGE_CSS = `
   }
   .dash-card-hint { font-size: 11px; color: #94a3b8; }
   .dash-card.destaque {
-    background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 60%, #7c3aed 100%);
+    background: linear-gradient(135deg, #013a47 0%, #037a96 60%, #0588A6 100%);
     border-color: transparent;
   }
   .dash-card.destaque .dash-card-label { color: rgba(255,255,255,.65); }
@@ -308,7 +308,7 @@ const PAGE_CSS = `
     color: #1e293b; font-family: 'DM Sans', sans-serif; outline: none;
     transition: border-color .15s, box-shadow .15s;
   }
-  .dash-modal-search:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(124,58,237,.1); }
+  .dash-modal-search:focus { border-color: #36adc6; box-shadow: 0 0 0 3px rgba(5,136,166,.1); }
   .dash-modal-body {
     flex: 1; overflow-y: auto; padding: 12px 24px 24px;
     display: flex; flex-direction: column; gap: 10px;
@@ -323,7 +323,7 @@ const PAGE_CSS = `
   .dash-modal-table tbody tr {
     border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background .1s;
   }
-  .dash-modal-table tbody tr:hover { background: #f5f3ff; }
+  .dash-modal-table tbody tr:hover { background: #e8f7fa; }
   .dash-modal-table tbody td { padding: 10px 12px; color: #334155; }
 
   /* ── Tabela Material × Mão de Obra (rpt-resumo-table) ── */
@@ -360,13 +360,13 @@ const PAGE_CSS = `
 
   /* Linha de capítulo (nível 1) */
   .rpt-ca-row-cap {
-    background: #f5f3ff; border-left: 4px solid #7c3aed;
+    background: #e8f7fa; border-left: 4px solid #0588A6;
     cursor: pointer; transition: background .1s;
   }
-  .rpt-ca-row-cap:hover { background: #ede9fe; }
+  .rpt-ca-row-cap:hover { background: #d0eef4; }
   .rpt-ca-row-cap td {
-    padding: 9px 12px; font-weight: 700; font-size: 12px; color: #4c1d95;
-    border-top: 2px solid #c4b5fd; border-bottom: 1px solid #ddd6fe; overflow: hidden;
+    padding: 9px 12px; font-weight: 700; font-size: 12px; color: #013a47;
+    border-top: 2px solid #6cc4d6; border-bottom: 1px solid #ddd6fe; overflow: hidden;
   }
 
   /* Linha de item (nível 2) */
@@ -386,8 +386,8 @@ const PAGE_CSS = `
 
   /* Linha de subcomposição (nível 3+, expansível) */
   .rpt-ca-row-subcomp td {
-    padding: 7px 12px; font-size: 11px; color: #4c1d95;
-    border-bottom: 1px solid #ede9fe; background: #faf5ff; overflow: hidden;
+    padding: 7px 12px; font-size: 11px; color: #013a47;
+    border-bottom: 1px solid #d0eef4; background: #faf5ff; overflow: hidden;
   }
   .rpt-ca-row-subcomp:hover td { background: #f3effe; }
 
@@ -401,7 +401,7 @@ const PAGE_CSS = `
   .rpt-ca-icon {
     display: inline-flex; align-items: center; justify-content: center;
     width: 18px; height: 18px; font-size: 9px;
-    color: #7c3aed; flex-shrink: 0; transition: transform .15s;
+    color: #0588A6; flex-shrink: 0; transition: transform .15s;
   }
 
   /* Botões de controle */
@@ -420,7 +420,7 @@ const PAGE_CSS = `
     overflow: hidden; margin-bottom: 10px;
   }
   .dash-progress-fill {
-    height: 100%; background: linear-gradient(90deg, #7c3aed, #a78bfa);
+    height: 100%; background: linear-gradient(90deg, #0588A6, #36adc6);
     transition: width 0.2s ease;
   }
 
@@ -538,7 +538,7 @@ function ModalSelecionarOrcamento({ onFechar, onSelecionar }: ModalProps) {
                         <span style={{
                           fontFamily: "'DM Mono', monospace",
                           fontSize: 11, fontWeight: 600,
-                          color: '#6d28d9', background: '#ede9fe',
+                          color: '#037a96', background: '#d0eef4',
                           padding: '2px 6px', borderRadius: 4,
                         }}>
                           {orc.numeroOrcamento}
@@ -847,7 +847,7 @@ export default function DashboardPage() {
                     <span style={{
                       fontFamily: "'DM Mono', monospace",
                       fontSize: 12, fontWeight: 600,
-                      color: '#6d28d9', background: '#ede9fe',
+                      color: '#037a96', background: '#d0eef4',
                       padding: '2px 8px', borderRadius: 5,
                     }}>
                       {orc.numeroOrcamento}
@@ -1016,7 +1016,7 @@ export default function DashboardPage() {
                                 {String(idx + 1).padStart(2, '0')}
                               </td>
                               <td style={{ color: '#1e293b', lineHeight: 1.4, whiteSpace: 'nowrap' }}>{cap.nome}</td>
-                              <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#7c3aed', fontWeight: 600 }}>
+                              <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#0588A6', fontWeight: 600 }}>
                                 {fmtBRL(cap.totalMaterial)}
                               </td>
                               <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#94a3b8', fontSize: 11 }}>
@@ -1128,7 +1128,7 @@ export default function DashboardPage() {
                                     <td style={{ fontSize: '12px', width: '1%', fontWeight: 'bold', color: '#111827', whiteSpace: 'nowrap', padding: '2px 4px 6px 4px', borderBottom: sepBorder, textAlign: 'center', verticalAlign: 'middle' }}>
                                       {fmtBRL(it.precoUnitario)}
                                     </td>
-                                    <td style={{ fontSize: '12px', width: '1%', fontWeight: 'bold', color: '#7c3aed', whiteSpace: 'nowrap', padding: '2px 4px 6px 4px', borderBottom: sepBorder, textAlign: 'center', verticalAlign: 'middle' }}>
+                                    <td style={{ fontSize: '12px', width: '1%', fontWeight: 'bold', color: '#0588A6', whiteSpace: 'nowrap', padding: '2px 4px 6px 4px', borderBottom: sepBorder, textAlign: 'center', verticalAlign: 'middle' }}>
                                       {fmtBRL(it.valorTotal)}
                                     </td>
                                     <td style={{ fontSize: '12px', width: '1%', whiteSpace: 'nowrap', padding: '2px 4px 6px 4px', borderBottom: sepBorder, textAlign: 'center', verticalAlign: 'middle' }}>
@@ -1268,7 +1268,7 @@ export default function DashboardPage() {
                                         <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>
                                           {fmtBRL(item.precoUnitario)}
                                         </td>
-                                        <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#4c1d95' }}>
+                                        <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#013a47' }}>
                                           {fmtBRL(item.totalOrcamento)}
                                         </td>
                                       </tr>

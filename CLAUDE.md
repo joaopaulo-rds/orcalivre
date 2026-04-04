@@ -13,7 +13,7 @@
 
 **Problema resolvido:** Substituir uma planilha Excel complexa com VBA por uma aplicação web acessível, rápida e colaborativa, mantendo toda a lógica de negócio e integrações com bases de preços (SINAPI/TCPO).
 
-**Checkpoint atual:** `28766c4` — 02/04/2026 — Fase 4: Base Própria completa + integração orçamento.
+**Checkpoint atual:** `c0717be` — 04/04/2026 — Segurança: correções antes do deploy.
 
 ---
 
@@ -365,6 +365,9 @@ Capítulo (nível 1)
 - ✅ Modal de detalhamento analítico para composições da Base Própria (👁) — visual padronizado igual ao modal SINAPI
 - ✅ Modal "Editar item" no orçamento — converte SINAPI → Base Própria (novo código BP-XXXX); item PRÓPRIA sincroniza com Base Própria
 - ✅ Buscar insumos/composições SINAPI ao criar composição na Base Própria — botão "🔍 Buscar no SINAPI" no modal de criação/edição
+- ✅ Rate limiting no login — máximo 10 tentativas por 15 minutos (`express-rate-limit`)
+- ✅ Rota `PUT /sinapi/versoes/:id/ativar` protegida com `autenticar` + `isAdmin`
+- ✅ Upload SINAPI limitado a 50 MB
 
 ---
 
@@ -410,6 +413,9 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 - ~~**Breadcrumb duplicado**~~ — corrigido.
 - ~~**Painel SINAPI fecha**~~ — corrigido: `onClick={e => e.stopPropagation()}` adicionado ao container do modal SINAPI em `OrcamentoPage.tsx`.
 - ~~**Bug fallback SP no detalhamento analítico** (`GET /composicoes/:codigo`)~~ — corrigido: backend usa `codigo` para insumos e `codigoSinapi` para subcomposições corretamente; Sets `insumoFallbackSPSet` e `subCompFallbackSPSet` marcam `usouFallbackSP: true` apenas quando há preço real em SP.
+- ~~**Rota PUT /sinapi/versoes/:id/ativar sem autenticação**~~ — corrigido: adicionado `autenticar` + verificação `isAdmin`.
+- ~~**Rate limiting ausente no login**~~ — corrigido: `express-rate-limit` instalado, máximo 10 tentativas por 15 minutos.
+- ~~**Limite de upload excessivo**~~ — corrigido: reduzido de 500 MB para 50 MB.
 
 ### 🔵 Não implementados (placeholders)
 - Exportação PDF do orçamento completo — descartado; relatórios analíticos já cobrem essa necessidade via PDF por capítulos.
@@ -558,4 +564,4 @@ VITE_API_URL=http://localhost:3001/api
 
 ---
 
-*Última atualização: 02/04/2026 — Checkpoint git: `28766c4`*
+*Última atualização: 04/04/2026 — Checkpoint git: `c0717be`*

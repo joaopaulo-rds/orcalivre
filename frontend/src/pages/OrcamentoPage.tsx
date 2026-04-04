@@ -1,4 +1,4 @@
-// src/pages/OrcamentoPage.tsx
+﻿// src/pages/OrcamentoPage.tsx
 // ============================================================
 // Tela de Orçamento — Integrada com Backend via React Query
 // ============================================================
@@ -200,7 +200,7 @@ function SinapiModal({
         {/* Header */}
         <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between rounded-t-xl flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-violet-500 rounded-lg flex items-center justify-center text-sm">⊕</div>
+            <div className="w-8 h-8 bg-cyan-500 rounded-lg flex items-center justify-center text-sm">⊕</div>
             <div>
               <h2 className="font-bold text-sm">Adicionar Composição SINAPI</h2>
               <p className="text-slate-400 text-xs mt-0.5">{NOMES_UFS[uf] ?? uf} · {desonerado ? 'Com desoneração' : 'Sem desoneração'}</p>
@@ -218,7 +218,7 @@ function SinapiModal({
             <select
               value={capituloSelecionado}
               onChange={e => setCapituloSelecionado(e.target.value)}
-              className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
+              className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 bg-white"
             >
               <option value="">— Selecione um capítulo —</option>
               {capitulos.map(cap => (
@@ -239,7 +239,7 @@ function SinapiModal({
               onChange={e => setBusca(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && executarBusca(1)}
               placeholder="Buscar composição (ex: alvenaria, concreto, fundação...)"
-              className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+              className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
               autoFocus={open}
             />
             <input
@@ -253,7 +253,7 @@ function SinapiModal({
             <button
               onClick={() => executarBusca(1)}
               disabled={carregando || !busca.trim()}
-              className="px-5 py-2 text-sm font-medium bg-violet-600 hover:bg-violet-700 disabled:bg-violet-300 text-white rounded-lg transition-colors whitespace-nowrap"
+              className="px-5 py-2 text-sm font-medium bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-300 text-white rounded-lg transition-colors whitespace-nowrap"
             >
               {carregando ? 'Buscando...' : 'Buscar'}
             </button>
@@ -307,7 +307,7 @@ function SinapiModal({
                       ? `R$ ${Number(comp.precoUnitario).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
                       : '—';
                     return (
-                      <tr key={comp.id} className="border-b border-slate-100 hover:bg-violet-50 transition-colors">
+                      <tr key={comp.id} className="border-b border-slate-100 hover:bg-cyan-50 transition-colors">
                         <td className="px-4 py-2.5 font-mono text-xs text-slate-500">{comp.codigoSinapi}</td>
                         <td className="px-4 py-2.5 text-slate-700 max-w-xs">
                           <span className="line-clamp-2 text-xs">{comp.descricao}</span>
@@ -326,7 +326,7 @@ function SinapiModal({
                             <button
                               onClick={() => handleAdicionar(comp)}
                               disabled={!capituloSelecionado || adicionando === comp.id}
-                              className="px-3 py-1 text-xs font-semibold bg-violet-600 hover:bg-violet-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg transition-colors whitespace-nowrap"
+                              className="px-3 py-1 text-xs font-semibold bg-cyan-600 hover:bg-cyan-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg transition-colors whitespace-nowrap"
                             >
                               {adicionando === comp.id ? '...' : '+ Adicionar'}
                             </button>
@@ -511,7 +511,7 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
               <div key={comp.id} style={{ padding: '12px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 11, fontFamily: 'monospace', background: '#f3f0ff', color: '#7c3aed', padding: '2px 7px', borderRadius: 4, fontWeight: 600 }}>
+                    <span style={{ fontSize: 11, fontFamily: 'monospace', background: '#e8f7fa', color: '#0588A6', padding: '2px 7px', borderRadius: 4, fontWeight: 600 }}>
                       {comp.codigo}
                     </span>
                     <span style={{ fontSize: 13, color: '#1e293b', fontWeight: 500 }}>{comp.descricao}</span>
@@ -527,9 +527,9 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
                   onClick={() => handleAdicionar(comp)}
                   disabled={adicionando === comp.id || !capituloSelecionado}
                   style={{
-                    padding: '6px 14px', borderRadius: 8, border: '1px solid #7c3aed',
-                    background: adicionando === comp.id ? '#f3f0ff' : '#7c3aed',
-                    color: adicionando === comp.id ? '#7c3aed' : '#fff',
+                    padding: '6px 14px', borderRadius: 8, border: '1px solid #0588A6',
+                    background: adicionando === comp.id ? '#e8f7fa' : '#0588A6',
+                    color: adicionando === comp.id ? '#0588A6' : '#fff',
                     fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap'
                   }}
                 >
@@ -1395,7 +1395,7 @@ function MoverItemModal({
             <select
               value={capituloDestino}
               onChange={e => setCapituloDestino(e.target.value)}
-              className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
+              className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 bg-white"
             >
               <option value="">— Selecione o capítulo destino —</option>
               {capitulos.map(cap => (
@@ -1413,7 +1413,7 @@ function MoverItemModal({
             <button type="button"
               onClick={() => { if (capituloDestino) { onMover(capituloDestino); onClose(); } }}
               disabled={!capituloDestino}
-              className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors">
+              className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors">
               Mover item
             </button>
           </div>
@@ -1597,7 +1597,7 @@ function ModalAtualizacaoSinapi({
             onClick={onConfirmar}
             style={{
               padding: '9px 20px', borderRadius: 8, border: 'none',
-              background: confirmando || preview.itens.length === 0 ? '#a78bfa' : '#7c3aed',
+              background: confirmando || preview.itens.length === 0 ? '#36adc6' : '#0588A6',
               color: 'white', fontSize: 14, fontWeight: 700,
               cursor: confirmando || preview.itens.length === 0 ? 'not-allowed' : 'pointer',
               fontFamily: "'DM Sans', sans-serif",
@@ -1863,7 +1863,7 @@ export default function OrcamentoPage() {
               <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--slate-400)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
                 Nº Orça.
               </span>
-              <span style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color: '#7c3aed', whiteSpace: 'nowrap' }}>
+              <span style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color: '#0588A6', whiteSpace: 'nowrap' }}>
                 {orc?.numeroOrcamento ?? '—'}
               </span>
             </div>
@@ -2348,9 +2348,9 @@ const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --purple-900:#1e0a4e; --purple-800:#2d1569; --purple-700:#3d1f82;
-    --purple-600:#5b21b6; --purple-500:#7c3aed; --purple-400:#a78bfa;
-    --purple-300:#c4b5fd; --purple-100:#ede9fe; --purple-50:#f5f3ff;
+    --purple-900:#013a47; --purple-800:#025a6e; --purple-700:#037a96;
+    --purple-600:#0588A6; --purple-500:#0598b8; --purple-400:#36adc6;
+    --purple-300:#6cc4d6; --purple-100:#d0eef4; --purple-50:#e8f7fa;
     --slate-900:#0f172a;  --slate-800:#1e293b; --slate-700:#334155;
     --slate-600:#475569;  --slate-500:#64748b; --slate-400:#94a3b8;
     --slate-300:#cbd5e1;  --slate-200:#e2e8f0; --slate-100:#f1f5f9; --slate-50:#f8fafc;
@@ -2376,7 +2376,7 @@ const CSS = `
   .btn-ghost:hover:not(:disabled)   { background:var(--slate-100); }
   .btn-outline { background:transparent; color:var(--purple-600); border:1.5px solid var(--purple-200); }
   .btn-outline:hover:not(:disabled) { background:var(--purple-50); }
-  .btn-primary { background:var(--purple-600); color:white; box-shadow:0 2px 8px rgba(124,58,237,.3); }
+  .btn-primary { background:var(--purple-600); color:white; box-shadow:0 2px 8px rgba(5,136,166,.3); }
   .btn-primary:hover:not(:disabled) { background:var(--purple-700); }
   .btn-sm { padding:5px 10px; font-size:12px; border-radius:6px; }
 
@@ -2420,7 +2420,7 @@ const CSS = `
   .row-grupo .td-inner    { font-weight:600; color:var(--slate-700); font-size:12px; }
   .row-item .td-inner     { font-weight:400; color:var(--slate-700); }
   .toggle-btn { width:18px; height:18px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:transparent; border:none; cursor:pointer; color:var(--purple-500); font-size:10px; border-radius:4px; transition:background .1s; }
-  .toggle-btn:hover { background:rgba(124,58,237,.1); }
+  .toggle-btn:hover { background:rgba(5,136,166,.1); }
   .codigo-chip { font-family:'DM Mono',monospace; font-size:10px; font-weight:500; color:var(--slate-500); flex-shrink:0; min-width:72px; }
   .row-capitulo .codigo-chip { color:var(--purple-600); font-weight:600; min-width:auto; }
   .sinapi-tag { flex-shrink:0; display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; background:var(--green-100); color:var(--green-600); }
@@ -2428,7 +2428,7 @@ const CSS = `
   .edit-cell { display:inline-flex; align-items:center; gap:3px; font-family:'DM Mono',monospace; font-size:12px; font-weight:500; color:var(--slate-700); padding:4px 8px; border-radius:6px; min-width:80px; cursor:pointer; transition:background .1s; }
   .edit-cell:hover { background:var(--purple-100); color:var(--purple-700); }
   .edit-input { font-family:'DM Mono',monospace; font-size:12px; font-weight:500; color:var(--purple-700); border:1.5px solid var(--purple-400); border-radius:6px; padding:3px 8px; width:100px; outline:none; background:var(--purple-50); }
-  .desc-edit-input { flex:1; font-size:13px; font-weight:600; padding:3px 8px; border:1.5px solid var(--purple-400); border-radius:6px; background:var(--purple-50); color:var(--purple-900); font-family:'DM Sans',sans-serif; outline:none; min-width:0; box-shadow:0 0 0 3px rgba(124,58,237,.12); }
+  .desc-edit-input { flex:1; font-size:13px; font-weight:600; padding:3px 8px; border:1.5px solid var(--purple-400); border-radius:6px; background:var(--purple-50); color:var(--purple-900); font-family:'DM Sans',sans-serif; outline:none; min-width:0; box-shadow:0 0 0 3px rgba(5,136,166,.12); }
   .total-cell { font-family:'DM Mono',monospace; font-size:12px; font-weight:600; color:var(--slate-800); }
   .row-capitulo .total-cell { color:var(--purple-700); font-size:13px; }
   .cap-progress-wrap { display:flex; flex-direction:column; gap:3px; max-width:100px; }
@@ -2483,7 +2483,7 @@ const CSS = `
   .sinapi-skeleton { height:80px; background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%); background-size:200% 100%; animation:shimmer 1.4s infinite; border-radius:10px; }
   @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
   .sinapi-item { border:1.5px solid var(--slate-200); border-radius:10px; padding:12px 14px; cursor:pointer; transition:all .15s; background:white; }
-  .sinapi-item:hover { border-color:var(--purple-300); background:var(--purple-50); box-shadow:0 2px 8px rgba(124,58,237,.1); }
+  .sinapi-item:hover { border-color:var(--purple-300); background:var(--purple-50); box-shadow:0 2px 8px rgba(5,136,166,.1); }
   .sinapi-item-top  { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
   .sinapi-codigo    { font-family:'DM Mono',monospace; font-size:11px; font-weight:600; color:var(--purple-600); background:var(--purple-100); padding:2px 7px; border-radius:4px; }
   .sinapi-fonte     { font-size:10px; font-weight:600; color:var(--slate-400); }

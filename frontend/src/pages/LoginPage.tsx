@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { salvarToken } from '../lib/auth';
@@ -37,7 +37,7 @@ export default function LoginPage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%)',
+      background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #013a47 100%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -60,7 +60,7 @@ export default function LoginPage() {
             justifyContent: 'center',
             width: 56,
             height: 56,
-            background: '#5b21b6',
+            background: '#025a6e',
             borderRadius: 14,
             fontSize: 28,
             marginBottom: 14,
@@ -98,7 +98,7 @@ export default function LoginPage() {
                 boxSizing: 'border-box',
                 transition: 'border-color 0.15s',
               }}
-              onFocus={e => (e.target.style.borderColor = '#7c3aed')}
+              onFocus={e => (e.target.style.borderColor = '#0588A6')}
               onBlur={e => (e.target.style.borderColor = '#d1d5db')}
             />
           </div>
@@ -125,7 +125,7 @@ export default function LoginPage() {
                   boxSizing: 'border-box',
                   transition: 'border-color 0.15s',
                 }}
-                onFocus={e => (e.target.style.borderColor = '#7c3aed')}
+                onFocus={e => (e.target.style.borderColor = '#0588A6')}
                 onBlur={e => (e.target.style.borderColor = '#d1d5db')}
               />
               <button
@@ -171,7 +171,7 @@ export default function LoginPage() {
             style={{
               width: '100%',
               padding: '13px',
-              background: carregando ? '#a78bfa' : '#5b21b6',
+              background: carregando ? '#36adc6' : '#025a6e',
               color: '#fff',
               border: 'none',
               borderRadius: 10,
@@ -181,8 +181,8 @@ export default function LoginPage() {
               transition: 'background 0.15s',
               fontFamily: 'inherit',
             }}
-            onMouseEnter={e => { if (!carregando) (e.target as HTMLButtonElement).style.background = '#4c1d95'; }}
-            onMouseLeave={e => { if (!carregando) (e.target as HTMLButtonElement).style.background = '#5b21b6'; }}
+            onMouseEnter={e => { if (!carregando) (e.target as HTMLButtonElement).style.background = '#013a47'; }}
+            onMouseLeave={e => { if (!carregando) (e.target as HTMLButtonElement).style.background = '#025a6e'; }}
           >
             {carregando ? 'Entrando…' : 'Entrar'}
           </button>

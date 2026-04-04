@@ -1,4 +1,4 @@
-// src/components/calculadora/EtapaResultado.tsx
+﻿// src/components/calculadora/EtapaResultado.tsx
 // Etapa 5 do wizard da Calculadora CUB — exibição dos resultados
 import React from 'react';
 import { PDFDownloadLink } from '@react-pdf/renderer';
@@ -83,7 +83,7 @@ function BarraComposicao({ materiais, maoDeObra, despesasAdm, equipamentos, subt
 
   const segments = [
     { label: 'Materiais',    valor: materiais,    cor: 'bg-blue-500'   },
-    { label: 'Mão de obra',  valor: maoDeObra,   cor: 'bg-violet-500' },
+    { label: 'Mão de obra',  valor: maoDeObra,   cor: 'bg-cyan-500' },
     { label: 'Desp. adm.',   valor: despesasAdm,  cor: 'bg-amber-400'  },
     { label: 'Equipamentos', valor: equipamentos, cor: 'bg-emerald-400' },
   ].filter(s => s.valor > 0);

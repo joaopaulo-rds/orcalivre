@@ -1,4 +1,4 @@
-// src/pages/AdminCub.tsx
+﻿// src/pages/AdminCub.tsx
 // Administração dos dados CUB — importação e visualização do banco
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { cubApi } from '../lib/api';
@@ -620,7 +620,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido }: SecaoDadosProps) {
                         className={[
                           'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
                           d.desonerado
-                            ? 'bg-violet-100 text-violet-700'
+                            ? 'bg-cyan-100 text-cyan-700'
                             : 'bg-gray-100 text-gray-600',
                         ].join(' ')}
                       >

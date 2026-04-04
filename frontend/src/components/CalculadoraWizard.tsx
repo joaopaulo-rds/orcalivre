@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CalculadoraWizard.tsx
  * Wizard de Estimativa Paramétrica — Design Dark Cockpit
  * Framer Motion · 4 Passos · Conecta ao POST /api/calculadoras/estimar
@@ -316,10 +316,10 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
         userSelect: "none",
       }}
     >
-      <span style={{ color: value ? "#c4b5fd" : "#9ca3af", fontSize: 13 }}>{label}</span>
+      <span style={{ color: value ? "#6cc4d6" : "#9ca3af", fontSize: 13 }}>{label}</span>
       <div style={{
         width: 36, height: 20, borderRadius: 10,
-        background: value ? "#7c3aed" : "rgba(255,255,255,0.1)",
+        background: value ? "#0588A6" : "rgba(255,255,255,0.1)",
         position: "relative", transition: "background 0.2s",
         flexShrink: 0,
       }}>
@@ -339,7 +339,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16, marginTop: 4 }}>
       <div style={{ flex: 1, height: 1, background: "linear-gradient(to right, rgba(139,92,246,0.4), transparent)" }} />
-      <span style={{ color: "#8b5cf6", fontSize: 11, letterSpacing: "0.15em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{children}</span>
+      <span style={{ color: "#0598b8", fontSize: 11, letterSpacing: "0.15em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{children}</span>
       <div style={{ flex: 1, height: 1, background: "linear-gradient(to left, rgba(139,92,246,0.4), transparent)" }} />
     </div>
   );
@@ -368,7 +368,7 @@ function Step1Tipo({ state, setState }: { state: WizardState; setState: (s: Part
                 background: selected
                   ? "linear-gradient(135deg, rgba(139,92,246,0.25), rgba(109,40,217,0.15))"
                   : "rgba(255,255,255,0.03)",
-                border: `1.5px solid ${selected ? "#7c3aed" : "rgba(255,255,255,0.07)"}`,
+                border: `1.5px solid ${selected ? "#0588A6" : "rgba(255,255,255,0.07)"}`,
                 borderRadius: 16,
                 cursor: "pointer",
                 transition: "background 0.2s, border-color 0.2s",
@@ -386,14 +386,14 @@ function Step1Tipo({ state, setState }: { state: WizardState; setState: (s: Part
                   }}
                 />
               )}
-              <div style={{ color: selected ? "#a78bfa" : "#6b7280", transition: "color 0.2s" }}>
+              <div style={{ color: selected ? "#36adc6" : "#6b7280", transition: "color 0.2s" }}>
                 {tipo.icon}
               </div>
               <div style={{ textAlign: "center" }}>
                 <div style={{ color: selected ? "#e9d5ff" : "#d1d5db", fontSize: 15, fontWeight: 600, letterSpacing: "0.02em" }}>
                   {tipo.label}
                 </div>
-                <div style={{ color: selected ? "#8b5cf6" : "#6b7280", fontSize: 11, marginTop: 3, letterSpacing: "0.06em" }}>
+                <div style={{ color: selected ? "#0598b8" : "#6b7280", fontSize: 11, marginTop: 3, letterSpacing: "0.06em" }}>
                   {tipo.sub}
                 </div>
               </div>
@@ -404,7 +404,7 @@ function Step1Tipo({ state, setState }: { state: WizardState; setState: (s: Part
                   style={{
                     position: "absolute", top: 10, right: 10,
                     width: 20, height: 20, borderRadius: "50%",
-                    background: "#7c3aed",
+                    background: "#0588A6",
                     display: "flex", alignItems: "center", justifyContent: "center",
                   }}
                 >
@@ -559,7 +559,7 @@ function Step2Dimensoes({ state, setState }: { state: WizardState; setState: (s:
         }}
       >
         <div style={{ textAlign: "center" }}>
-          <div style={{ color: "#8b5cf6", fontSize: 11, letterSpacing: "0.08em", marginBottom: 4 }}>ÁREA PRINCIPAL</div>
+          <div style={{ color: "#0598b8", fontSize: 11, letterSpacing: "0.08em", marginBottom: 4 }}>ÁREA PRINCIPAL</div>
           <div style={{ color: "#e9d5ff", fontSize: 22, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}>
             {(state.comprimento * state.largura).toLocaleString("pt-BR")}
           </div>
@@ -567,7 +567,7 @@ function Step2Dimensoes({ state, setState }: { state: WizardState; setState: (s:
         </div>
         <div style={{ width: 1, height: 40, background: "rgba(139,92,246,0.3)" }} />
         <div style={{ textAlign: "center" }}>
-          <div style={{ color: "#8b5cf6", fontSize: 11, letterSpacing: "0.08em", marginBottom: 4 }}>VOLUME</div>
+          <div style={{ color: "#0598b8", fontSize: 11, letterSpacing: "0.08em", marginBottom: 4 }}>VOLUME</div>
           <div style={{ color: "#e9d5ff", fontSize: 22, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}>
             {(state.comprimento * state.largura * state.peDireito).toLocaleString("pt-BR")}
           </div>
@@ -621,7 +621,7 @@ function Step3Config({ state, setState }: { state: WizardState; setState: (s: Pa
   const padroes = [
     { value: "SIMPLES" as Padrao, label: "Simples", desc: "Acabamento econômico", color: "#6b7280" },
     { value: "MEDIO" as Padrao, label: "Médio", desc: "Bom padrão", color: "#3b82f6" },
-    { value: "ALTO" as Padrao, label: "Alto", desc: "Luxo e sofisticação", color: "#8b5cf6" },
+    { value: "ALTO" as Padrao, label: "Alto", desc: "Luxo e sofisticação", color: "#0598b8" },
   ];
   const terrenos = [
     { value: "PLANO" as Terreno, label: "Plano", icon: "⬜" },
@@ -669,14 +669,14 @@ function Step3Config({ state, setState }: { state: WizardState; setState: (s: Pa
               style={{
                 padding: "16px 12px",
                 background: state.terreno === t.value ? "rgba(139,92,246,0.15)" : "rgba(255,255,255,0.03)",
-                border: `1.5px solid ${state.terreno === t.value ? "#7c3aed" : "rgba(255,255,255,0.07)"}`,
+                border: `1.5px solid ${state.terreno === t.value ? "#0588A6" : "rgba(255,255,255,0.07)"}`,
                 borderRadius: 12, cursor: "pointer",
                 display: "flex", flexDirection: "column", alignItems: "center", gap: 6,
                 transition: "all 0.2s",
               }}
             >
               <span style={{ fontSize: 20 }}>{t.icon}</span>
-              <span style={{ color: state.terreno === t.value ? "#c4b5fd" : "#9ca3af", fontSize: 13, fontWeight: 500 }}>{t.label}</span>
+              <span style={{ color: state.terreno === t.value ? "#6cc4d6" : "#9ca3af", fontSize: 13, fontWeight: 500 }}>{t.label}</span>
               {state.terreno !== "PLANO" && t.value !== "PLANO" && state.terreno === t.value && (
                 <span style={{ color: "#f59e0b", fontSize: 10, letterSpacing: "0.05em" }}>+5% FUNDAÇÃO</span>
               )}
@@ -788,7 +788,7 @@ function Step4Resumo({
             {tipoInfo?.sub}
           </div>
           <div style={{ color: "#e9d5ff", fontSize: 20, fontWeight: 700 }}>{tipoInfo?.label}</div>
-          <div style={{ color: "#8b5cf6", fontSize: 12, marginTop: 4 }}>
+          <div style={{ color: "#0598b8", fontSize: 12, marginTop: 4 }}>
             Padrão {state.padrao} · Terreno {state.terreno}
           </div>
         </div>
@@ -796,7 +796,7 @@ function Step4Resumo({
           <div style={{ textAlign: "right" }}>
             <div style={{ color: "#6b7280", fontSize: 11, letterSpacing: "0.08em", marginBottom: 4 }}>ÁREA TOTAL</div>
             <div style={{
-              color: "#a78bfa", fontSize: 32, fontWeight: 800,
+              color: "#36adc6", fontSize: 32, fontWeight: 800,
               fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
               textShadow: "0 0 20px rgba(139,92,246,0.5)",
             }}>
@@ -889,7 +889,7 @@ function Step4Resumo({
                 >
                   <span style={{ color: "#9ca3af", fontSize: 12 }}>{grupo}</span>
                   <span style={{
-                    background: "rgba(139,92,246,0.2)", color: "#a78bfa",
+                    background: "rgba(139,92,246,0.2)", color: "#36adc6",
                     fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 99,
                   }}>{count} itens</span>
                 </motion.div>
@@ -920,11 +920,11 @@ function Step4Resumo({
         whileTap={!loading ? { scale: 0.98 } : {}}
         style={{
           width: "100%", padding: "16px",
-          background: loading ? "rgba(139,92,246,0.2)" : "linear-gradient(135deg, #7c3aed, #4f46e5)",
+          background: loading ? "rgba(139,92,246,0.2)" : "linear-gradient(135deg, #0588A6, #4f46e5)",
           border: "none", borderRadius: 12, cursor: loading ? "not-allowed" : "pointer",
           color: "#fff", fontSize: 15, fontWeight: 700, letterSpacing: "0.04em",
           display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-          boxShadow: loading ? "none" : "0 4px 20px rgba(124,58,237,0.3)",
+          boxShadow: loading ? "none" : "0 4px 20px rgba(5,136,166,0.3)",
           transition: "background 0.2s",
         }}
       >
@@ -1057,11 +1057,11 @@ function InsertModal({
           {/* Selecionando orçamento */}
           {fase === 'selecionando' && (
             loadingOrcamentos ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: 12, color: '#8b5cf6' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: 12, color: '#0598b8' }}>
                 <motion.div
                   animate={{ rotate: 360 }}
                   transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                  style={{ width: 20, height: 20, borderRadius: '50%', border: '2px solid rgba(139,92,246,0.3)', borderTopColor: '#8b5cf6' }}
+                  style={{ width: 20, height: 20, borderRadius: '50%', border: '2px solid rgba(139,92,246,0.3)', borderTopColor: '#0598b8' }}
                 />
                 Carregando orçamentos…
               </div>
@@ -1079,7 +1079,7 @@ function InsertModal({
                     onClick={() => setSelecionado(orc.id)}
                     style={{
                       padding: '12px 16px', borderRadius: 10, cursor: 'pointer',
-                      border: `1.5px solid ${selecionado === orc.id ? '#7c3aed' : 'rgba(255,255,255,0.07)'}`,
+                      border: `1.5px solid ${selecionado === orc.id ? '#0588A6' : 'rgba(255,255,255,0.07)'}`,
                       background: selecionado === orc.id ? 'rgba(139,92,246,0.15)' : 'rgba(255,255,255,0.02)',
                       transition: 'all 0.15s',
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -1112,7 +1112,7 @@ function InsertModal({
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid rgba(139,92,246,0.2)', borderTopColor: '#8b5cf6' }}
+                style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid rgba(139,92,246,0.2)', borderTopColor: '#0598b8' }}
               />
               <div style={{ color: '#9ca3af', fontSize: 13 }}>
                 Inserindo {totalItens} itens no orçamento…
@@ -1122,7 +1122,7 @@ function InsertModal({
                 <motion.div
                   animate={{ x: ['-100%', '110%'] }}
                   transition={{ duration: 1.3, repeat: Infinity, ease: 'easeInOut' }}
-                  style={{ width: '50%', height: '100%', background: 'linear-gradient(90deg, transparent, #8b5cf6, transparent)', borderRadius: 99 }}
+                  style={{ width: '50%', height: '100%', background: 'linear-gradient(90deg, transparent, #0598b8, transparent)', borderRadius: 99 }}
                 />
               </div>
             </div>
@@ -1170,12 +1170,12 @@ function InsertModal({
               disabled={!selecionado}
               style={{
                 flex: 1, padding: '11px 20px',
-                background: selecionado ? 'linear-gradient(135deg, #7c3aed, #4f46e5)' : 'rgba(255,255,255,0.04)',
+                background: selecionado ? 'linear-gradient(135deg, #0588A6, #4f46e5)' : 'rgba(255,255,255,0.04)',
                 border: '1px solid transparent', borderRadius: 10,
                 color: selecionado ? '#fff' : '#4b5563',
                 cursor: selecionado ? 'pointer' : 'not-allowed',
                 fontSize: 14, fontWeight: 600,
-                boxShadow: selecionado ? '0 4px 15px rgba(124,58,237,0.25)' : 'none',
+                boxShadow: selecionado ? '0 4px 15px rgba(5,136,166,0.25)' : 'none',
                 transition: 'all 0.2s',
               }}
             >
@@ -1485,9 +1485,9 @@ export default function CalculadoraWizard({ orcamentoId, onClose, onItensGerados
                 <div style={{
                   height: 3, borderRadius: 99,
                   background: i < step
-                    ? "#7c3aed"
+                    ? "#0588A6"
                     : i === step
-                    ? "linear-gradient(to right, #7c3aed, #4f46e5)"
+                    ? "linear-gradient(to right, #0588A6, #4f46e5)"
                     : "rgba(255,255,255,0.07)",
                   transition: "background 0.3s",
                   position: "relative", overflow: "hidden",
@@ -1497,13 +1497,13 @@ export default function CalculadoraWizard({ orcamentoId, onClose, onItensGerados
                       initial={{ x: "-100%" }}
                       animate={{ x: "0%" }}
                       transition={{ duration: 0.4, ease: "easeOut" }}
-                      style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, #7c3aed, #a78bfa)" }}
+                      style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, #0588A6, #36adc6)" }}
                     />
                   )}
                 </div>
                 <span style={{
                   fontSize: 10, letterSpacing: "0.08em",
-                  color: i <= step ? "#8b5cf6" : "#4b5563",
+                  color: i <= step ? "#0598b8" : "#4b5563",
                   transition: "color 0.3s",
                 }}>{s.short}</span>
               </div>
@@ -1570,14 +1570,14 @@ export default function CalculadoraWizard({ orcamentoId, onClose, onItensGerados
               style={{
                 flex: 1, padding: "12px 20px",
                 background: canAdvance
-                  ? "linear-gradient(135deg, #7c3aed, #4f46e5)"
+                  ? "linear-gradient(135deg, #0588A6, #4f46e5)"
                   : "rgba(255,255,255,0.04)",
                 border: `1px solid ${canAdvance ? "transparent" : "rgba(255,255,255,0.06)"}`,
                 borderRadius: 10,
                 color: canAdvance ? "#fff" : "#4b5563",
                 cursor: canAdvance ? "pointer" : "not-allowed",
                 fontSize: 14, fontWeight: 600,
-                boxShadow: canAdvance ? "0 4px 15px rgba(124,58,237,0.25)" : "none",
+                boxShadow: canAdvance ? "0 4px 15px rgba(5,136,166,0.25)" : "none",
                 transition: "all 0.2s",
               }}
             >

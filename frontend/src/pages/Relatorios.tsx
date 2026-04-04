@@ -1,4 +1,4 @@
-// src/pages/Relatorios.tsx
+﻿// src/pages/Relatorios.tsx
 // ============================================================
 // Página de relatórios — somente leitura.
 // Lista orçamentos com busca e exibe relatório completo.
@@ -59,7 +59,7 @@ function badgeFonte(fonte: FonteInsumo | undefined | null): string {
 
 function corBadgeFonte(fonte: FonteInsumo | undefined | null): React.CSSProperties {
   const f = badgeFonte(fonte);
-  if (f === 'SINAPI') return { background: '#ede9fe', color: '#6d28d9' };
+  if (f === 'SINAPI') return { background: '#d0eef4', color: '#037a96' };
   if (f === 'TCPO')   return { background: '#dbeafe', color: '#1d4ed8' };
   return { background: '#f1f5f9', color: '#475569' };
 }
@@ -237,7 +237,7 @@ const PAGE_CSS = `
   }
   .rel-search-input:focus {
     border-color: var(--purple-400);
-    box-shadow: 0 0 0 3px rgba(124,58,237,.1);
+    box-shadow: 0 0 0 3px rgba(5,136,166,.1);
   }
   .rel-numero {
     font-family: 'DM Mono', monospace;
@@ -401,7 +401,7 @@ const RELATORIO_CSS = `
 
   /* ── Cabeçalho ── */
   .rpt-header {
-    background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 50%, #7c3aed 100%);
+    background: linear-gradient(135deg, #013a47 0%, #037a96 50%, #0588A6 100%);
     padding: 32px 36px 28px;
     color: white;
     position: relative;
@@ -411,7 +411,7 @@ const RELATORIO_CSS = `
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse at 90% 0%, rgba(167,139,250,.25) 0%, transparent 60%);
+    background: radial-gradient(ellipse at 90% 0%, rgba(54,173,198,.25) 0%, transparent 60%);
   }
   .rpt-logo-row {
     display: flex;
@@ -516,7 +516,7 @@ const RELATORIO_CSS = `
   }
   .rpt-resumo-value.destaque {
     font-size: 22px;
-    color: #7c3aed;
+    color: #0588A6;
   }
   .rpt-resumo-sub {
     font-size: 11px;
@@ -525,7 +525,7 @@ const RELATORIO_CSS = `
   }
   .rpt-resumo-sub.custo-m2 {
     font-size: 12px;
-    color: #6d28d9;
+    color: #037a96;
     font-weight: 600;
   }
 
@@ -583,20 +583,20 @@ const RELATORIO_CSS = `
 
   /* Linha de capítulo */
   .rpt-row-cap {
-    background: linear-gradient(90deg, #ede9fe 0%, #f5f3ff 100%);
-    border-top: 2px solid #c4b5fd;
+    background: linear-gradient(90deg, #d0eef4 0%, #e8f7fa 100%);
+    border-top: 2px solid #6cc4d6;
     border-bottom: 1px solid #ddd6fe;
   }
   .rpt-row-cap td {
     padding: 10px 12px;
     font-weight: 700;
     font-size: 12px;
-    color: #4c1d95;
+    color: #013a47;
   }
   .rpt-cap-nome { display: flex; align-items: center; gap: 8px; }
   .rpt-cap-badge {
     width: 6px; height: 6px; border-radius: 50%;
-    background: #7c3aed; flex-shrink: 0;
+    background: #0588A6; flex-shrink: 0;
   }
 
   /* Linha de item */
@@ -615,7 +615,7 @@ const RELATORIO_CSS = `
     border-bottom: 2px solid #e2e8f0;
     font-size: 11px;
     font-weight: 600;
-    color: #6d28d9;
+    color: #037a96;
     text-align: right;
   }
   .rpt-row-subtotal td.left-label { text-align: left; color: #94a3b8; }
@@ -657,7 +657,7 @@ const RELATORIO_CSS = `
 
   /* ── Caixa de total geral ── */
   .rpt-total-box {
-    background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 60%, #7c3aed 100%);
+    background: linear-gradient(135deg, #013a47 0%, #037a96 60%, #0588A6 100%);
     border-radius: 12px;
     padding: 16px;
     display: flex;
@@ -723,8 +723,8 @@ const RELATORIO_CSS = `
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 1px;
-    color: #6d28d9;
-    border-left: 3px solid #7c3aed;
+    color: #037a96;
+    border-left: 3px solid #0588A6;
     padding-left: 8px;
     margin-bottom: 14px;
   }
@@ -752,10 +752,10 @@ const RELATORIO_CSS = `
   }
   .rpt-bdi-table td.right { text-align: right; font-family: 'DM Mono', monospace; }
   .rpt-bdi-table tr.bdi-total td {
-    background: #ede9fe;
+    background: #d0eef4;
     font-weight: 700;
-    color: #4c1d95;
-    border-top: 2px solid #c4b5fd;
+    color: #013a47;
+    border-top: 2px solid #6cc4d6;
     border-bottom: none;
   }
 
@@ -807,16 +807,16 @@ const RELATORIO_CSS = `
     content: '•';
     position: absolute;
     left: 0;
-    color: #7c3aed;
+    color: #0588A6;
   }
   .rpt-validade {
     margin-top: 12px;
     padding: 8px 12px;
-    background: #ede9fe;
+    background: #d0eef4;
     border-radius: 6px;
     font-size: 11px;
     font-weight: 600;
-    color: #4c1d95;
+    color: #013a47;
   }
   .rpt-doc-line {
     text-align: center;
@@ -879,8 +879,8 @@ const RELATORIO_CSS = `
     font-family: 'DM Mono', monospace;
     font-size: 11px;
     font-weight: 600;
-    color: #7c3aed;
-    background: #ede9fe;
+    color: #0588A6;
+    background: #d0eef4;
     padding: 1px 7px;
     border-radius: 4px;
   }
@@ -984,7 +984,7 @@ const RELATORIO_CSS = `
   }
   .rpt-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, #7c3aed, #a78bfa);
+    background: linear-gradient(90deg, #0588A6, #36adc6);
     border-radius: 4px;
   }
 
@@ -1011,18 +1011,18 @@ const RELATORIO_CSS = `
 
   /* Linha de capítulo (nível 1) */
   .rpt-ca-row-cap {
-    background: #f5f3ff;
-    border-left: 4px solid #7c3aed;
+    background: #e8f7fa;
+    border-left: 4px solid #0588A6;
     cursor: pointer;
     transition: background .1s;
   }
-  .rpt-ca-row-cap:hover { background: #ede9fe; }
+  .rpt-ca-row-cap:hover { background: #d0eef4; }
   .rpt-ca-row-cap td {
     padding: 9px 12px;
     font-weight: 700;
     font-size: 12px;
-    color: #4c1d95;
-    border-top: 2px solid #c4b5fd;
+    color: #013a47;
+    border-top: 2px solid #6cc4d6;
     border-bottom: 1px solid #ddd6fe;
     overflow: hidden;
   }
@@ -1057,8 +1057,8 @@ const RELATORIO_CSS = `
   .rpt-ca-row-subcomp td {
     padding: 7px 12px;
     font-size: 11px;
-    color: #4c1d95;
-    border-bottom: 1px solid #ede9fe;
+    color: #013a47;
+    border-bottom: 1px solid #d0eef4;
     background: #faf5ff;
     overflow: hidden;
   }
@@ -1082,7 +1082,7 @@ const RELATORIO_CSS = `
     width: 18px;
     height: 18px;
     font-size: 9px;
-    color: #7c3aed;
+    color: #0588A6;
     flex-shrink: 0;
     transition: transform .15s;
   }
@@ -1161,8 +1161,8 @@ const RELATORIO_CSS = `
        não imprimem de forma confiável no Chrome mesmo com color-adjust.
        backdrop-filter deve ser removido pois não funciona em print. */
     .rpt-header {
-      background: #4c1d95 !important;
-      background-color: #4c1d95 !important;
+      background: #013a47 !important;
+      background-color: #013a47 !important;
       background-image: none !important;
       padding: 16px 18px 14px !important;
       overflow: visible !important;
@@ -1183,9 +1183,9 @@ const RELATORIO_CSS = `
     }
     .rpt-meta-card {
       display: block !important;
-      background: #6d28d9 !important;
-      background-color: #6d28d9 !important;
-      border: 1.5px solid #a78bfa !important;
+      background: #037a96 !important;
+      background-color: #037a96 !important;
+      border: 1.5px solid #36adc6 !important;
       border-radius: 6px !important;
       padding: 7px 10px !important;
       backdrop-filter: none !important;
@@ -1302,8 +1302,8 @@ const RELATORIO_CSS = `
       print-color-adjust: exact !important;
     }
     .rpt-bar-fill {
-      background: #7c3aed !important;
-      background-color: #7c3aed !important;
+      background: #0588A6 !important;
+      background-color: #0588A6 !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
@@ -1333,8 +1333,8 @@ const RELATORIO_CSS = `
     }
     /* Linha de capítulo */
     .rpt-ca-row-cap {
-      background: #ede9fe !important;
-      background-color: #ede9fe !important;
+      background: #d0eef4 !important;
+      background-color: #d0eef4 !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
@@ -1544,7 +1544,7 @@ function RelatorioView({ orc, versaoSinapi, onVoltar, onExportarExcel, excelLoad
                           </div>
                         </td>
                         <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontSize: 12, whiteSpace: 'nowrap' }}>
-                          <div style={{ fontSize: 10, color: '#7c3aed', marginBottom: 2, fontFamily: "'DM Sans', sans-serif", fontWeight: 400 }}>
+                          <div style={{ fontSize: 10, color: '#0588A6', marginBottom: 2, fontFamily: "'DM Sans', sans-serif", fontWeight: 400 }}>
                             {itens.length} iten{itens.length !== 1 ? 's' : ''} · {percCap.toFixed(1)}% do total
                           </div>
                           {fmtBRL(subtotal)}
@@ -1668,7 +1668,7 @@ function RelatorioView({ orc, versaoSinapi, onVoltar, onExportarExcel, excelLoad
                   ].map(({ componente, sigla, perc }) => (
                     <tr key={componente}>
                       <td>{componente}</td>
-                      <td style={{ color: '#7c3aed', fontWeight: 600 }}>{sigla}</td>
+                      <td style={{ color: '#0588A6', fontWeight: 600 }}>{sigla}</td>
                       <td className="right">{perc.toFixed(2).replace('.', ',')}%</td>
                     </tr>
                   ))}
@@ -1896,7 +1896,7 @@ function ResumoPorCapituloView({ orc, versaoSinapi, onVoltar, onExportarExcel, e
                     <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
                       {fmtBRL(subtotal)}
                     </td>
-                    <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#6d28d9', fontWeight: 600 }}>
+                    <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96', fontWeight: 600 }}>
                       {perc.toFixed(1)}%
                     </td>
                     <td>
@@ -2288,7 +2288,7 @@ function CurvaAbcView({
                       <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
                         {fmtBRL(item.totalCalc)}
                       </td>
-                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#6d28d9' }}>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
                         {item.perc.toFixed(1)}%
                       </td>
                       <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
@@ -2650,7 +2650,7 @@ function CurvaAbcMateriaisView({
             <div style={{ background: '#f1f5f9', borderRadius: 8, height: 8, overflow: 'hidden', marginBottom: 12 }}>
               <div style={{
                 height: '100%',
-                background: 'linear-gradient(90deg, #7c3aed, #a78bfa)',
+                background: 'linear-gradient(90deg, #0588A6, #36adc6)',
                 width: `${pct}%`,
                 transition: 'width 0.2s ease',
               }} />
@@ -2879,7 +2879,7 @@ function CurvaAbcMateriaisView({
                       <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
                         {fmtBRL(mat.custoTotal)}
                       </td>
-                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#6d28d9' }}>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
                         {mat.percentual.toFixed(1)}%
                       </td>
                       <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
@@ -3168,7 +3168,7 @@ function MaterialVsMaoDeObraView({
             <div style={{ background: '#f1f5f9', borderRadius: 8, height: 8, overflow: 'hidden', marginBottom: 12 }}>
               <div style={{
                 height: '100%',
-                background: 'linear-gradient(90deg, #7c3aed, #a78bfa)',
+                background: 'linear-gradient(90deg, #0588A6, #36adc6)',
                 width: `${pct}%`,
                 transition: 'width 0.2s ease',
               }} />
@@ -3297,9 +3297,9 @@ function MaterialVsMaoDeObraView({
 
           {/* Cards de resumo — 3 fixos + 1 condicional se houver não classificado */}
           <div className="rpt-resumo" style={{ gridTemplateColumns: `repeat(${temNaoClass ? 4 : 3}, 1fr)` }}>
-            <div className="rpt-resumo-card" style={{ borderTop: '3px solid #7c3aed' }}>
+            <div className="rpt-resumo-card" style={{ borderTop: '3px solid #0588A6' }}>
               <div className="rpt-resumo-label">Total Material</div>
-              <div className="rpt-resumo-value" style={{ color: '#7c3aed' }}>{fmtBRL(totalMaterial)}</div>
+              <div className="rpt-resumo-value" style={{ color: '#0588A6' }}>{fmtBRL(totalMaterial)}</div>
               <div className="rpt-resumo-sub">{percMat.toFixed(1)}% do total geral</div>
             </div>
             <div className="rpt-resumo-card" style={{ borderTop: '3px solid #1d4ed8' }}>
@@ -3367,7 +3367,7 @@ function MaterialVsMaoDeObraView({
                         {String(idx + 1).padStart(2, '0')}
                       </td>
                       <td style={{ color: '#1e293b', lineHeight: 1.4 }}>{cap.nome}</td>
-                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#7c3aed', fontWeight: 600 }}>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#0588A6', fontWeight: 600 }}>
                         {fmtBRL(cap.totalMaterial)}
                       </td>
                       <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#94a3b8', fontSize: 11 }}>
@@ -3453,7 +3453,7 @@ function MaterialVsMaoDeObraView({
                     </div>
                     <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6 }}>
                       <div style={{ flex: 1, display: 'flex', height: 20, borderRadius: 4, overflow: 'hidden', background: '#f1f5f9' }}>
-                        {wM > 0 && <div style={{ width: `${wM}%`, background: '#7c3aed', transition: 'width .3s' }} title={`Material: ${fmtBRL(cap.totalMaterial)}`} />}
+                        {wM > 0 && <div style={{ width: `${wM}%`, background: '#0588A6', transition: 'width .3s' }} title={`Material: ${fmtBRL(cap.totalMaterial)}`} />}
                         {wO > 0 && <div style={{ width: `${wO}%`, background: '#1d4ed8', transition: 'width .3s' }} title={`Mão de Obra: ${fmtBRL(cap.totalMaoObra)}`} />}
                         {wE > 0 && <div style={{ width: `${wE}%`, background: '#64748b', transition: 'width .3s' }} title={`Equipamentos: ${fmtBRL(cap.totalEquipamento)}`} />}
                         {wN > 0 && <div style={{ width: `${wN}%`, background: '#334155', transition: 'width .3s' }} title={`Não Classificado: ${fmtBRL(cap.totalNaoClassificado)}`} />}
@@ -3470,7 +3470,7 @@ function MaterialVsMaoDeObraView({
             {/* Legenda */}
             <div style={{ display: 'flex', gap: 20, alignItems: 'center', fontSize: 12, color: '#475569', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ width: 12, height: 12, borderRadius: 2, background: '#7c3aed', flexShrink: 0 }} />
+                <div style={{ width: 12, height: 12, borderRadius: 2, background: '#0588A6', flexShrink: 0 }} />
                 Material
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -3703,18 +3703,18 @@ function renderNodos(
           <td style={{ paddingLeft: indentBase }}>
             {temFilhos && <span className="rpt-ca-icon">{subAberto ? '▼' : '▶'}</span>}
           </td>
-          <td style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: '#6d28d9' }}>
+          <td style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: '#037a96' }}>
             {nodo.codigo}
           </td>
-          <td style={{ color: '#4c1d95', fontWeight: 600, lineHeight: 1.3 }}>{nodo.descricao}</td>
+          <td style={{ color: '#013a47', fontWeight: 600, lineHeight: 1.3 }}>{nodo.descricao}</td>
           <td style={{ color: '#64748b' }}>{nodo.unidade}</td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#6d28d9' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
             {nodo.quantidadeReal.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}
           </td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#6d28d9' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
             {fmtBRL(nodo.precoUnitario)}
           </td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#6d28d9' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#037a96' }}>
             {fmtBRL(nodo.custoTotal)}
           </td>
         </tr>,
@@ -3921,7 +3921,7 @@ function ComposicoesAbertasView({
             <div style={{ background: '#f1f5f9', borderRadius: 8, height: 8, overflow: 'hidden', marginBottom: 12 }}>
               <div style={{
                 height: '100%',
-                background: 'linear-gradient(90deg, #7c3aed, #a78bfa)',
+                background: 'linear-gradient(90deg, #0588A6, #36adc6)',
                 width: `${pct}%`,
                 transition: 'width 0.2s ease',
               }} />
@@ -4140,7 +4140,7 @@ function ComposicoesAbertasView({
                               <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>
                                 {fmtBRL(item.precoUnitario)}
                               </td>
-                              <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#4c1d95' }}>
+                              <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#013a47' }}>
                                 {fmtBRL(item.totalOrcamento)}
                               </td>
                             </tr>

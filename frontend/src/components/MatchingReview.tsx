@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MatchingReview.tsx
  * Modal de Revisão do Matching Automático SINAPI
  *
@@ -207,7 +207,7 @@ function StatsPanel({ resultados }: { resultados: MatchResultado[] }) {
       <div style={{ flex: 1, minWidth: 180 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
           <span style={{ color: '#9ca3af', fontSize: 11, letterSpacing: '0.08em' }}>PAREAMENTO</span>
-          <span style={{ color: '#a78bfa', fontSize: 11, fontFamily: 'monospace' }}>
+          <span style={{ color: '#36adc6', fontSize: 11, fontFamily: 'monospace' }}>
             {alta + media + baixa}/{total}
           </span>
         </div>
@@ -259,7 +259,7 @@ function StatsPanel({ resultados }: { resultados: MatchResultado[] }) {
 
 // ─── Spinner utilitário ─────────────────────────────────────
 
-function Spinner({ size = 36, color = '#8b5cf6' }: { size?: number; color?: string }) {
+function Spinner({ size = 36, color = '#0598b8' }: { size?: number; color?: string }) {
   return (
     <motion.div
       animate={{ rotate: 360 }}
@@ -478,7 +478,7 @@ export default function MatchingReview({
                 onClick={runMatching}
                 style={{
                   background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.4)',
-                  borderRadius: 8, color: '#a78bfa', cursor: 'pointer',
+                  borderRadius: 8, color: '#36adc6', cursor: 'pointer',
                   padding: '10px 22px', fontSize: 13, fontWeight: 500,
                   transition: 'all 0.15s',
                 }}
@@ -533,10 +533,10 @@ export default function MatchingReview({
                 onClick={onConfirmed}
                 style={{
                   padding: '13px 32px',
-                  background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
+                  background: 'linear-gradient(135deg, #0588A6, #4f46e5)',
                   border: 'none', borderRadius: 10,
                   color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer',
-                  boxShadow: '0 4px 20px rgba(124,58,237,0.35)',
+                  boxShadow: '0 4px 20px rgba(5,136,166,0.35)',
                 }}
               >
                 Ver Orçamento →
@@ -650,7 +650,7 @@ export default function MatchingReview({
                                   <div style={{ color: '#9ca3af', fontSize: 10, marginBottom: 2 }}>Unit.</div>
                                   <div style={{
                                     fontSize: 13, fontFamily: 'monospace',
-                                    color: r.insumoSugerido?.precoUnitario ? '#a78bfa' : '#4b5563',
+                                    color: r.insumoSugerido?.precoUnitario ? '#36adc6' : '#4b5563',
                                   }}>
                                     {r.insumoSugerido?.precoUnitario
                                       ? `R$ ${fmt(r.insumoSugerido.precoUnitario)}`
@@ -689,7 +689,7 @@ export default function MatchingReview({
                                           : 'rgba(255,255,255,0.07)'}`,
                                         borderRadius: 6, cursor: 'pointer',
                                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                        color: buscaAberta ? '#a78bfa' : '#6b7280',
+                                        color: buscaAberta ? '#36adc6' : '#6b7280',
                                         fontSize: 13, transition: 'all 0.15s',
                                         flexShrink: 0,
                                       }}
@@ -761,12 +761,12 @@ export default function MatchingReview({
                 padding: '10px 22px',
                 background: phase === 'saving'
                   ? 'rgba(139,92,246,0.25)'
-                  : 'linear-gradient(135deg, #7c3aed, #4f46e5)',
+                  : 'linear-gradient(135deg, #0588A6, #4f46e5)',
                 border: 'none', borderRadius: 10,
                 color: '#fff', fontSize: 14, fontWeight: 600,
                 cursor: phase === 'saving' ? 'not-allowed' : 'pointer',
                 display: 'flex', alignItems: 'center', gap: 8,
-                boxShadow: phase === 'review' ? '0 4px 20px rgba(124,58,237,0.3)' : 'none',
+                boxShadow: phase === 'review' ? '0 4px 20px rgba(5,136,166,0.3)' : 'none',
                 transition: 'background 0.2s',
               }}
             >

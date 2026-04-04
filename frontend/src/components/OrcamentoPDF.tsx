@@ -1,4 +1,4 @@
-// src/components/OrcamentoPDF.tsx
+﻿// src/components/OrcamentoPDF.tsx
 // ============================================================
 // Documento PDF do orçamento — gerado client-side via
 // @react-pdf/renderer. Usa apenas os primitivos da lib:
@@ -12,12 +12,12 @@ import type { Orcamento, OrcamentoItemNode } from '../lib/api';
 
 // ─── Paleta de cores (espelha as variáveis CSS do app) ──────
 const C = {
-  purple900: '#4c1d95',
+  purple900: '#013a47',
   purple800: '#3b0764',
-  purple700: '#6d28d9',
-  purple600: '#7c3aed',
-  purple400: '#a78bfa',
-  purple100: '#ede9fe',
+  purple700: '#037a96',
+  purple600: '#0588A6',
+  purple400: '#36adc6',
+  purple100: '#d0eef4',
   slate900:  '#0f172a',
   slate700:  '#334155',
   slate600:  '#475569',

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * EXEMPLO DE USO: CalculadoraWizard
  *
  * Integre em qualquer página do seu app de Orçamento de Obras.
@@ -48,11 +48,11 @@ export default function OrcamentoPage() {
       <button
         onClick={() => setWizardAberto(true)}
         style={{
-          background: "linear-gradient(135deg, #7c3aed, #4f46e5)",
+          background: "linear-gradient(135deg, #0588A6, #4f46e5)",
           color: "white", border: "none", borderRadius: 10,
           padding: "12px 20px", cursor: "pointer",
           fontSize: 14, fontWeight: 600,
-          boxShadow: "0 4px 15px rgba(124,58,237,0.3)",
+          boxShadow: "0 4px 15px rgba(5,136,166,0.3)",
         }}
       >
         ⚡ Estimativa Paramétrica
@@ -125,8 +125,8 @@ export default function OrcamentoPage() {
  * tons de roxo definidos diretamente para garantir consistência.
  * Paleta utilizada:
  *   Fundo:       #0f0a1a / #0d0d18
- *   Roxo primário: #7c3aed
- *   Roxo suave:    #8b5cf6 / #a78bfa / #c4b5fd
+ *   Roxo primário: #0588A6
+ *   Roxo suave:    #0598b8 / #36adc6 / #6cc4d6
  *   Texto:         #f3f4f6 / #d1d5db / #9ca3af / #6b7280
  *   Borda:         rgba(139,92,246,0.2)
  */

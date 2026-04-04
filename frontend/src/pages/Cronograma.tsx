@@ -1,4 +1,4 @@
-// src/pages/Cronograma.tsx
+﻿// src/pages/Cronograma.tsx
 // ============================================================
 // Cronograma de obras com geração automática a partir do SINAPI.
 // Hierarquia: nível 1 = capítulo (gerado), nível 2 = tarefa (editável).
@@ -656,11 +656,11 @@ export default function CronogramaPage() {
                         <div key={c.label} style={{
                           background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
                           borderRadius: 10, padding: '14px 16px',
-                          border: '1px solid #4c1d95', boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+                          border: '1px solid #013a47', boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
                           position: 'relative'
                         }}>
                           <div style={{ fontSize: 20, marginBottom: 4 }}>{c.icon}</div>
-                          <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          <div style={{ color: '#36adc6', fontSize: 11, fontWeight: 600, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                             {c.label}
                           </div>
                           <div style={{ color: '#fff', fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -721,7 +721,7 @@ export default function CronogramaPage() {
                             {/* Nº */}
                             <td style={{ textAlign: 'center', fontSize: 12, userSelect: 'none' }}>
                               {isGrupo
-                                ? <span style={{ fontWeight: 700, color: '#a78bfa' }}>{t.numeroDisplay}</span>
+                                ? <span style={{ fontWeight: 700, color: '#36adc6' }}>{t.numeroDisplay}</span>
                                 : <span style={{ color: '#94a3b8', fontSize: 12 }}>{t.numeroDisplay}</span>
                               }
                             </td>
@@ -730,7 +730,7 @@ export default function CronogramaPage() {
                             {isGrupo ? (
                               <td style={{ padding: '10px 12px', fontWeight: 700, color: '#e2e8f0', cursor: 'pointer' }}
                                   onClick={() => toggleTabela(t._key)}>
-                                <span style={{ marginRight: 8, color: '#a78bfa', fontSize: 12 }}>
+                                <span style={{ marginRight: 8, color: '#36adc6', fontSize: 12 }}>
                                   {colapsadosTabela.has(t._key) ? '▶' : '▼'}
                                 </span>
                                 {t.nome}
@@ -778,7 +778,7 @@ export default function CronogramaPage() {
                             {/* Dias */}
                             <td style={{ textAlign: 'center' }}>
                               {isGrupo ? (
-                                <span style={{ fontSize: 12, color: '#a78bfa', fontWeight: 600 }}>
+                                <span style={{ fontSize: 12, color: '#36adc6', fontWeight: 600 }}>
                                   {t.duracaoDias || '—'}
                                 </span>
                               ) : (
@@ -797,9 +797,9 @@ export default function CronogramaPage() {
                                 <button
                                   onClick={() => abrirModalPred(t)}
                                   style={{
-                                    background:  t.predecessoras ? '#4c1d95' : '#1e1b4b',
+                                    background:  t.predecessoras ? '#013a47' : '#1e1b4b',
                                     color:       t.predecessoras ? '#e2e8f0' : '#6b7280',
-                                    border:      `1px solid ${t.predecessoras ? '#7c3aed' : '#374151'}`,
+                                    border:      `1px solid ${t.predecessoras ? '#0588A6' : '#374151'}`,
                                     borderRadius: 5, padding: '2px 8px',
                                     cursor: 'pointer', fontSize: 11, whiteSpace: 'nowrap',
                                   }}>
@@ -826,7 +826,7 @@ export default function CronogramaPage() {
                                     borderRadius: 3, transition: 'width .2s',
                                   }} />
                                 </div>
-                                <span style={{ fontSize: 11, color: isGrupo ? '#a78bfa' : 'var(--slate-500)', minWidth: 28, textAlign: 'right' }}>
+                                <span style={{ fontSize: 11, color: isGrupo ? '#36adc6' : 'var(--slate-500)', minWidth: 28, textAlign: 'right' }}>
                                   {pct}%
                                 </span>
                               </div>
@@ -844,7 +844,7 @@ export default function CronogramaPage() {
                                   const temExtra     = extra > 0;
                                   return (
                                     <button onClick={() => setModalEquipe(t)} style={{
-                                      background: temExtra ? 'linear-gradient(135deg, #7c3aed, #059669)' : '#7c3aed',
+                                      background: temExtra ? 'linear-gradient(135deg, #0588A6, #059669)' : '#0588A6',
                                       color: '#fff', border: 'none', borderRadius: 6,
                                       padding: '3px 10px', cursor: 'pointer', fontSize: 12,
                                       whiteSpace: 'nowrap', fontWeight: temExtra ? 700 : 400,
@@ -896,17 +896,17 @@ export default function CronogramaPage() {
                         : `R$ ${v.toFixed(0)}`;
                       return (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
-                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #4c1d95' }}>
-                            <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Total do Orçamento</div>
+                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #013a47' }}>
+                            <div style={{ color: '#36adc6', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Total do Orçamento</div>
                             <div style={{ color: '#fff', fontSize: 18, fontWeight: 700 }}>{fmt(total)}</div>
                           </div>
-                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #4c1d95' }}>
-                            <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Planejado</div>
+                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #013a47' }}>
+                            <div style={{ color: '#36adc6', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Planejado</div>
                             <div style={{ color: '#60a5fa', fontSize: 18, fontWeight: 700 }}>{ultima.pctPlanejado.toFixed(1)}%</div>
                             <div style={{ color: '#818cf8', fontSize: 12 }}>{fmt(ultima.planejado)}</div>
                           </div>
-                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #4c1d95' }}>
-                            <div style={{ color: '#a78bfa', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Realizado</div>
+                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #013a47' }}>
+                            <div style={{ color: '#36adc6', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Realizado</div>
                             <div style={{ color: '#34d399', fontSize: 18, fontWeight: 700 }}>{ultima.pctRealizado.toFixed(1)}%</div>
                             <div style={{ color: '#6ee7b7', fontSize: 12 }}>{fmt(ultima.realizado)}</div>
                           </div>
@@ -928,23 +928,23 @@ export default function CronogramaPage() {
                           <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
                           <XAxis
                             dataKey="semana"
-                            tick={{ fill: '#a78bfa', fontSize: 10 }}
+                            tick={{ fill: '#36adc6', fontSize: 10 }}
                             tickFormatter={(v: string) => {
                               const [, m, d] = v.split('-');
                               return `${d}/${m}`;
                             }}
                             interval="preserveStartEnd"
-                            stroke="#4c1d95"
+                            stroke="#013a47"
                           />
                           <YAxis
                             tickFormatter={(v: number) => `${v.toFixed(0)}%`}
-                            tick={{ fill: '#a78bfa', fontSize: 10 }}
+                            tick={{ fill: '#36adc6', fontSize: 10 }}
                             domain={[0, 100]}
-                            stroke="#4c1d95"
+                            stroke="#013a47"
                           />
                           <Tooltip
                             contentStyle={{
-                              background: '#1e1b4b', border: '1px solid #4c1d95',
+                              background: '#1e1b4b', border: '1px solid #013a47',
                               borderRadius: 8, fontSize: 12, color: '#e0e7ff',
                             }}
                             labelFormatter={(label: string) => {
@@ -960,7 +960,7 @@ export default function CronogramaPage() {
                             formatter={(value: string) =>
                               value === 'pctPlanejado' ? 'Planejado' : 'Realizado'
                             }
-                            wrapperStyle={{ fontSize: 12, color: '#c4b5fd' }}
+                            wrapperStyle={{ fontSize: 12, color: '#6cc4d6' }}
                           />
                           <Line
                             type="monotone"
@@ -1035,7 +1035,7 @@ export default function CronogramaPage() {
                               {isG && (
                                 <span
                                   onClick={() => toggleGantt(row._key)}
-                                  style={{ cursor: 'pointer', color: '#a78bfa', marginRight: 6, fontSize: 11, flexShrink: 0 }}
+                                  style={{ cursor: 'pointer', color: '#36adc6', marginRight: 6, fontSize: 11, flexShrink: 0 }}
                                 >
                                   {colapsadosGantt.has(row._key) ? '▶' : '▼'}
                                 </span>
@@ -1094,7 +1094,7 @@ export default function CronogramaPage() {
             {/* Cabeçalho */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
               <div>
-                <div style={{ color: '#7c3aed', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+                <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
                   Reagendar Obra
                 </div>
                 <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 16 }}>
@@ -1107,10 +1107,10 @@ export default function CronogramaPage() {
 
             {/* Aviso informativo */}
             <div style={{
-              background: '#f5f3ff', border: '1px solid #ede9fe',
+              background: '#e8f7fa', border: '1px solid #d0eef4',
               borderRadius: 10, padding: '14px 16px', marginBottom: 20
             }}>
-              <div style={{ color: '#7c3aed', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+              <div style={{ color: '#0588A6', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
                 ℹ️ Como funciona o reagendamento
               </div>
               <div style={{ color: '#4b5563', fontSize: 13, lineHeight: 1.6 }}>
@@ -1144,7 +1144,7 @@ export default function CronogramaPage() {
                 Cancelar
               </button>
               <button onClick={reagendarObra}
-                style={{ background: '#7c3aed', color: 'white', border: 'none', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
+                style={{ background: '#0588A6', color: 'white', border: 'none', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
                 ✓ Reagendar e Salvar
               </button>
             </div>
@@ -1164,7 +1164,7 @@ export default function CronogramaPage() {
             <div style={{ marginBottom: 20 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
-                  <div style={{ color: '#7c3aed', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+                  <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
                     Predecessoras — Tarefa {modalPred.numeroDisplay}
                   </div>
                   <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 420 }}>
@@ -1235,8 +1235,8 @@ export default function CronogramaPage() {
                       return (
                         <div key={t._key} style={{
                           padding: '10px 12px', borderRadius: 8, marginBottom: 6, cursor: 'pointer',
-                          background: sel ? '#f5f3ff' : '#f9fafb',
-                          border: `1.5px solid ${sel ? '#7c3aed' : '#e5e7eb'}`,
+                          background: sel ? '#e8f7fa' : '#f9fafb',
+                          border: `1.5px solid ${sel ? '#0588A6' : '#e5e7eb'}`,
                         }} onClick={() => {
                           if (!sel) {
                             setPredSelecionadas(prev => ({ ...prev, [t.numeroDisplay]: { tipo: 'TI', lag: 0 } }));
@@ -1244,7 +1244,7 @@ export default function CronogramaPage() {
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: sel ? 10 : 0 }}>
                             <input type="checkbox" checked={!!sel} readOnly
-                              style={{ accentColor: '#7c3aed', cursor: 'pointer' }}
+                              style={{ accentColor: '#0588A6', cursor: 'pointer' }}
                               onClick={e => {
                                 e.stopPropagation();
                                 if (sel) {
@@ -1254,7 +1254,7 @@ export default function CronogramaPage() {
                                 }
                               }}
                             />
-                            <span style={{ color: '#7c3aed', fontWeight: 700, fontSize: 13, minWidth: 32 }}>{t.numeroDisplay}</span>
+                            <span style={{ color: '#0588A6', fontWeight: 700, fontSize: 13, minWidth: 32 }}>{t.numeroDisplay}</span>
                             <span style={{ color: '#374151', fontSize: 13 }}>
                               {t.nome.length > 55 ? t.nome.slice(0, 55) + '…' : t.nome}
                             </span>
@@ -1276,7 +1276,7 @@ export default function CronogramaPage() {
                                       value={op.value}
                                       checked={sel.tipo === op.value}
                                       onChange={() => setPredSelecionadas(prev => ({ ...prev, [t.numeroDisplay]: { ...prev[t.numeroDisplay], tipo: op.value } }))}
-                                      style={{ accentColor: '#7c3aed', cursor: 'pointer' }}
+                                      style={{ accentColor: '#0588A6', cursor: 'pointer' }}
                                     />
                                     {op.label}
                                   </label>
@@ -1308,19 +1308,19 @@ export default function CronogramaPage() {
 
             {/* Resumo das predecessoras selecionadas */}
             {Object.keys(predSelecionadas).length > 0 && (
-              <div style={{ background: '#f5f3ff', border: '1px solid #ede9fe', borderRadius: 8, padding: '8px 12px', marginBottom: 16 }}>
-                <div style={{ color: '#7c3aed', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Predecessoras selecionadas</div>
+              <div style={{ background: '#e8f7fa', border: '1px solid #d0eef4', borderRadius: 8, padding: '8px 12px', marginBottom: 16 }}>
+                <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Predecessoras selecionadas</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {Object.entries(predSelecionadas).map(([num, { tipo, lag }]) => {
                     const lagStr = lag !== 0 ? `${lag > 0 ? '+' : ''}${lag}d` : '';
                     return (
                       <span key={num} style={{
-                        background: '#ede9fe', color: '#6d28d9', borderRadius: 99,
+                        background: '#d0eef4', color: '#037a96', borderRadius: 99,
                         padding: '2px 10px', fontSize: 15, fontWeight: 600
                       }}>
                         {num}{tipo}{lagStr}
                         <button onClick={() => setPredSelecionadas(prev => { const n = { ...prev }; delete n[num]; return n; })}
-                          style={{ background: 'none', border: 'none', color: '#7c3aed', cursor: 'pointer', marginLeft: 4, fontSize: 13, padding: 0 }}>×</button>
+                          style={{ background: 'none', border: 'none', color: '#0588A6', cursor: 'pointer', marginLeft: 4, fontSize: 13, padding: 0 }}>×</button>
                       </span>
                     );
                   })}
@@ -1335,7 +1335,7 @@ export default function CronogramaPage() {
                 Cancelar
               </button>
               <button onClick={aplicarPredecessoras}
-                style={{ background: '#7c3aed', color: 'white', border: 'none', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
+                style={{ background: '#0588A6', color: 'white', border: 'none', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
                 ✓ Aplicar e Recalcular Datas
               </button>
             </div>
@@ -1355,7 +1355,7 @@ export default function CronogramaPage() {
             <div style={{ marginBottom: 20 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
-                  <div style={{ color: '#7c3aed', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+                  <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
                     Equipe da Tarefa — {modalEquipe.numeroDisplay}
                   </div>
                   <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 380 }}>
@@ -1390,7 +1390,7 @@ export default function CronogramaPage() {
                         {membro.quantidade}
                       </span>
                       <button onClick={() => atualizarEquipeMembro(modalEquipe._key, idx, +1)}
-                        style={{ background: '#7c3aed', color: 'white', border: 'none', borderRadius: 6,
+                        style={{ background: '#0588A6', color: 'white', border: 'none', borderRadius: 6,
                           width: 30, height: 30, cursor: 'pointer', fontSize: 18, display: 'flex',
                           alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>+</button>
                     </div>
@@ -1409,8 +1409,8 @@ export default function CronogramaPage() {
                 ? Math.ceil(tarefa.horasTotaisMO / (tarefa.jornadaHoras * totalFunc))
                 : tarefa.duracaoDias;
               return (
-                <div style={{ background: '#f5f3ff', border: '1px solid #ede9fe', borderRadius: 8, padding: '10px 14px', marginBottom: 16 }}>
-                  <div style={{ color: '#7c3aed', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>Duração recalculada</div>
+                <div style={{ background: '#e8f7fa', border: '1px solid #d0eef4', borderRadius: 8, padding: '10px 14px', marginBottom: 16 }}>
+                  <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>Duração recalculada</div>
                   <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 20 }}>{dias} dias</div>
                 </div>
               );
@@ -1438,7 +1438,7 @@ export default function CronogramaPage() {
                 }
                 setModalEquipe(null);
               }}
-                style={{ background: '#7c3aed', color: 'white', border: 'none', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
+                style={{ background: '#0588A6', color: 'white', border: 'none', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
                 ✓ Aplicar
               </button>
             </div>
@@ -1569,16 +1569,16 @@ const PAGE_CSS = `
   }
 
   .crono-table thead tr {
-    border-bottom: 2px solid #4c1d95;
+    border-bottom: 2px solid #013a47;
   }
 
   .crono-table th {
     background: #0f0a2e !important;
-    color: #a78bfa !important;
+    color: #36adc6 !important;
     font-size: 11px !important;
     letter-spacing: 0.08em !important;
     padding: 10px 12px !important;
-    border-bottom: 2px solid #4c1d95 !important;
+    border-bottom: 2px solid #013a47 !important;
     text-align: left;
     font-weight: 600;
     text-transform: uppercase;
@@ -1592,7 +1592,7 @@ const PAGE_CSS = `
 
   .crono-row-grupo {
     background: linear-gradient(90deg, #1e1b4b 0%, #2d2a5e 100%) !important;
-    border-left: 3px solid #7c3aed !important;
+    border-left: 3px solid #0588A6 !important;
     border-bottom: 1px solid #312e81 !important;
   }
 
@@ -1617,15 +1617,15 @@ const PAGE_CSS = `
 
   .date-badge {
     font-size: 12px;
-    color: #a78bfa;
+    color: #36adc6;
     white-space: nowrap;
   }
 
   .equipe-pill {
     display: inline-block;
     padding: 1px 7px;
-    background: var(--purple-50, #f5f3ff);
-    color: var(--purple-700, #6d28d9);
+    background: var(--purple-50, #e8f7fa);
+    color: var(--purple-700, #037a96);
     border-radius: 99px;
     font-size: 11px;
     font-weight: 500;

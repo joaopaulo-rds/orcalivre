@@ -1,4 +1,4 @@
-// src/components/AppShell.tsx
+﻿// src/components/AppShell.tsx
 // ============================================================
 // Layout principal do app: sidebar + área de conteúdo.
 // Envolve todas as rotas autenticadas exceto /orcamentos/:id,
@@ -185,9 +185,9 @@ const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --purple-900:#1e0a4e; --purple-800:#2d1569; --purple-700:#3d1f82;
-    --purple-600:#5b21b6; --purple-500:#7c3aed; --purple-400:#a78bfa;
-    --purple-300:#c4b5fd; --purple-100:#ede9fe; --purple-50:#f5f3ff;
+    --purple-900:#013a47; --purple-800:#025a6e; --purple-700:#037a96;
+    --purple-600:#0588A6; --purple-500:#0598b8; --purple-400:#36adc6;
+    --purple-300:#6cc4d6; --purple-100:#d0eef4; --purple-50:#e8f7fa;
     --slate-900:#0f172a;  --slate-800:#1e293b; --slate-700:#334155;
     --slate-600:#475569;  --slate-500:#64748b; --slate-400:#94a3b8;
     --slate-300:#cbd5e1;  --slate-200:#e2e8f0; --slate-100:#f1f5f9; --slate-50:#f8fafc;
@@ -202,16 +202,16 @@ const CSS = `
 
   /* ── Sidebar ─────────────────────────────────────────── */
   .sidebar { width:var(--sidebar-w); background:linear-gradient(170deg,var(--purple-900) 0%,var(--purple-800) 60%,var(--purple-700) 100%); display:flex; flex-direction:column; flex-shrink:0; position:relative; overflow:hidden; }
-  .sidebar::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 80% 10%,rgba(167,139,250,.15) 0%,transparent 60%); pointer-events:none; }
+  .sidebar::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 80% 10%,rgba(54,173,198,.15) 0%,transparent 60%); pointer-events:none; }
   .sidebar-logo { padding:20px 20px 16px; display:flex; align-items:center; gap:10px; border-bottom:1px solid rgba(255,255,255,.08); }
-  .sidebar-logo-icon { width:36px; height:36px; background:linear-gradient(135deg,var(--purple-400),var(--purple-600)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; box-shadow:0 4px 12px rgba(124,58,237,.4); }
+  .sidebar-logo-icon { width:36px; height:36px; background:linear-gradient(135deg,var(--purple-400),var(--purple-600)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; box-shadow:0 4px 12px rgba(5,136,166,.4); }
   .sidebar-logo-text { font-size:15px; font-weight:700; color:white; letter-spacing:-.3px; }
   .sidebar-logo-sub  { font-size:10px; color:var(--purple-300); }
   .sidebar-section { padding:16px 12px 8px; font-size:10px; font-weight:600; color:var(--purple-400); letter-spacing:1px; text-transform:uppercase; }
   .sidebar-nav { flex:1; overflow-y:auto; padding:4px 8px; }
   .sidebar-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; font-size:13px; font-weight:500; color:rgba(255,255,255,.65); cursor:pointer; transition:all .15s; margin-bottom:2px; background:none; border:none; width:100%; text-align:left; font-family:inherit; }
   .sidebar-item:hover { background:rgba(255,255,255,.07); color:white; }
-  .sidebar-item.active { background:rgba(167,139,250,.2); color:white; }
+  .sidebar-item.active { background:rgba(54,173,198,.2); color:white; }
   .sidebar-item.active .sidebar-dot { background:var(--purple-400); box-shadow:0 0 8px var(--purple-400); }
   .sidebar-dot { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.25); flex-shrink:0; }
   .sidebar-footer { padding:12px 12px 16px; border-top:1px solid rgba(255,255,255,.08); }
@@ -243,7 +243,7 @@ const CSS = `
   .btn-ghost:hover:not(:disabled)   { background:var(--slate-100); }
   .btn-outline { background:transparent; color:var(--purple-600); border:1.5px solid var(--purple-200); }
   .btn-outline:hover:not(:disabled) { background:var(--purple-50); }
-  .btn-primary { background:var(--purple-600); color:white; box-shadow:0 2px 8px rgba(124,58,237,.3); }
+  .btn-primary { background:var(--purple-600); color:white; box-shadow:0 2px 8px rgba(5,136,166,.3); }
   .btn-primary:hover:not(:disabled) { background:var(--purple-700); }
   .btn-sm { padding:5px 10px; font-size:12px; border-radius:6px; }
 

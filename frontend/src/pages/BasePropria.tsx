@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { basePropiaApi, sinapiApi } from '../lib/api';
@@ -142,12 +142,12 @@ function ModalBuscarInsumoSinapi({ onClose, onSelecionado }: ModalBuscarInsumoSi
           <div style={{ display: 'flex', background: '#f1f5f9', borderRadius: 8, padding: 2 }}>
             <button onClick={() => setTipoBusca('insumos')} style={{
               padding: '5px 12px', borderRadius: 6, border: 'none', fontSize: 13, cursor: 'pointer',
-              background: tipoBusca === 'insumos' ? '#7c3aed' : 'transparent',
+              background: tipoBusca === 'insumos' ? '#0588A6' : 'transparent',
               color: tipoBusca === 'insumos' ? '#fff' : '#64748b', fontWeight: 500,
             }}>Insumos</button>
             <button onClick={() => setTipoBusca('composicoes')} style={{
               padding: '5px 12px', borderRadius: 6, border: 'none', fontSize: 13, cursor: 'pointer',
-              background: tipoBusca === 'composicoes' ? '#7c3aed' : 'transparent',
+              background: tipoBusca === 'composicoes' ? '#0588A6' : 'transparent',
               color: tipoBusca === 'composicoes' ? '#fff' : '#64748b', fontWeight: 500,
             }}>Composições</button>
           </div>
@@ -164,7 +164,7 @@ function ModalBuscarInsumoSinapi({ onClose, onSelecionado }: ModalBuscarInsumoSi
             onKeyDown={e => e.key === 'Enter' && handleBuscar(1)}
             autoFocus />
           <button onClick={() => handleBuscar(1)} disabled={buscando || !busca.trim()}
-            style={{ padding: '7px 16px', borderRadius: 8, background: '#7c3aed', color: '#fff', border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            style={{ padding: '7px 16px', borderRadius: 8, background: '#0588A6', color: '#fff', border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             {buscando ? '...' : 'Buscar'}
           </button>
         </div>
@@ -187,7 +187,7 @@ function ModalBuscarInsumoSinapi({ onClose, onSelecionado }: ModalBuscarInsumoSi
             <div key={item.id} style={{ padding: '10px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#7c3aed', fontWeight: 600 }}>{item.codigo}</span>
+                  <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#0588A6', fontWeight: 600 }}>{item.codigo}</span>
                   {item.usouFallbackSP && (
                     <span style={{ fontSize: 10, fontWeight: 700, background: '#fef3c7', color: '#92400e', padding: '1px 5px', borderRadius: 3 }}>ref. SP</span>
                   )}
@@ -199,7 +199,7 @@ function ModalBuscarInsumoSinapi({ onClose, onSelecionado }: ModalBuscarInsumoSi
                 </div>
               </div>
               <button onClick={() => handleSelecionar(item)}
-                style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid #7c3aed', background: '#7c3aed', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid #0588A6', background: '#0588A6', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 + Usar
               </button>
             </div>
@@ -649,7 +649,7 @@ function ModalImportarSinapi({ onClose, onImportado }: ModalImportarSinapiProps)
           {resultados.map(item => (
             <div key={item.id} style={{ padding: '12px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 12, color: '#7c3aed', fontFamily: 'monospace', fontWeight: 600 }}>{item.codigo}</div>
+                <div style={{ fontSize: 12, color: '#0588A6', fontFamily: 'monospace', fontWeight: 600 }}>{item.codigo}</div>
                 <div style={{ fontSize: 13, color: '#1e293b', marginTop: 2 }}>{item.descricao}</div>
                 <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
                   {item.unidade}{item.precoUnitario ? ` · ${fmtMoeda(Number(item.precoUnitario))}` : ''}
@@ -799,7 +799,7 @@ export default function BasePropria() {
                         onMouseEnter={e => { if (!aberta) (e.currentTarget as HTMLTableRowElement).style.background = '#f8fafc' }}
                         onMouseLeave={e => { if (!aberta) (e.currentTarget as HTMLTableRowElement).style.background = '#fff' }}
                       >
-                        <td style={{ padding: '12px 16px', fontSize: 12, fontFamily: 'monospace', color: '#7c3aed', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '12px 16px', fontSize: 12, fontFamily: 'monospace', color: '#0588A6', fontWeight: 600, whiteSpace: 'nowrap' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <span style={{ fontSize: 10, color: '#94a3b8', transition: 'transform 0.2s', transform: aberta ? 'rotate(90deg)' : 'none', display: 'inline-block' }}>▶</span>
                             {comp.codigo || '—'}
@@ -834,15 +834,15 @@ export default function BasePropria() {
                             ) : (
                               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
-                                  <tr style={{ background: '#f3f0ff' }}>
+                                  <tr style={{ background: '#e8f7fa' }}>
                                     {['TIPO', 'CÓDIGO', 'DESCRIÇÃO', 'UN', 'COEF.', 'R$/UN', 'TOTAL'].map(col => (
-                                      <th key={col} style={{ padding: '6px 12px', fontSize: 10, fontWeight: 700, color: '#7c3aed', textTransform: 'uppercase', letterSpacing: '0.04em', textAlign: 'left' }}>{col}</th>
+                                      <th key={col} style={{ padding: '6px 12px', fontSize: 10, fontWeight: 700, color: '#0588A6', textTransform: 'uppercase', letterSpacing: '0.04em', textAlign: 'left' }}>{col}</th>
                                     ))}
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {comp.insumos.map(ins => (
-                                    <tr key={ins.id} style={{ borderBottom: '1px solid #ede9fe' }}>
+                                    <tr key={ins.id} style={{ borderBottom: '1px solid #d0eef4' }}>
                                       <td style={{ padding: '8px 12px' }}>
                                         <span style={{
                                           fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 3,
@@ -852,7 +852,7 @@ export default function BasePropria() {
                                           {ins.tipo === 'MATERIAL' ? 'MAT' : ins.tipo === 'MAO_DE_OBRA' ? 'MO' : 'EQP'}
                                         </span>
                                       </td>
-                                      <td style={{ padding: '8px 12px', fontSize: 11, fontFamily: 'monospace', color: '#7c3aed' }}>{ins.codigo || '—'}</td>
+                                      <td style={{ padding: '8px 12px', fontSize: 11, fontFamily: 'monospace', color: '#0588A6' }}>{ins.codigo || '—'}</td>
                                       <td style={{ padding: '8px 12px', fontSize: 12, color: '#334155' }}>{ins.descricao}</td>
                                       <td style={{ padding: '8px 12px', fontSize: 11, color: '#64748b' }}>{ins.unidade}</td>
                                       <td style={{ padding: '8px 12px', fontSize: 12, color: '#475569' }}>× {ins.coeficiente}</td>
@@ -922,8 +922,8 @@ const PAGE_CSS = `
   .topbar-actions { display:flex; gap:8px; }
   .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:8px; font-size:14px; font-weight:500; cursor:pointer; border:none; transition:all 0.15s; }
   .btn:disabled { opacity:0.5; cursor:not-allowed; }
-  .btn-primary { background:#7c3aed; color:#fff; }
-  .btn-primary:hover:not(:disabled) { background:#6d28d9; }
+  .btn-primary { background:#0588A6; color:#fff; }
+  .btn-primary:hover:not(:disabled) { background:#037a96; }
   .btn-outline { background:#fff; color:#374151; border:1px solid #d1d5db; }
   .btn-outline:hover:not(:disabled) { background:#f9fafb; }
   .btn-ghost { background:transparent; color:#374151; }
@@ -932,9 +932,9 @@ const PAGE_CSS = `
   .btn-danger:hover:not(:disabled) { background:#dc2626; }
   .btn-sm { padding:5px 10px; font-size:13px; }
   .form-input { padding:8px 12px; border:1px solid #d1d5db; border-radius:8px; font-size:14px; outline:none; width:100%; box-sizing:border-box; }
-  .form-input:focus { border-color:#7c3aed; box-shadow:0 0 0 2px rgba(124,58,237,0.1); }
+  .form-input:focus { border-color:#0588A6; box-shadow:0 0 0 2px rgba(5,136,166,0.1); }
   .form-select { padding:8px 12px; border:1px solid #d1d5db; border-radius:8px; font-size:14px; outline:none; width:100%; box-sizing:border-box; background:#fff; }
-  .form-select:focus { border-color:#7c3aed; }
+  .form-select:focus { border-color:#0588A6; }
   input[type=number]::-webkit-inner-spin-button,
   input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   input[type=number] { -moz-appearance: textfield; }

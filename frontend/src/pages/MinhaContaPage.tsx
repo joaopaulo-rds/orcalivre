@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { api } from '../lib/api';
 import { obterToken, salvarToken } from '../lib/auth';
 
@@ -119,7 +119,7 @@ export default function MinhaContaPage() {
               onChange={e => setNome(e.target.value)}
               required
               style={inputStyle}
-              onFocus={e => (e.target.style.borderColor = '#7c3aed')}
+              onFocus={e => (e.target.style.borderColor = '#0588A6')}
               onBlur={e => (e.target.style.borderColor = '#d1d5db')}
             />
           </div>
@@ -132,7 +132,7 @@ export default function MinhaContaPage() {
               onChange={e => setEmail(e.target.value)}
               required
               style={inputStyle}
-              onFocus={e => (e.target.style.borderColor = '#7c3aed')}
+              onFocus={e => (e.target.style.borderColor = '#0588A6')}
               onBlur={e => (e.target.style.borderColor = '#d1d5db')}
             />
           </div>
@@ -215,7 +215,7 @@ function SenhaInput({ value, onChange, placeholder, ver, onToggle }: {
         required
         placeholder={placeholder}
         style={{ ...inputStyle, paddingRight: 38 }}
-        onFocus={e => (e.target.style.borderColor = '#7c3aed')}
+        onFocus={e => (e.target.style.borderColor = '#0588A6')}
         onBlur={e => (e.target.style.borderColor = '#d1d5db')}
       />
       <button
@@ -270,7 +270,7 @@ const inputStyle: React.CSSProperties = {
 
 function btnPrimaryStyle(disabled: boolean): React.CSSProperties {
   return {
-    padding: '10px 20px', background: disabled ? '#a78bfa' : '#5b21b6',
+    padding: '10px 20px', background: disabled ? '#36adc6' : '#025a6e',
     color: 'white', border: 'none', borderRadius: 9,
     fontSize: 13, fontWeight: 700, cursor: disabled ? 'not-allowed' : 'pointer',
     transition: 'background 0.15s', fontFamily: "'DM Sans', sans-serif",

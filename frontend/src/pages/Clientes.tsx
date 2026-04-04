@@ -1,4 +1,4 @@
-// src/pages/Clientes.tsx
+﻿// src/pages/Clientes.tsx
 // Tela de Listagem e Gestão de Clientes
 // Design: industrial/profissional, inspirado em software de engenharia
 
@@ -73,7 +73,7 @@ function ClienteAvatar({ nome }: { nome: string }) {
     .toUpperCase();
 
   const colors = [
-    'bg-blue-600', 'bg-emerald-600', 'bg-violet-600',
+    'bg-blue-600', 'bg-emerald-600', 'bg-cyan-600',
     'bg-rose-600', 'bg-amber-600', 'bg-cyan-600',
   ];
   const color = colors[nome.charCodeAt(0) % colors.length];

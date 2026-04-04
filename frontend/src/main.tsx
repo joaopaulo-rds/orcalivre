@@ -1,4 +1,4 @@
-// src/main.tsx
+﻿// src/main.tsx
 import './index.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -150,7 +150,7 @@ function PlaceholderPage({ title, icon, hint }: { title: string; icon: string; h
           onClick={() => nav('/orcamentos')}
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 8,
-            padding: '10px 20px', background: '#5b21b6', color: 'white',
+            padding: '10px 20px', background: '#025a6e', color: 'white',
             borderRadius: 10, fontSize: 14, fontWeight: 600,
             border: 'none', cursor: 'pointer', fontFamily: 'inherit',
           }}>

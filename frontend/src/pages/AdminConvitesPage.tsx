@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { obterToken } from '../lib/auth';
 
@@ -176,7 +176,7 @@ export default function AdminConvitesPage() {
                 onChange={e => setEmail(e.target.value)}
                 placeholder="empresa@exemplo.com"
                 required
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100 transition-all"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100 transition-all"
               />
             </div>
             <div>
@@ -189,7 +189,7 @@ export default function AdminConvitesPage() {
                 onChange={e => setNomeEmpresa(e.target.value)}
                 placeholder="Ex: Construtora Silva"
                 required
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100 transition-all"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100 transition-all"
               />
             </div>
           </div>
@@ -205,9 +205,9 @@ export default function AdminConvitesPage() {
               type="submit"
               disabled={carregando}
               className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ background: carregando ? '#a78bfa' : '#5b21b6' }}
-              onMouseEnter={e => { if (!carregando) (e.currentTarget.style.background = '#4c1d95'); }}
-              onMouseLeave={e => { if (!carregando) (e.currentTarget.style.background = '#5b21b6'); }}
+              style={{ background: carregando ? '#36adc6' : '#025a6e' }}
+              onMouseEnter={e => { if (!carregando) (e.currentTarget.style.background = '#013a47'); }}
+              onMouseLeave={e => { if (!carregando) (e.currentTarget.style.background = '#025a6e'); }}
             >
               {carregando ? 'Gerando…' : '⊕ Gerar Convite'}
             </button>
@@ -217,39 +217,39 @@ export default function AdminConvitesPage() {
 
       {/* ── Resultado do convite gerado ── */}
       {conviteGerado && (
-        <div className="mb-6 rounded-2xl border border-violet-300 bg-violet-50 p-5">
+        <div className="mb-6 rounded-2xl border border-cyan-300 bg-cyan-50 p-5">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <span className="text-lg">✓</span>
-              <span className="text-sm font-semibold text-violet-800">Convite gerado com sucesso!</span>
+              <span className="text-sm font-semibold text-cyan-800">Convite gerado com sucesso!</span>
             </div>
             <button
               onClick={() => setConviteGerado(null)}
-              className="text-violet-400 hover:text-violet-600 text-lg leading-none transition-colors"
+              className="text-cyan-400 hover:text-cyan-600 text-lg leading-none transition-colors"
               title="Fechar"
             >
               ✕
             </button>
           </div>
 
-          <p className="text-xs text-violet-600 mb-2">
+          <p className="text-xs text-cyan-600 mb-2">
             Envie este link para <strong>{conviteGerado.email}</strong>:
           </p>
 
           <div className="flex items-center gap-2">
-            <div className="flex-1 px-3 py-2 rounded-lg bg-white border border-violet-200 text-xs text-slate-700 font-mono break-all select-all">
+            <div className="flex-1 px-3 py-2 rounded-lg bg-white border border-cyan-200 text-xs text-slate-700 font-mono break-all select-all">
               {conviteGerado.link}
             </div>
             <button
               onClick={copiarLinkNovo}
               className="flex-shrink-0 px-4 py-2 rounded-lg text-xs font-semibold transition-all text-white"
-              style={{ background: copiadoNovo ? '#16a34a' : '#5b21b6' }}
+              style={{ background: copiadoNovo ? '#16a34a' : '#025a6e' }}
             >
               {copiadoNovo ? '✓ Copiado!' : 'Copiar link'}
             </button>
           </div>
 
-          <p className="text-xs text-violet-500 mt-2">O link expira em 7 dias.</p>
+          <p className="text-xs text-cyan-500 mt-2">O link expira em 7 dias.</p>
         </div>
       )}
 
@@ -295,8 +295,8 @@ export default function AdminConvitesPage() {
                           onClick={() => copiarLinkConvite(c)}
                           className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold transition-all"
                           style={{
-                            background: copiouEsse ? '#dcfce7' : '#ede9fe',
-                            color: copiouEsse ? '#16a34a' : '#5b21b6',
+                            background: copiouEsse ? '#dcfce7' : '#d0eef4',
+                            color: copiouEsse ? '#16a34a' : '#025a6e',
                           }}
                         >
                           {copiouEsse ? '✓ Copiado!' : '📋 Copiar'}

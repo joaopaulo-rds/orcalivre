@@ -1,4 +1,4 @@
-// src/pages/NovoOrcamentoPage.tsx
+﻿// src/pages/NovoOrcamentoPage.tsx
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -55,7 +55,7 @@ function SectionDivider({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '4px 0' }}>
       <div style={{ flex: 1, height: 1, background: 'linear-gradient(to right, rgba(139,92,246,0.3), transparent)' }} />
-      <span style={{ color: '#8b5cf6', fontSize: 10, fontWeight: 700, letterSpacing: '0.15em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+      <span style={{ color: '#0598b8', fontSize: 10, fontWeight: 700, letterSpacing: '0.15em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
         {children}
       </span>
       <div style={{ flex: 1, height: 1, background: 'linear-gradient(to left, rgba(139,92,246,0.3), transparent)' }} />
@@ -124,7 +124,7 @@ export default function NovoOrcamentoPage() {
     }}>
       <div style={{
         position: 'fixed', inset: 0, pointerEvents: 'none',
-        backgroundImage: 'linear-gradient(rgba(124,58,237,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,0.04) 1px,transparent 1px)',
+        backgroundImage: 'linear-gradient(rgba(5,136,166,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(5,136,166,0.04) 1px,transparent 1px)',
         backgroundSize: '40px 40px',
       }} />
       <div style={{
@@ -148,7 +148,7 @@ export default function NovoOrcamentoPage() {
             display: 'inline-flex', alignItems: 'center', gap: 6,
             transition: 'color 0.15s', fontFamily: 'inherit',
           }}
-          onMouseEnter={e => (e.currentTarget.style.color = '#a78bfa')}
+          onMouseEnter={e => (e.currentTarget.style.color = '#36adc6')}
           onMouseLeave={e => (e.currentTarget.style.color = '#6b7280')}
         >
           ← Voltar para Orçamentos
@@ -218,7 +218,7 @@ export default function NovoOrcamentoPage() {
                 <div style={{ color: '#4b5563', fontSize: 11, marginTop: 5 }}>
                   Nenhum cliente cadastrado.{' '}
                   <button type="button" onClick={() => navigate('/clientes')}
-                    style={{ background: 'none', border: 'none', color: '#8b5cf6', cursor: 'pointer', fontSize: 11, padding: 0, fontFamily: 'inherit' }}>
+                    style={{ background: 'none', border: 'none', color: '#0598b8', cursor: 'pointer', fontSize: 11, padding: 0, fontFamily: 'inherit' }}>
                     Cadastrar cliente →
                   </button>
                 </div>
@@ -244,7 +244,7 @@ export default function NovoOrcamentoPage() {
                   }}
                 >
                   <div style={{ fontSize: 20, marginBottom: 6 }}>{opt.icon}</div>
-                  <div style={{ color: tipoPCI === opt.value ? '#c4b5fd' : '#9ca3af', fontSize: 13, fontWeight: 600 }}>
+                  <div style={{ color: tipoPCI === opt.value ? '#6cc4d6' : '#9ca3af', fontSize: 13, fontWeight: 600 }}>
                     {opt.label}
                   </div>
                   <div style={{ color: '#4b5563', fontSize: 11, marginTop: 3 }}>{opt.desc}</div>
@@ -293,12 +293,12 @@ export default function NovoOrcamentoPage() {
                     userSelect: 'none', outline: 'none',
                   }}
                 >
-                  <span style={{ color: desonerado ? '#c4b5fd' : '#9ca3af', fontSize: 13, fontWeight: 500 }}>
+                  <span style={{ color: desonerado ? '#6cc4d6' : '#9ca3af', fontSize: 13, fontWeight: 500 }}>
                     {desonerado ? 'Com desoneração' : 'Sem desoneração'}
                   </span>
                   <div style={{
                     width: 36, height: 20, borderRadius: 10, flexShrink: 0,
-                    background: desonerado ? '#7c3aed' : 'rgba(255,255,255,0.1)',
+                    background: desonerado ? '#0588A6' : 'rgba(255,255,255,0.1)',
                     position: 'relative', transition: 'background 0.2s',
                   }}>
                     <div style={{
@@ -337,13 +337,13 @@ export default function NovoOrcamentoPage() {
               whileTap={canSubmit ? { scale: 0.98 } : {}}
               style={{
                 width: '100%', padding: '14px', marginTop: 4,
-                background: !canSubmit ? 'rgba(139,92,246,0.15)' : 'linear-gradient(135deg, #7c3aed, #4f46e5)',
+                background: !canSubmit ? 'rgba(139,92,246,0.15)' : 'linear-gradient(135deg, #0588A6, #4f46e5)',
                 border: 'none', borderRadius: 12,
                 color: !canSubmit ? 'rgba(255,255,255,0.35)' : '#fff',
                 fontSize: 15, fontWeight: 700, letterSpacing: '0.03em',
                 cursor: !canSubmit ? 'not-allowed' : 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                boxShadow: canSubmit ? '0 4px 20px rgba(124,58,237,0.3)' : 'none',
+                boxShadow: canSubmit ? '0 4px 20px rgba(5,136,166,0.3)' : 'none',
                 transition: 'background 0.2s, color 0.2s, box-shadow 0.2s',
                 fontFamily: 'inherit',
               }}

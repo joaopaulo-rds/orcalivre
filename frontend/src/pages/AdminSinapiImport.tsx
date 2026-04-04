@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import { obterToken } from '../lib/auth';
 import { sinapiApi } from '../lib/api';
 import type { VersaoSinapi } from '../types/sinapi';
@@ -216,17 +216,17 @@ export default function AdminSinapiImport() {
               onDrop={handleDrop}
               onClick={() => estado !== 'importando' && inputRef.current?.click()}
               style={{
-                border: `2px dashed ${drag ? '#7c3aed' : arquivo ? '#a78bfa' : '#cbd5e1'}`,
+                border: `2px dashed ${drag ? '#0588A6' : arquivo ? '#36adc6' : '#cbd5e1'}`,
                 borderRadius: 12, padding: '28px 20px', textAlign: 'center',
                 cursor: estado === 'importando' ? 'not-allowed' : 'pointer',
-                background: drag ? '#f5f3ff' : arquivo ? '#faf5ff' : '#f8fafc',
+                background: drag ? '#e8f7fa' : arquivo ? '#faf5ff' : '#f8fafc',
                 transition: 'all 0.15s',
               }}
             >
               <div style={{ fontSize: 28, marginBottom: 8 }}>📂</div>
               {arquivo ? (
                 <>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: '#5b21b6' }}>{arquivo.name}</div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: '#025a6e' }}>{arquivo.name}</div>
                   <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
                     {(arquivo.size / 1024 / 1024).toFixed(1)} MB — clique para trocar
                   </div>
@@ -267,7 +267,7 @@ export default function AdminSinapiImport() {
               disabled={estado === 'importando' || !arquivo}
               style={{
                 padding: '11px 24px',
-                background: estado === 'importando' || !arquivo ? '#a78bfa' : '#5b21b6',
+                background: estado === 'importando' || !arquivo ? '#36adc6' : '#025a6e',
                 color: 'white', border: 'none', borderRadius: 9,
                 fontSize: 14, fontWeight: 700,
                 cursor: estado === 'importando' || !arquivo ? 'not-allowed' : 'pointer',
@@ -393,7 +393,7 @@ export default function AdminSinapiImport() {
                   {estado === 'concluido' ? 'Concluído' :
                    progresso ? LABEL_ETAPA[progresso.etapa] : ''}
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: '#5b21b6' }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: '#025a6e' }}>
                   {estado === 'concluido' ? '100%' : `${pct}%`}
                 </span>
               </div>
@@ -403,7 +403,7 @@ export default function AdminSinapiImport() {
               }}>
                 <div style={{
                   height: '100%', borderRadius: 999,
-                  background: estado === 'concluido' ? '#16a34a' : '#7c3aed',
+                  background: estado === 'concluido' ? '#16a34a' : '#0588A6',
                   width: `${estado === 'concluido' ? 100 : pct}%`,
                   transition: 'width 0.4s ease',
                 }} />
@@ -421,8 +421,8 @@ export default function AdminSinapiImport() {
                     <div key={etapa} style={{
                       flex: 1, padding: '8px 10px', borderRadius: 8, fontSize: 11, fontWeight: 600,
                       textAlign: 'center',
-                      background: completa ? '#f0fdf4' : ativa ? '#f5f3ff' : '#f8fafc',
-                      color: completa ? '#15803d' : ativa ? '#5b21b6' : '#94a3b8',
+                      background: completa ? '#f0fdf4' : ativa ? '#e8f7fa' : '#f8fafc',
+                      color: completa ? '#15803d' : ativa ? '#025a6e' : '#94a3b8',
                       border: `1px solid ${completa ? '#bbf7d0' : ativa ? '#ddd6fe' : '#e2e8f0'}`,
                     }}>
                       {completa ? '✓ ' : ativa ? '⏳ ' : ''}

@@ -1,4 +1,4 @@
-// src/pages/DashboardPage.tsx
+﻿// src/pages/DashboardPage.tsx
 // ============================================================
 // Dashboard — Curva S + KPIs + Breakdown por Capítulo
 // Integrado com useOrcamentoResumo (React Query)
@@ -95,8 +95,8 @@ function useCounter(target: number, duration = 1400, delay = 0): number {
 function CurvaTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div style={{ background: 'rgba(10,4,21,0.96)', border: '1px solid rgba(167,139,250,0.3)', borderRadius: 10, padding: '10px 14px', fontFamily: "'DM Sans', sans-serif" }}>
-      <div style={{ fontSize: 11, color: '#a78bfa', fontWeight: 700, marginBottom: 8, letterSpacing: 1, textTransform: 'uppercase' }}>{label}</div>
+    <div style={{ background: 'rgba(10,4,21,0.96)', border: '1px solid rgba(54,173,198,0.3)', borderRadius: 10, padding: '10px 14px', fontFamily: "'DM Sans', sans-serif" }}>
+      <div style={{ fontSize: 11, color: '#36adc6', fontWeight: 700, marginBottom: 8, letterSpacing: 1, textTransform: 'uppercase' }}>{label}</div>
       {payload.map((p: any) => p.value != null && (
         <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <div style={{ width: 8, height: 8, borderRadius: 2, background: p.color }} />
@@ -113,8 +113,8 @@ function BarTooltip({ active, payload }: any) {
   if (!active || !payload?.length) return null;
   const cap = payload[0]?.payload;
   return (
-    <div style={{ background: 'rgba(10,4,21,0.96)', border: '1px solid rgba(167,139,250,0.3)', borderRadius: 10, padding: '10px 14px', fontFamily: "'DM Sans', sans-serif", maxWidth: 200 }}>
-      <div style={{ fontSize: 11, color: '#a78bfa', fontWeight: 700, marginBottom: 6 }}>{cap?.codigo}</div>
+    <div style={{ background: 'rgba(10,4,21,0.96)', border: '1px solid rgba(54,173,198,0.3)', borderRadius: 10, padding: '10px 14px', fontFamily: "'DM Sans', sans-serif", maxWidth: 200 }}>
+      <div style={{ fontSize: 11, color: '#36adc6', fontWeight: 700, marginBottom: 6 }}>{cap?.codigo}</div>
       <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 6, lineHeight: 1.3 }}>{cap?.descricao}</div>
       <div style={{ fontSize: 14, fontWeight: 700, color: 'white', fontFamily: "'DM Mono', monospace" }}>{fmtMoeda(payload[0]?.value)}</div>
       <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>{cap?.percentual?.toFixed(1)}% do total</div>
@@ -130,8 +130,8 @@ function KpiCard({ label, value, sub, accent, icon, delay = 0, trend }: {
   const num = useCounter(value, 1600, delay);
 
   const accentMap: Record<string, any> = {
-    purple: { glow: 'rgba(124,58,237,0.35)', line: '#7c3aed', badge: 'rgba(124,58,237,0.15)', text: '#a78bfa' },
-    violet: { glow: 'rgba(167,139,250,0.3)',  line: '#a78bfa', badge: 'rgba(167,139,250,0.12)', text: '#c4b5fd' },
+    purple: { glow: 'rgba(5,136,166,0.35)', line: '#0588A6', badge: 'rgba(5,136,166,0.15)', text: '#36adc6' },
+    violet: { glow: 'rgba(54,173,198,0.3)',  line: '#36adc6', badge: 'rgba(54,173,198,0.12)', text: '#6cc4d6' },
     teal:   { glow: 'rgba(20,184,166,0.3)',   line: '#2dd4bf', badge: 'rgba(20,184,166,0.12)',  text: '#5eead4' },
     amber:  { glow: 'rgba(245,158,11,0.3)',   line: '#fbbf24', badge: 'rgba(245,158,11,0.12)',  text: '#fcd34d' },
     green:  { glow: 'rgba(34,197,94,0.3)',    line: '#4ade80', badge: 'rgba(34,197,94,0.12)',   text: '#86efac' },
@@ -234,9 +234,9 @@ export default function DashboardPage() {
   const emDia      = Number(desvio) >= -2;
 
   const MIX_DATA = [
-    { name: 'Material',    value: 68.4, color: '#7c3aed' },
-    { name: 'Mão de Obra', value: 24.1, color: '#a78bfa' },
-    { name: 'Equipamento', value: 7.5,  color: '#4c1d95' },
+    { name: 'Material',    value: 68.4, color: '#0588A6' },
+    { name: 'Mão de Obra', value: 24.1, color: '#36adc6' },
+    { name: 'Equipamento', value: 7.5,  color: '#013a47' },
   ];
 
   if (isLoading) return (
@@ -250,7 +250,7 @@ export default function DashboardPage() {
       <div style={{ textAlign: 'center', color: 'white' }}>
         <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
         <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Erro ao carregar dashboard</div>
-        <button onClick={() => navigate(`/orcamentos/${orcamentoId}`)} style={{ padding: '10px 20px', background: '#5b21b6', color: 'white', border: 'none', borderRadius: 10, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}>
+        <button onClick={() => navigate(`/orcamentos/${orcamentoId}`)} style={{ padding: '10px 20px', background: '#025a6e', color: 'white', border: 'none', borderRadius: 10, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}>
           ← Voltar ao orçamento
         </button>
       </div>
@@ -273,24 +273,24 @@ export default function DashboardPage() {
       `}</style>
 
       {/* Grid de engenharia */}
-      <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 0, backgroundImage: 'linear-gradient(rgba(124,58,237,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,0.04) 1px,transparent 1px)', backgroundSize: '40px 40px' }} />
+      <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 0, backgroundImage: 'linear-gradient(rgba(5,136,166,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(5,136,166,0.04) 1px,transparent 1px)', backgroundSize: '40px 40px' }} />
       <div style={{ position: 'fixed', top: -200, right: -200, width: 600, height: 600, background: 'radial-gradient(circle,rgba(91,33,182,0.12) 0%,transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
-      <div style={{ position: 'fixed', bottom: -200, left: -100, width: 500, height: 500, background: 'radial-gradient(circle,rgba(124,58,237,0.08) 0%,transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
+      <div style={{ position: 'fixed', bottom: -200, left: -100, width: 500, height: 500, background: 'radial-gradient(circle,rgba(5,136,166,0.08) 0%,transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
 
       <div style={{ position: 'relative', zIndex: 1, display: 'flex' }}>
 
         {/* Sidebar */}
         <nav style={{ width: 220, minHeight: '100vh', flexShrink: 0, background: 'linear-gradient(170deg,#1e0a4e 0%,#2d1569 60%,#3d1f82 100%)', display: 'flex', flexDirection: 'column', borderRight: '1px solid rgba(255,255,255,0.06)', position: 'sticky', top: 0, height: '100vh', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 80% 10%,rgba(167,139,250,0.15) 0%,transparent 60%)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 80% 10%,rgba(54,173,198,0.15) 0%,transparent 60%)', pointerEvents: 'none' }} />
           <div style={{ padding: '20px 20px 16px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid rgba(255,255,255,0.08)', position: 'relative' }}>
-            <div style={{ width: 36, height: 36, background: 'linear-gradient(135deg,#a78bfa,#5b21b6)', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, boxShadow: '0 4px 12px rgba(124,58,237,0.4)' }}>🏗</div>
+            <div style={{ width: 36, height: 36, background: 'linear-gradient(135deg,#36adc6,#025a6e)', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, boxShadow: '0 4px 12px rgba(5,136,166,0.4)' }}>🏗</div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'white', letterSpacing: -0.3 }}>ObrasMais</div>
-              <div style={{ fontSize: 10, color: '#c4b5fd' }}>v1.0 · Dashboard</div>
+              <div style={{ fontSize: 10, color: '#6cc4d6' }}>v1.0 · Dashboard</div>
             </div>
           </div>
           <div style={{ flex: 1, padding: 8, position: 'relative', overflowY: 'auto' }}>
-            <div style={{ padding: '12px 12px 6px', fontSize: 10, fontWeight: 700, color: '#7c3aed', letterSpacing: 1, textTransform: 'uppercase' }}>Principal</div>
+            <div style={{ padding: '12px 12px 6px', fontSize: 10, fontWeight: 700, color: '#0588A6', letterSpacing: 1, textTransform: 'uppercase' }}>Principal</div>
             {[
               { icon: '◎', label: 'Dashboard', active: true, route: '' },
               { icon: '◈', label: 'Clientes',  route: '/clientes' },
@@ -299,8 +299,8 @@ export default function DashboardPage() {
             ].map(item => (
               <div key={item.label}
                 onClick={() => item.route && navigate(item.route)}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer', marginBottom: 2, background: item.active ? 'rgba(167,139,250,0.2)' : 'transparent', color: item.active ? 'white' : 'rgba(255,255,255,0.55)', transition: 'all 0.15s' }}>
-                <div style={{ width: 6, height: 6, borderRadius: '50%', background: item.active ? '#a78bfa' : 'rgba(255,255,255,0.2)', boxShadow: item.active ? '0 0 8px #a78bfa' : 'none' }} />
+                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer', marginBottom: 2, background: item.active ? 'rgba(54,173,198,0.2)' : 'transparent', color: item.active ? 'white' : 'rgba(255,255,255,0.55)', transition: 'all 0.15s' }}>
+                <div style={{ width: 6, height: 6, borderRadius: '50%', background: item.active ? '#36adc6' : 'rgba(255,255,255,0.2)', boxShadow: item.active ? '0 0 8px #36adc6' : 'none' }} />
                 <span style={{ fontSize: 12 }}>{item.icon}</span>
                 {item.label}
               </div>
@@ -308,10 +308,10 @@ export default function DashboardPage() {
           </div>
           <div style={{ padding: '12px 12px 16px', borderTop: '1px solid rgba(255,255,255,0.08)', position: 'relative' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderRadius: 8 }}>
-              <div style={{ width: 32, height: 32, borderRadius: 8, background: 'linear-gradient(135deg,#7c3aed,#3d1f82)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>EN</div>
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: 'linear-gradient(135deg,#0588A6,#3d1f82)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>EN</div>
               <div>
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'white' }}>Eng. Nakamura</div>
-                <div style={{ fontSize: 11, color: '#c4b5fd' }}>Engenheiro Civil</div>
+                <div style={{ fontSize: 11, color: '#6cc4d6' }}>Engenheiro Civil</div>
               </div>
             </div>
           </div>
@@ -340,7 +340,7 @@ export default function DashboardPage() {
               <button onClick={() => navigate(`/orcamentos/${orcamentoId}`)} style={{ padding: '8px 16px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.04)', color: '#94a3b8', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}>
                 ← Orçamento
               </button>
-              <button style={{ padding: '8px 16px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#5b21b6,#7c3aed)', color: 'white', fontSize: 13, fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 16px rgba(124,58,237,0.35)', fontFamily: "'DM Sans', sans-serif" }}>
+              <button style={{ padding: '8px 16px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#025a6e,#0588A6)', color: 'white', fontSize: 13, fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 16px rgba(5,136,166,0.35)', fontFamily: "'DM Sans', sans-serif" }}>
                 ⇓ Relatório PDF
               </button>
             </div>
@@ -368,7 +368,7 @@ export default function DashboardPage() {
               action={
                 <div style={{ display: 'flex', gap: 4, background: 'rgba(0,0,0,0.3)', padding: 3, borderRadius: 8 }}>
                   {(['acumulado', 'mensal'] as const).map(mode => (
-                    <button key={mode} onClick={() => setCurvaMode(mode)} style={{ padding: '5px 14px', borderRadius: 7, border: curvaMode === mode ? '1px solid rgba(124,58,237,0.5)' : '1px solid transparent', background: curvaMode === mode ? 'rgba(124,58,237,0.3)' : 'transparent', color: curvaMode === mode ? '#c4b5fd' : '#475569', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", textTransform: 'capitalize' }}>
+                    <button key={mode} onClick={() => setCurvaMode(mode)} style={{ padding: '5px 14px', borderRadius: 7, border: curvaMode === mode ? '1px solid rgba(5,136,166,0.5)' : '1px solid transparent', background: curvaMode === mode ? 'rgba(5,136,166,0.3)' : 'transparent', color: curvaMode === mode ? '#6cc4d6' : '#475569', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", textTransform: 'capitalize' }}>
                       {mode === 'acumulado' ? 'Acumulado' : 'Mensal'}
                     </button>
                   ))}
@@ -379,8 +379,8 @@ export default function DashboardPage() {
                 <AreaChart data={curvaData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="gPlan" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%"  stopColor="#7c3aed" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#7c3aed" stopOpacity={0.02} />
+                      <stop offset="5%"  stopColor="#0588A6" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#0588A6" stopOpacity={0.02} />
                     </linearGradient>
                     <linearGradient id="gExec" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%"  stopColor="#2dd4bf" stopOpacity={0.2} />
@@ -395,14 +395,14 @@ export default function DashboardPage() {
                   {mesAtual > 0 && (
                     <ReferenceLine x={curvaData[mesAtual - 1]?.mes} stroke="rgba(251,191,36,0.5)" strokeDasharray="6 3" label={{ value: 'Hoje', fill: '#fbbf24', fontSize: 10, dy: -8 }} />
                   )}
-                  <Area type="monotone" dataKey={curvaMode === 'acumulado' ? 'acumPlan' : 'Planejado'} name="Planejado" stroke="#7c3aed" strokeWidth={2.5} fill="url(#gPlan)" dot={false} activeDot={{ r: 5, fill: '#7c3aed', strokeWidth: 0 }} />
+                  <Area type="monotone" dataKey={curvaMode === 'acumulado' ? 'acumPlan' : 'Planejado'} name="Planejado" stroke="#0588A6" strokeWidth={2.5} fill="url(#gPlan)" dot={false} activeDot={{ r: 5, fill: '#0588A6', strokeWidth: 0 }} />
                   <Area type="monotone" dataKey={curvaMode === 'acumulado' ? 'acumExec' : 'Executado'} name="Executado" stroke="#2dd4bf" strokeWidth={2.5} fill="url(#gExec)" dot={false} activeDot={{ r: 5, fill: '#2dd4bf', strokeWidth: 0 }} connectNulls={false} />
                 </AreaChart>
               </ResponsiveContainer>
 
               <div style={{ display: 'flex', gap: 20, marginTop: 16, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.06)', flexWrap: 'wrap' }}>
                 {[
-                  { label: 'Planejado acum.', value: `${ultimoExec?.acumPlan.toFixed(1)}%`, color: '#7c3aed' },
+                  { label: 'Planejado acum.', value: `${ultimoExec?.acumPlan.toFixed(1)}%`, color: '#0588A6' },
                   { label: 'Executado acum.', value: `${(ultimoExec?.acumExec ?? 0).toFixed(1)}%`, color: '#2dd4bf' },
                   { label: 'Desvio',          value: `${desvio}%`, color: emDia ? '#4ade80' : '#f87171' },
                   { label: 'Meses restantes', value: `${12 - mesAtual}`, color: '#fbbf24' },
@@ -431,7 +431,7 @@ export default function DashboardPage() {
                     <Pie data={MIX_DATA} cx="50%" cy="50%" innerRadius={52} outerRadius={80} paddingAngle={4} dataKey="value" startAngle={90} endAngle={-270}>
                       {MIX_DATA.map((d, i) => <Cell key={i} fill={`url(#pie${i})`} stroke="rgba(0,0,0,0.3)" strokeWidth={1} />)}
                     </Pie>
-                    <Tooltip formatter={v => [`${v}%`, '']} contentStyle={{ background: 'rgba(10,4,21,0.95)', border: '1px solid rgba(167,139,250,0.3)', borderRadius: 10, fontFamily: "'DM Sans', sans-serif" }} itemStyle={{ color: 'white' }} />
+                    <Tooltip formatter={v => [`${v}%`, '']} contentStyle={{ background: 'rgba(10,4,21,0.95)', border: '1px solid rgba(54,173,198,0.3)', borderRadius: 10, fontFamily: "'DM Sans', sans-serif" }} itemStyle={{ color: 'white' }} />
                   </PieChart>
                 </ResponsiveContainer>
                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -452,7 +452,7 @@ export default function DashboardPage() {
                 </div>
                 <div style={{ marginTop: 16, paddingTop: 16, width: '100%', borderTop: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
                   <div style={{ fontSize: 10, color: '#475569', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 }}>Total Custo Direto</div>
-                  <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 20, fontWeight: 800, color: '#a78bfa', marginTop: 4 }}>{fmtMoeda(totais.semBdi)}</div>
+                  <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 20, fontWeight: 800, color: '#36adc6', marginTop: 4 }}>{fmtMoeda(totais.semBdi)}</div>
                 </div>
               </div>
             </Section>
@@ -465,14 +465,14 @@ export default function DashboardPage() {
                 <BarChart data={[...capitulos].sort((a,b) => b.total - a.total)} margin={{ top: 0, right: 8, left: -16, bottom: 0 }}>
                   <defs>
                     <linearGradient id="barG" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%"   stopColor="#a78bfa" />
-                      <stop offset="100%" stopColor="#5b21b6" />
+                      <stop offset="0%"   stopColor="#36adc6" />
+                      <stop offset="100%" stopColor="#025a6e" />
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke="rgba(255,255,255,0.04)" strokeDasharray="4 4" horizontal vertical={false} />
                   <XAxis dataKey="codigo" tick={{ fill: '#475569', fontSize: 10, fontFamily: "'DM Mono', monospace" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: '#475569', fontSize: 10, fontFamily: "'DM Mono', monospace" }} axisLine={false} tickLine={false} tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
-                  <Tooltip content={<BarTooltip />} cursor={{ fill: 'rgba(124,58,237,0.08)' }} />
+                  <Tooltip content={<BarTooltip />} cursor={{ fill: 'rgba(5,136,166,0.08)' }} />
                   <Bar dataKey="total" fill="url(#barG)" radius={[5, 5, 0, 0]} maxBarSize={40} />
                 </BarChart>
               </ResponsiveContainer>
@@ -481,10 +481,10 @@ export default function DashboardPage() {
             <Section title="Composição do BDI" subtitle="Benefícios e Despesas Indiretas — Referência TCU">
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 {[
-                  { label: 'Adm. Central',    valor: 3.50, color: '#7c3aed' },
-                  { label: 'Seguros + Riscos', valor: 1.83, color: '#a78bfa' },
-                  { label: 'Garantia',         valor: 0.00, color: '#6d28d9' },
-                  { label: 'Desp. Financ.',    valor: 1.23, color: '#8b5cf6' },
+                  { label: 'Adm. Central',    valor: 3.50, color: '#0588A6' },
+                  { label: 'Seguros + Riscos', valor: 1.83, color: '#36adc6' },
+                  { label: 'Garantia',         valor: 0.00, color: '#037a96' },
+                  { label: 'Desp. Financ.',    valor: 1.23, color: '#0598b8' },
                   { label: 'Lucro',            valor: 7.40, color: '#4ade80' },
                   { label: 'BDI TOTAL',        valor: totais.bdi, color: '#fbbf24', highlight: true },
                 ].map(item => (
@@ -495,10 +495,10 @@ export default function DashboardPage() {
                   </div>
                 ))}
               </div>
-              <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 10, background: 'rgba(124,58,237,0.08)', border: '1px solid rgba(124,58,237,0.2)' }}>
+              <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 10, background: 'rgba(5,136,166,0.08)', border: '1px solid rgba(5,136,166,0.2)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: 12, color: '#94a3b8' }}>Valor total do BDI:</span>
-                  <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 14, fontWeight: 700, color: '#a78bfa' }}>{fmtMoeda(totais.valorBdi)}</span>
+                  <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 14, fontWeight: 700, color: '#36adc6' }}>{fmtMoeda(totais.valorBdi)}</span>
                 </div>
               </div>
             </Section>
@@ -519,11 +519,11 @@ export default function DashboardPage() {
                   <tbody>
                     {[...capitulos].sort((a, b) => b.total - a.total).map((cap, i) => (
                       <tr key={cap.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', transition: 'background 0.1s' }}
-                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(124,58,237,0.06)')}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(5,136,166,0.06)')}
                         onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                       >
                         <td style={{ padding: '11px 14px' }}>
-                          <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, fontWeight: 600, color: '#7c3aed', background: 'rgba(124,58,237,0.12)', padding: '2px 7px', borderRadius: 4 }}>{cap.codigo}</span>
+                          <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, fontWeight: 600, color: '#0588A6', background: 'rgba(5,136,166,0.12)', padding: '2px 7px', borderRadius: 4 }}>{cap.codigo}</span>
                         </td>
                         <td style={{ padding: '11px 14px', color: '#cbd5e1', fontWeight: 500, maxWidth: 220 }}>
                           <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cap.descricao}</div>
@@ -532,7 +532,7 @@ export default function DashboardPage() {
                         <td style={{ padding: '11px 14px', textAlign: 'right', fontFamily: "'DM Mono', monospace", fontSize: 12, color: '#94a3b8' }}>{cap.percentual.toFixed(2)}%</td>
                         <td style={{ padding: '11px 24px 11px 14px', minWidth: 160 }}>
                           <div style={{ height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
-                            <div style={{ height: '100%', width: `${cap.percentual}%`, background: 'linear-gradient(90deg,#5b21b6,#a78bfa)', borderRadius: 3 }} />
+                            <div style={{ height: '100%', width: `${cap.percentual}%`, background: 'linear-gradient(90deg,#025a6e,#36adc6)', borderRadius: 3 }} />
                           </div>
                         </td>
                       </tr>
@@ -541,7 +541,7 @@ export default function DashboardPage() {
                   <tfoot>
                     <tr>
                       <td colSpan={2} style={{ padding: '12px 14px', fontWeight: 700, color: '#64748b', fontSize: 12 }}>TOTAL GERAL (sem BDI)</td>
-                      <td style={{ padding: '12px 14px', textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 800, color: '#a78bfa', fontSize: 14 }}>{fmtMoeda(totais.semBdi)}</td>
+                      <td style={{ padding: '12px 14px', textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 800, color: '#36adc6', fontSize: 14 }}>{fmtMoeda(totais.semBdi)}</td>
                       <td colSpan={2} style={{ padding: '12px 14px', textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#64748b' }}>100.00%</td>
                     </tr>
                   </tfoot>
