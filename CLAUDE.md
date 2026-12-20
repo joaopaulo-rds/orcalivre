@@ -1,13 +1,13 @@
-# CLAUDE.md — ObrasMais · App de Orçamento de Obras
+# CLAUDE.md — OrçaLivre · App de Orçamento de Obras
 
 > Este arquivo contém todas as instruções, contexto e regras para o desenvolvimento
-> do webapp ObrasMais. Leia **completamente** antes de escrever qualquer código.
+> do webapp OrçaLivre. Leia **completamente** antes de escrever qualquer código.
 
 ---
 
 ## 1. VISÃO GERAL DO PROJETO
 
-**ObrasMais** é a conversão de uma planilha Excel de 43MB em um Web App moderno para orçamento de obras civis.
+**OrçaLivre** é a conversão de uma planilha Excel de 43MB em um Web App moderno para orçamento de obras civis.
 
 **Público-alvo:** Construtores, engenheiros, orçamentistas e autônomos da construção civil brasileira.
 
@@ -20,9 +20,11 @@
 ## 2. STACK TECNOLÓGICA
 
 ```
-MEU_APP_ORCAMENTO/
-├── backend/     → Node.js + Express + Prisma ORM
-└── frontend/    → React + TypeScript + Vite + Tailwind CSS
+orcalivre/
+├── backend/     → Node.js + Express + Prisma ORM (SQLite + PostgreSQL via APP_MODE)
+├── frontend/    → React + TypeScript + Vite + Tailwind CSS
+├── desktop/     → Empacotamento Electron (.exe Windows)
+└── importers/   → Conversores isolados SINAPI/CUB → pacotes abertos v1
 ```
 
 | Camada | Tecnologia |
@@ -46,7 +48,7 @@ MEU_APP_ORCAMENTO/
 ## 3. ESTRUTURA DE PASTAS
 
 ```
-MEU_APP_ORCAMENTO/
+orcalivre/
 ├── backend/
 │   ├── lib/
 │   │   └── prisma.js                  ← Singleton do cliente Prisma
@@ -405,7 +407,7 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 ### 🟡 Pendentes
 
 1. **Exportação PDF** — Botão "⇓ PDF" sem feedback.
-2. **LocalStorage e JWT** — `useRelatorioCache` usa `localStorage` para cache de relatórios (exceção documentada às regras gerais). O token JWT é armazenado em `localStorage` via `auth.ts` (chave `obrasmais_token`) — aceito por decisão de design para MVP.
+2. **LocalStorage e JWT** — `useRelatorioCache` usa `localStorage` para cache de relatórios (exceção documentada às regras gerais). O token JWT é armazenado em `localStorage` via `auth.ts` (chave `orcalivre_token`) — aceito por decisão de design para MVP.
 
 ### ✅ Resolvidos (histórico)
 
@@ -487,7 +489,7 @@ Campo `numeroOrcamento` gerado pelo backend no formato `AAAA-NNNN`. Controlado p
 - Um componente por arquivo
 - PascalCase nos nomes de arquivos e componentes
 - Hooks customizados em `src/hooks/` com prefixo `use`
-- **Proibido** usar `localStorage` ou `sessionStorage` diretamente — exceções documentadas: `useRelatorioCache` (cache de relatórios) e `auth.ts` (token JWT com chave `obrasmais_token`)
+- **Proibido** usar `localStorage` ou `sessionStorage` diretamente — exceções documentadas: `useRelatorioCache` (cache de relatórios) e `auth.ts` (token JWT com chave `orcalivre_token`)
 - CSS inline via `style={{}}` ou via `const PAGE_CSS = \`...\`` + `<style>{PAGE_CSS}</style>`
 
 ### Estilização
@@ -553,7 +555,7 @@ node scripts/seedInsumosTeste.js
 
 **Backend `.env`:**
 ```
-DATABASE_URL=postgresql://postgres...@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
+DATABASE_URL=postgresql://orcalivre:suasenha@localhost:5432/orcalivre?schema=public
 PORT=3001
 JWT_SECRET=seu_segredo_aqui
 ```

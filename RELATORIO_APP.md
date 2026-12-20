@@ -53,15 +53,15 @@ flowchart LR
 
 ### Estrutura de Pastas Principal
 
-- [backend/server.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/server.js): Entry point do Express (monta as 14 rotas em `/api/*`).
-- [backend/lib/prisma.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/lib/prisma.js): Singleton Prisma com retry automático (até 3x em erros de pool/conexão).
-- [backend/prisma/schema.prisma](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/prisma/schema.prisma): Schema oficial do PostgreSQL (7 migrations em `backend/prisma/migrations/`).
+- [backend/server.js](backend/server.js): Entry point do Express (monta as 14 rotas em `/api/*`).
+- [backend/lib/prisma.js](backend/lib/prisma.js): Singleton Prisma com retry automático (até 3x em erros de pool/conexão).
+- [backend/prisma/schema.prisma](backend/prisma/schema.prisma): Schema oficial do PostgreSQL (7 migrations em `backend/prisma/migrations/`).
 - `backend/routes/`: 14 módulos de rotas REST.
 - `backend/services/` e `backend/src/services/`: `matchingPrecos.js` (fuzzy search legado) e `cubParser.js` (parser de PDF/TXT do CUB).
 - `backend/scripts/` e `backend/src/scripts/`: scripts CLI de admin, importação SINAPI/CUB, seed e migração de dados.
-- [frontend/src/main.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/main.tsx): Roteamento (`BrowserRouter`), `QueryClientProvider`, guards `RotaProtegida` e `RotaAdmin`.
-- [frontend/src/components/AppShell.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/components/AppShell.tsx): Layout global com sidebar fixa (`180px`) e estilos globais injetados.
-- [frontend/src/lib/api.ts](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/lib/api.ts) e [frontend/src/lib/auth.ts](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/lib/auth.ts): Cliente HTTP oficial, tipos e gerenciamento de JWT.
+- [frontend/src/main.tsx](frontend/src/main.tsx): Roteamento (`BrowserRouter`), `QueryClientProvider`, guards `RotaProtegida` e `RotaAdmin`.
+- [frontend/src/components/AppShell.tsx](frontend/src/components/AppShell.tsx): Layout global com sidebar fixa (`180px`) e estilos globais injetados.
+- [frontend/src/lib/api.ts](frontend/src/lib/api.ts) e [frontend/src/lib/auth.ts](frontend/src/lib/auth.ts): Cliente HTTP oficial, tipos e gerenciamento de JWT.
 
 ### Como Rodar Localmente
 
@@ -85,7 +85,7 @@ npm run dev
 
 ## 3. Modelo de Dados (PostgreSQL + Prisma)
 
-O schema em [schema.prisma](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/prisma/schema.prisma) possui **22 models** distribuídos em 7 domínios:
+O schema em [schema.prisma](backend/prisma/schema.prisma) possui **22 models** distribuídos em 7 domínios:
 
 | Domínio | Models Prisma | Uso Atual |
 |---|---|---|
@@ -176,29 +176,29 @@ Nível 1 — Capítulo          (ex: "01 - FUNDAÇÃO")
 
 ## 5. Mapa Completo das Páginas (17 Arquivos) e Rotas
 
-Todas as rotas estão declaradas em [frontend/src/main.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/main.tsx).
+Todas as rotas estão declaradas em [frontend/src/main.tsx](frontend/src/main.tsx).
 
 | Rota | Arquivo em `frontend/src/pages/` | Proteção | Linhas | Status Real | Descrição Resumida |
 |---|---|---|---|---|---|
 | `/` | *(redirect → `/orcamentos`)* | Pública | — | Ativa | Redireciona para lista de orçamentos |
-| `/login` | [LoginPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/LoginPage.tsx) | Pública | 197 | ✅ Ativa | Login com email/senha, tratamento de conta bloqueada (403) |
-| `/cadastro` | [CadastroPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/CadastroPage.tsx) | Pública | 213 | ✅ Ativa | Cadastro de nova empresa via `?token=` de convite |
-| `/dashboard` | [Dashboard.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Dashboard.tsx) | Logado | 1.324 | ✅ Ativa | Dashboard executivo por orçamento (KPIs, M×MO, ABC, Composições) |
-| `/orcamentos` | [OrcamentosPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/OrcamentosPage.tsx) | Logado | 1.443 | ✅ Ativa | Lista de orçamentos, busca, modais CRUD, duplicação, estimativas CUB |
-| `/orcamentos/:id` | [OrcamentoPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/OrcamentoPage.tsx) | Logado | 2.515 | ✅ Ativa | Editor principal do orçamento (tabela 3 níveis, 8 modais, SINAPI/BP, BDI) |
-| `/orcamentos/novo` | [NovoOrcamentoPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/NovoOrcamentoPage.tsx) | Logado | 378 | ⚠️ Semi-legada | Rota ainda existe, mas botão "+ Novo" usa modal; tema roxo escuro antigo sem `areaM2`/`enderecoObra` |
-| `/clientes` | [Clientes.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Clientes.tsx) | Logado | 698 | ✅ Ativa | CRUD completo de clientes com busca, paginação e menu portal |
-| `/cronograma` | [Cronograma.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Cronograma.tsx) | Logado | 1.668 | ✅ Ativa | Planilha WBS, Gantt, Curva S, 4 modais (gerar, equipe, predecessoras, reagendar) |
-| `/calculadora` | [CalculadoraCubPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/CalculadoraCubPage.tsx) | Logado | 354 | ✅ Ativa | Wizard CUB em 5 etapas (usa 6 subcomponentes em `components/calculadora/`) |
+| `/login` | [LoginPage.tsx](frontend/src/pages/LoginPage.tsx) | Pública | 197 | ✅ Ativa | Login com email/senha, tratamento de conta bloqueada (403) |
+| `/cadastro` | [CadastroPage.tsx](frontend/src/pages/CadastroPage.tsx) | Pública | 213 | ✅ Ativa | Cadastro de nova empresa via `?token=` de convite |
+| `/dashboard` | [Dashboard.tsx](frontend/src/pages/Dashboard.tsx) | Logado | 1.324 | ✅ Ativa | Dashboard executivo por orçamento (KPIs, M×MO, ABC, Composições) |
+| `/orcamentos` | [OrcamentosPage.tsx](frontend/src/pages/OrcamentosPage.tsx) | Logado | 1.443 | ✅ Ativa | Lista de orçamentos, busca, modais CRUD, duplicação, estimativas CUB |
+| `/orcamentos/:id` | [OrcamentoPage.tsx](frontend/src/pages/OrcamentoPage.tsx) | Logado | 2.515 | ✅ Ativa | Editor principal do orçamento (tabela 3 níveis, 8 modais, SINAPI/BP, BDI) |
+| `/orcamentos/novo` | [NovoOrcamentoPage.tsx](frontend/src/pages/NovoOrcamentoPage.tsx) | Logado | 378 | ⚠️ Semi-legada | Rota ainda existe, mas botão "+ Novo" usa modal; tema roxo escuro antigo sem `areaM2`/`enderecoObra` |
+| `/clientes` | [Clientes.tsx](frontend/src/pages/Clientes.tsx) | Logado | 698 | ✅ Ativa | CRUD completo de clientes com busca, paginação e menu portal |
+| `/cronograma` | [Cronograma.tsx](frontend/src/pages/Cronograma.tsx) | Logado | 1.668 | ✅ Ativa | Planilha WBS, Gantt, Curva S, 4 modais (gerar, equipe, predecessoras, reagendar) |
+| `/calculadora` | [CalculadoraCubPage.tsx](frontend/src/pages/CalculadoraCubPage.tsx) | Logado | 354 | ✅ Ativa | Wizard CUB em 5 etapas (usa 6 subcomponentes em `components/calculadora/`) |
 | `/calculadora/legacy` | *(inline → `CalculadoraWizard.tsx`)* | Logado | 1.605 | 🗄️ Legada/Oculta | Calculadora antiga (Casa/Galpão/Edifício/Reforma + MatchingReview), sem link na UI |
-| `/sinapi` | [Sinapi.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Sinapi.tsx) | Logado | 648 | ✅ Ativa | Consulta de composições e insumos SINAPI por UF/desoneração + modal analítico |
-| `/base-propria` | [BasePropria.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/BasePropria.tsx) | Logado | 941 | ✅ Ativa | CRUD de composições próprias `BP-XXXX` + importação do SINAPI |
-| `/relatorios` | [Relatorios.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Relatorios.tsx) | Logado | 4.672 | ✅ Ativa | Hub de 6 relatórios imprimíveis (A4) + exportação Excel |
-| `/minha-conta` | [MinhaContaPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/MinhaContaPage.tsx) | Logado | 278 | ✅ Ativa | Edição de dados da empresa e troca de senha |
-| `/admin/cub` | [AdminCub.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/AdminCub.tsx) | Admin | 833 | ✅ Ativa | Upload PDF / importação texto do CUB e gerenciamento de registros |
-| `/admin/convites` | [AdminConvitesPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/AdminConvitesPage.tsx) | Admin | 377 | ✅ Ativa | Geração de convites e bloqueio/reativação de empresas |
-| `/admin/sinapi-import` | [AdminSinapiImport.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/AdminSinapiImport.tsx) | Admin | 496 | ✅ Ativa | Importação XLSX SINAPI com progresso SSE e tabela de versões |
-| *(sem rota)* | [DashboardPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/DashboardPage.tsx) | — | 557 | ❌ Morta | Dashboard antigo com dados mockados ("Eng. Nakamura"); não importado em lugar nenhum |
+| `/sinapi` | [Sinapi.tsx](frontend/src/pages/Sinapi.tsx) | Logado | 648 | ✅ Ativa | Consulta de composições e insumos SINAPI por UF/desoneração + modal analítico |
+| `/base-propria` | [BasePropria.tsx](frontend/src/pages/BasePropria.tsx) | Logado | 941 | ✅ Ativa | CRUD de composições próprias `BP-XXXX` + importação do SINAPI |
+| `/relatorios` | [Relatorios.tsx](frontend/src/pages/Relatorios.tsx) | Logado | 4.672 | ✅ Ativa | Hub de 6 relatórios imprimíveis (A4) + exportação Excel |
+| `/minha-conta` | [MinhaContaPage.tsx](frontend/src/pages/MinhaContaPage.tsx) | Logado | 278 | ✅ Ativa | Edição de dados da empresa e troca de senha |
+| `/admin/cub` | [AdminCub.tsx](frontend/src/pages/AdminCub.tsx) | Admin | 833 | ✅ Ativa | Upload PDF / importação texto do CUB e gerenciamento de registros |
+| `/admin/convites` | [AdminConvitesPage.tsx](frontend/src/pages/AdminConvitesPage.tsx) | Admin | 377 | ✅ Ativa | Geração de convites e bloqueio/reativação de empresas |
+| `/admin/sinapi-import` | [AdminSinapiImport.tsx](frontend/src/pages/AdminSinapiImport.tsx) | Admin | 496 | ✅ Ativa | Importação XLSX SINAPI com progresso SSE e tabela de versões |
+| *(sem rota)* | [DashboardPage.tsx](frontend/src/pages/DashboardPage.tsx) | — | 557 | ❌ Morta | Dashboard antigo com dados mockados ("Eng. Nakamura"); não importado em lugar nenhum |
 
 ---
 
@@ -206,19 +206,19 @@ Todas as rotas estão declaradas em [frontend/src/main.tsx](file:///f:/00-ARQUIV
 
 | Prefixo | Arquivo | Endpoints | Proteção Atual |
 |---|---|---|---|
-| `/api/auth` | [auth.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/auth.js) | `POST /login`, `POST /cadastro`, `POST /convite/criar`, `GET /convites`, `GET /empresas`, `PUT /empresas/:id/status`, `GET/PUT /me`, `PUT /senha` | Público (login/cadastro), `autenticar` (me/senha), `isAdmin` (convites/empresas) |
-| `/api/clientes` | [clientes.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/clientes.js) | `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` | ✅ `autenticar` + `empresaId` em todas |
-| `/api/orcamentos` | [orcamentos.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/orcamentos.js) | CRUD + `/arvore`, `/resumo`, `/renumerar`, `/itens` (CRUD, `/reordenar`, `/lote`, `/mover`, `/vincular-insumo`), `/atualizar-precos-sinapi` | ⚠️ `autenticar` em todas, mas **falha IDOR** em sub-rotas de `:itemId` e `clienteId` |
-| `/api/base-propria` | [basePropria.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/basePropria.js) | CRUD composições + `POST/PUT/DELETE /:id/insumos/:insumoId` | ⚠️ `autenticar` + `empresaId`, mas **falha IDOR** em `PUT/DELETE /:id/insumos/:insumoId` |
-| `/api/composicoes` | [composicoes.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/composicoes.js) | `GET /`, `GET /grupos`, `GET /:codigo` | Pública (catálogo SINAPI) — **bug de crash no fallback SP** |
-| `/api/insumos` | [insumos.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/insumos.js) | `GET /`, `GET /versao/ativa`, `GET /por-codigo/:codigo`, `GET /:codigo` | Pública (catálogo SINAPI) |
-| `/api/sinapi` | [sinapi.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/sinapi.js) + [sinapiImport.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/sinapiImport.js) | `GET /versoes`, `/versao/ativa`, `/estados`, `/stats`; `PUT /versoes/:id/ativar`; `POST /importar` (SSE) | GETs públicos; `ativar` e `importar` exigem `isAdmin` |
-| `/api/cub` | [cub.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/cub.js) | `GET /projetos-padrao`, `/valores`, `/valor/:sigla`, `/estados-disponiveis`, `/arquivo-pdf`; `POST /calcular`, `/salvar-resultado`; `GET/DELETE /estimativas`; `POST /importar`, `/upload-pdf`; `DELETE /registros` | 🔴 **CRÍTICO:** `importar`, `upload-pdf` e `DELETE /registros` **SEM AUTH E SEM ADMIN**; `DELETE /estimativas/:id` sem check de tenant |
-| `/api/cronograma` | [cronograma.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/cronograma.js) | `GET /:orcamentoId`, `POST /gerar/:orcamentoId`, `GET /:orcamentoId/curva-s`, `POST /`, `PUT /:id`, `DELETE /:id` | 🔴 **CRÍTICO:** `POST /`, `PUT /:id` e `DELETE /:id` **SEM AUTH E SEM TENANT** |
-| `/api/dashboard` | [dashboard.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/dashboard.js) | `GET /:orcamentoId` | ✅ `autenticar` + `empresaId` |
-| `/api/bdi` | [bdi.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/bdi.js) | `POST /calcular`, `GET /referencias`, `POST /salvar` | `autenticar`, mas `ConfigBDI` é tabela global sem `empresaId` |
-| `/api/calculadoras` | [calculadoras.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/calculadoras.js) | `GET /config`, `POST /estimar`, `POST /inserir-no-orcamento` | ⚠️ Legado sem auth; `inserir-no-orcamento` é **stub mockado** |
-| `/api/matching` | [matching.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/matching.js) | `POST /parear`, `/busca-livre`, `/pareiar-manual`, `/salvar-orcamento`, `GET /stats/:orcamentoId` | ❌ Legado sem auth e **quebrado contra o schema atual** (`Number(uuid)`, `db.itemOrcamento`) |
+| `/api/auth` | [auth.js](backend/routes/auth.js) | `POST /login`, `POST /cadastro`, `POST /convite/criar`, `GET /convites`, `GET /empresas`, `PUT /empresas/:id/status`, `GET/PUT /me`, `PUT /senha` | Público (login/cadastro), `autenticar` (me/senha), `isAdmin` (convites/empresas) |
+| `/api/clientes` | [clientes.js](backend/routes/clientes.js) | `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` | ✅ `autenticar` + `empresaId` em todas |
+| `/api/orcamentos` | [orcamentos.js](backend/routes/orcamentos.js) | CRUD + `/arvore`, `/resumo`, `/renumerar`, `/itens` (CRUD, `/reordenar`, `/lote`, `/mover`, `/vincular-insumo`), `/atualizar-precos-sinapi` | ⚠️ `autenticar` em todas, mas **falha IDOR** em sub-rotas de `:itemId` e `clienteId` |
+| `/api/base-propria` | [basePropria.js](backend/routes/basePropria.js) | CRUD composições + `POST/PUT/DELETE /:id/insumos/:insumoId` | ⚠️ `autenticar` + `empresaId`, mas **falha IDOR** em `PUT/DELETE /:id/insumos/:insumoId` |
+| `/api/composicoes` | [composicoes.js](backend/routes/composicoes.js) | `GET /`, `GET /grupos`, `GET /:codigo` | Pública (catálogo SINAPI) — **bug de crash no fallback SP** |
+| `/api/insumos` | [insumos.js](backend/routes/insumos.js) | `GET /`, `GET /versao/ativa`, `GET /por-codigo/:codigo`, `GET /:codigo` | Pública (catálogo SINAPI) |
+| `/api/sinapi` | [sinapi.js](backend/routes/sinapi.js) + [sinapiImport.js](backend/routes/sinapiImport.js) | `GET /versoes`, `/versao/ativa`, `/estados`, `/stats`; `PUT /versoes/:id/ativar`; `POST /importar` (SSE) | GETs públicos; `ativar` e `importar` exigem `isAdmin` |
+| `/api/cub` | [cub.js](backend/routes/cub.js) | `GET /projetos-padrao`, `/valores`, `/valor/:sigla`, `/estados-disponiveis`, `/arquivo-pdf`; `POST /calcular`, `/salvar-resultado`; `GET/DELETE /estimativas`; `POST /importar`, `/upload-pdf`; `DELETE /registros` | 🔴 **CRÍTICO:** `importar`, `upload-pdf` e `DELETE /registros` **SEM AUTH E SEM ADMIN**; `DELETE /estimativas/:id` sem check de tenant |
+| `/api/cronograma` | [cronograma.js](backend/routes/cronograma.js) | `GET /:orcamentoId`, `POST /gerar/:orcamentoId`, `GET /:orcamentoId/curva-s`, `POST /`, `PUT /:id`, `DELETE /:id` | 🔴 **CRÍTICO:** `POST /`, `PUT /:id` e `DELETE /:id` **SEM AUTH E SEM TENANT** |
+| `/api/dashboard` | [dashboard.js](backend/routes/dashboard.js) | `GET /:orcamentoId` | ✅ `autenticar` + `empresaId` |
+| `/api/bdi` | [bdi.js](backend/routes/bdi.js) | `POST /calcular`, `GET /referencias`, `POST /salvar` | `autenticar`, mas `ConfigBDI` é tabela global sem `empresaId` |
+| `/api/calculadoras` | [calculadoras.js](backend/routes/calculadoras.js) | `GET /config`, `POST /estimar`, `POST /inserir-no-orcamento` | ⚠️ Legado sem auth; `inserir-no-orcamento` é **stub mockado** |
+| `/api/matching` | [matching.js](backend/routes/matching.js) | `POST /parear`, `/busca-livre`, `/pareiar-manual`, `/salvar-orcamento`, `GET /stats/:orcamentoId` | ❌ Legado sem auth e **quebrado contra o schema atual** (`Number(uuid)`, `db.itemOrcamento`) |
 
 ---
 
@@ -244,61 +244,61 @@ O **ObrasMais** não é um CRUD simples — é um **sistema de domínio especial
 > Os itens abaixo permitem que usuários não autenticados ou de outras empresas alterem ou apaguem dados no banco e no disco do servidor. **Devem ser corrigidos antes de qualquer publicação.**
 
 1. **Rotas de escrita/exclusão totalmente SEM autenticação:**
-   - [cronograma.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/cronograma.js#L330-L398): `POST /api/cronograma/`, `PUT /api/cronograma/:id` e `DELETE /api/cronograma/:id` não possuem `autenticar`, não verificam `empresaId` e ainda fazem *mass-assignment* espalhando `req.body` direto no Prisma.
-   - [cub.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/cub.js#L399-L699): `POST /api/cub/importar`, `POST /api/cub/upload-pdf` (escreve arquivo de até 20 MB no disco) e `DELETE /api/cub/registros` (apaga registros do banco e arquivos do disco) **não exigem login nem `isAdmin`**.
-   - [matching.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/matching.js) e [calculadoras.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/calculadoras.js): todas as rotas sem autenticação.
+   - [cronograma.js](backend/routes/cronograma.js#L330-L398): `POST /api/cronograma/`, `PUT /api/cronograma/:id` e `DELETE /api/cronograma/:id` não possuem `autenticar`, não verificam `empresaId` e ainda fazem *mass-assignment* espalhando `req.body` direto no Prisma.
+   - [cub.js](backend/routes/cub.js#L399-L699): `POST /api/cub/importar`, `POST /api/cub/upload-pdf` (escreve arquivo de até 20 MB no disco) e `DELETE /api/cub/registros` (apaga registros do banco e arquivos do disco) **não exigem login nem `isAdmin`**.
+   - [matching.js](backend/routes/matching.js) e [calculadoras.js](backend/routes/calculadoras.js): todas as rotas sem autenticação.
 2. **Falhas de IDOR (vazamento/alteração entre empresas diferentes):**
-   - [orcamentos.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/orcamentos.js#L479-L598): `PUT /:id/itens/:itemId`, `DELETE /:id/itens/:itemId`, `POST /:id/itens/reordenar` e `POST /:id/itens/:itemId/vincular-insumo` validam que `:id` pertence à empresa, mas **não validam que `:itemId` pertence a `:id`**. Além disso, `POST /` e `PUT /:id` não validam se o `clienteId` informado pertence à empresa logada.
-   - [basePropria.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/basePropria.js#L202-L228): `PUT /:id/insumos/:insumoId` e `DELETE /:id/insumos/:insumoId` não verificam se `:insumoId` pertence à composição `:id`.
-   - [cub.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/cub.js#L295-L384): `DELETE /estimativas/:id` apaga qualquer estimativa sem checar `empresaId`; `POST /salvar-resultado` aceita qualquer `clienteId`/`orcamentoId` sem checar propriedade.
+   - [orcamentos.js](backend/routes/orcamentos.js#L479-L598): `PUT /:id/itens/:itemId`, `DELETE /:id/itens/:itemId`, `POST /:id/itens/reordenar` e `POST /:id/itens/:itemId/vincular-insumo` validam que `:id` pertence à empresa, mas **não validam que `:itemId` pertence a `:id`**. Além disso, `POST /` e `PUT /:id` não validam se o `clienteId` informado pertence à empresa logada.
+   - [basePropria.js](backend/routes/basePropria.js#L202-L228): `PUT /:id/insumos/:insumoId` e `DELETE /:id/insumos/:insumoId` não verificam se `:insumoId` pertence à composição `:id`.
+   - [cub.js](backend/routes/cub.js#L295-L384): `DELETE /estimativas/:id` apaga qualquer estimativa sem checar `empresaId`; `POST /salvar-resultado` aceita qualquer `clienteId`/`orcamentoId` sem checar propriedade.
 3. **Path Traversal e vazamento de caminhos do servidor:**
-   - [cub.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/cub.js#L634-L656): `GET /arquivo-pdf`, `POST /upload-pdf` e `DELETE /registros` montam caminhos de disco com `estado` e `ano` sem whitelist de UFs/inteiros. Em 404, `GET /arquivo-pdf` devolve `caminhosProcurados` expondo o filesystem do servidor.
+   - [cub.js](backend/routes/cub.js#L634-L656): `GET /arquivo-pdf`, `POST /upload-pdf` e `DELETE /registros` montam caminhos de disco com `estado` e `ano` sem whitelist de UFs/inteiros. Em 404, `GET /arquivo-pdf` devolve `caminhosProcurados` expondo o filesystem do servidor.
 4. **Bloqueio de empresa não revoga acesso imediato:**
-   - O middleware `autenticar` em [auth.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/auth.js#L33-L47) só valida a assinatura do JWT sem consultar `empresa.ativo` no banco. Se o admin bloquear uma empresa, ela continua usando a API por até **7 dias**.
+   - O middleware `autenticar` em [auth.js](backend/routes/auth.js#L33-L47) só valida a assinatura do JWT sem consultar `empresa.ativo` no banco. Se o admin bloquear uma empresa, ela continua usando a API por até **7 dias**.
 5. **Segurança no Frontend (`lib/api.ts` e `lib/auth.ts`):**
-   - O interceptor de resposta em [api.ts](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/lib/api.ts#L17-L23) não trata `401`/`403` (não limpa token expirado nem redireciona para `/login`) e descarta o status HTTP ao rejeitar com `new Error(...)`.
-   - `estaLogado()` em [auth.ts](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/lib/auth.ts#L19-L21) não verifica expiração (`exp`) do JWT.
+   - O interceptor de resposta em [api.ts](frontend/src/lib/api.ts#L17-L23) não trata `401`/`403` (não limpa token expirado nem redireciona para `/login`) e descarta o status HTTP ao rejeitar com `new Error(...)`.
+   - `estaLogado()` em [auth.ts](frontend/src/lib/auth.ts#L19-L21) não verifica expiração (`exp`) do JWT.
    - `POST /api/auth/cadastro` não tem transação atômica ao marcar `convite.usado = true` (race condition) e não tem rate-limit.
-   - [backend/.env.example](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/.env.example) esquece de documentar `JWT_SECRET`, e [criarAdmin.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/scripts/criarAdmin.js#L18) usa senha hardcoded `'admin123'`.
+   - [backend/.env.example](backend/.env.example) esquece de documentar `JWT_SECRET`, e [criarAdmin.js](backend/scripts/criarAdmin.js#L18) usa senha hardcoded `'admin123'`.
 
 ---
 
 ### 🟠 8.2 Bugs Funcionais e Crashes Encontrados no Código
 
 #### Backend
-1. **Crash em runtime no fallback SP da busca SINAPI** ([composicoes.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/composicoes.js#L78-L87)): consulta `prisma.composicaoPreco.findMany({ where: { codigoSinapi: { in: ... } } })`, mas a tabela `ComposicaoPreco` **não possui coluna `codigoSinapi`** (apenas `composicaoId`). Quebra sempre que `uf !== 'SP'` e houver composição sem preço local.
-2. **Corrupção silenciosa de preços na importação SINAPI** ([sinapiImport.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/sinapiImport.js#L111) e [importarSinapi.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/scripts/importarSinapi.js#L170)): as abas `ISE` e `CSE` (Sem Encargos) têm `desonerado: null`, que é convertido por `cfg.desonerado ?? false` para `false`, **sobrescrevendo os preços das abas `ISD` e `CSD` (Não Desonerado)** no banco!
-3. **Crash em runtime em `vincular-insumo`** ([orcamentos.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/orcamentos.js#L584)): ordena `InsumoPreco` por `createdAt: 'desc'`, coluna que não existe no schema, e lê `precoReg.precoDesonerado` (campo inexistente em `InsumoPreco`).
-4. **Predecessoras auto-geradas são apagadas ao abrir o cronograma** ([cronograma.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/cronograma.js#L253)): `POST /gerar` grava predecessoras no formato numérico antigo (`"1"`, `"0"`), mas `GET /:orcamentoId` (L151–158) as remove imediatamente por casarem com `RE_INVALIDA`.
-5. **Preview de atualização SINAPI soma errado** ([orcamentos.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/orcamentos.js#L936-L937)): `totalAtual` e `totalNovo` somam os preços *unitários* sem multiplicar pela `quantidade` de cada item.
-6. **`PUT /api/orcamentos/:id` retorna `totalComBdi` desatualizado** ([orcamentos.js](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/backend/routes/orcamentos.js#L337-L338)): devolve o objeto `orc` antes de `recalcularTotais` atualizar o banco.
+1. **Crash em runtime no fallback SP da busca SINAPI** ([composicoes.js](backend/routes/composicoes.js#L78-L87)): consulta `prisma.composicaoPreco.findMany({ where: { codigoSinapi: { in: ... } } })`, mas a tabela `ComposicaoPreco` **não possui coluna `codigoSinapi`** (apenas `composicaoId`). Quebra sempre que `uf !== 'SP'` e houver composição sem preço local.
+2. **Corrupção silenciosa de preços na importação SINAPI** ([sinapiImport.js](backend/routes/sinapiImport.js#L111) e [importarSinapi.js](backend/scripts/importarSinapi.js#L170)): as abas `ISE` e `CSE` (Sem Encargos) têm `desonerado: null`, que é convertido por `cfg.desonerado ?? false` para `false`, **sobrescrevendo os preços das abas `ISD` e `CSD` (Não Desonerado)** no banco!
+3. **Crash em runtime em `vincular-insumo`** ([orcamentos.js](backend/routes/orcamentos.js#L584)): ordena `InsumoPreco` por `createdAt: 'desc'`, coluna que não existe no schema, e lê `precoReg.precoDesonerado` (campo inexistente em `InsumoPreco`).
+4. **Predecessoras auto-geradas são apagadas ao abrir o cronograma** ([cronograma.js](backend/routes/cronograma.js#L253)): `POST /gerar` grava predecessoras no formato numérico antigo (`"1"`, `"0"`), mas `GET /:orcamentoId` (L151–158) as remove imediatamente por casarem com `RE_INVALIDA`.
+5. **Preview de atualização SINAPI soma errado** ([orcamentos.js](backend/routes/orcamentos.js#L936-L937)): `totalAtual` e `totalNovo` somam os preços *unitários* sem multiplicar pela `quantidade` de cada item.
+6. **`PUT /api/orcamentos/:id` retorna `totalComBdi` desatualizado** ([orcamentos.js](backend/routes/orcamentos.js#L337-L338)): devolve o objeto `orc` antes de `recalcularTotais` atualizar o banco.
 
 #### Frontend
-7. **Dados pessoais hardcoded em relatórios oficiais** ([Relatorios.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Relatorios.tsx#L1691)): **`"Eng. Nakamura · Engenheiro Civil"`** está chumbado no rodapé de **5 relatórios** (L1691, L1973, L2367, L2957, L3536), e o quadro de composição do BDI em `RelatorioView` (L1659–1668) mostra percentuais fixos (AC 4%, L 7,4%, etc.) ignorando o BDI real do orçamento.
-8. **UF `'GO'` hardcoded ao editar item do orçamento** ([OrcamentoPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/OrcamentoPage.tsx#L995)): `ModalEditarItem` chama `sinapiApi.detalheComposicao(item.codigo, 'GO')`, ignorando o estado e a desoneração reais do orçamento.
-9. **Debounce quebrado na Base Própria** ([BasePropria.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/BasePropria.tsx#L691-L699)): `debounceRef` é um objeto comum recriado a cada render (em vez de `useRef`), disparando uma busca para cada tecla digitada. Além disso, `ModalImportarSinapi` tem seletor de UF mas não envia `uf` na busca (L562).
-10. **Bugs no Cronograma** ([Cronograma.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Cronograma.tsx)):
+7. **Dados pessoais hardcoded em relatórios oficiais** ([Relatorios.tsx](frontend/src/pages/Relatorios.tsx#L1691)): **`"Eng. Nakamura · Engenheiro Civil"`** está chumbado no rodapé de **5 relatórios** (L1691, L1973, L2367, L2957, L3536), e o quadro de composição do BDI em `RelatorioView` (L1659–1668) mostra percentuais fixos (AC 4%, L 7,4%, etc.) ignorando o BDI real do orçamento.
+8. **UF `'GO'` hardcoded ao editar item do orçamento** ([OrcamentoPage.tsx](frontend/src/pages/OrcamentoPage.tsx#L995)): `ModalEditarItem` chama `sinapiApi.detalheComposicao(item.codigo, 'GO')`, ignorando o estado e a desoneração reais do orçamento.
+9. **Debounce quebrado na Base Própria** ([BasePropria.tsx](frontend/src/pages/BasePropria.tsx#L691-L699)): `debounceRef` é um objeto comum recriado a cada render (em vez de `useRef`), disparando uma busca para cada tecla digitada. Além disso, `ModalImportarSinapi` tem seletor de UF mas não envia `uf` na busca (L562).
+10. **Bugs no Cronograma** ([Cronograma.tsx](frontend/src/pages/Cronograma.tsx)):
     - `+ Tarefa Manual` (L303) cria linha com `nivel: 1` (grupo não editável), impedindo o usuário até de digitar o nome da tarefa.
     - No modal de Equipe (L419–436), clicar em `Cancelar` **não reverte** as alterações de equipe/duração.
     - `salvar()` (L356–363) recarrega tarefas sem rodar `calcularNumeros()`, apagando a numeração `1.1, 1.2...` até recarregar a página.
-11. **Bugs em Relatórios** ([Relatorios.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Relatorios.tsx)):
+11. **Bugs em Relatórios** ([Relatorios.tsx](frontend/src/pages/Relatorios.tsx)):
     - Botão `📄 Exportar PDF` na listagem (L4655) só abre a tela do relatório sem acionar `window.print()`.
     - Botão `📊 Excel` nos relatórios secundários (Curva ABC, Resumo, Material×MO, Composições Abertas) exporta sempre o Orçamento Analítico genérico, não os dados daquele relatório.
     - `CurvaAbcView` tem `colSpan={7}` desalinhado na linha de total (L2313).
     - Botão `← Cancelar` durante o carregamento deixa uma tela em branco (`status = 'idle'`).
     - `onRecalcular` não é passado para `ResumoPorCapituloView` e `CurvaAbcView`.
-12. **Decodificação de JWT quebra acentos e Base64URL** ([main.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/main.tsx#L102), [AppShell.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/components/AppShell.tsx#L57), [MinhaContaPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/MinhaContaPage.tsx#L7)): usam `JSON.parse(atob(...))`, que corrompe nomes com acento (ex.: `"Construções"`) e pode falhar quando o payload JWT contém `-` ou `_` (fazendo `RotaAdmin` expulsar o admin).
+12. **Decodificação de JWT quebra acentos e Base64URL** ([main.tsx](frontend/src/main.tsx#L102), [AppShell.tsx](frontend/src/components/AppShell.tsx#L57), [MinhaContaPage.tsx](frontend/src/pages/MinhaContaPage.tsx#L7)): usam `JSON.parse(atob(...))`, que corrompe nomes com acento (ex.: `"Construções"`) e pode falhar quando o payload JWT contém `-` ou `_` (fazendo `RotaAdmin` expulsar o admin).
 13. **Outros bugs menores de UI:**
-    - [EtapaCliente.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/components/calculadora/EtapaCliente.tsx#L80-L91): botão **"Trocar"** cliente na Calculadora CUB não limpa o cliente selecionado no componente pai (não faz nada).
-    - [Clientes.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Clientes.tsx#L565): botão de contagem `"X orçamentos"` na tabela não tem `onClick`.
-    - [OrcamentosPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/OrcamentosPage.tsx#L342): toggle `PCI Caixa / Livre` no modal "Editar info" não é enviado para a API.
-    - [EtapaResultado.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/components/calculadora/EtapaResultado.tsx#L365): `<PDFDownloadLink>` (`<a>`) envolvendo `<button>` (HTML inválido) e divisão sem guarda contra `area === 0`.
+    - [EtapaCliente.tsx](frontend/src/components/calculadora/EtapaCliente.tsx#L80-L91): botão **"Trocar"** cliente na Calculadora CUB não limpa o cliente selecionado no componente pai (não faz nada).
+    - [Clientes.tsx](frontend/src/pages/Clientes.tsx#L565): botão de contagem `"X orçamentos"` na tabela não tem `onClick`.
+    - [OrcamentosPage.tsx](frontend/src/pages/OrcamentosPage.tsx#L342): toggle `PCI Caixa / Livre` no modal "Editar info" não é enviado para a API.
+    - [EtapaResultado.tsx](frontend/src/components/calculadora/EtapaResultado.tsx#L365): `<PDFDownloadLink>` (`<a>`) envolvendo `<button>` (HTML inválido) e divisão sem guarda contra `area === 0`.
 
 ---
 
 ### 🟡 8.3 Performance, Escalabilidade e Manutenibilidade
 
-1. **Arquivos monolíticos:** [Relatorios.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Relatorios.tsx) tem **4.672 linhas** em um único arquivo, seguido de [OrcamentoPage.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/OrcamentoPage.tsx) (**2.515 linhas**) e [Cronograma.tsx](file:///f:/00-ARQUIVOS-ANTIGOS/18-APP-CRIADOS/MEU_APP_ORCAMENTO/frontend/src/pages/Cronograma.tsx) (**1.668 linhas**). Há forte duplicação de código entre `Dashboard.tsx` e `Relatorios.tsx` (explosão recursiva de composições SINAPI).
+1. **Arquivos monolíticos:** [Relatorios.tsx](frontend/src/pages/Relatorios.tsx) tem **4.672 linhas** em um único arquivo, seguido de [OrcamentoPage.tsx](frontend/src/pages/OrcamentoPage.tsx) (**2.515 linhas**) e [Cronograma.tsx](frontend/src/pages/Cronograma.tsx) (**1.668 linhas**). Há forte duplicação de código entre `Dashboard.tsx` e `Relatorios.tsx` (explosão recursiva de composições SINAPI).
 2. **Gargalos N+1 severos:**
    - **Importação SINAPI (`sinapiImport.js`):** faz centenas de milhares de `upsert` individuais sequenciais dentro de uma única requisição HTTP SSE (~2 horas de duração), sem lock de concorrência (dois uploads simultâneos corrompem o banco).
    - **Duplicação de orçamento (`OrcamentosPage.tsx`):** executada no frontend com `await` sequencial item por item (100+ requisições HTTP; se cair no meio, deixa orçamento pela metade). Deveria ser `POST /api/orcamentos/:id/duplicar` em transação no backend.
@@ -379,37 +379,37 @@ Cada etapa abaixo foi planejada para ser executada de forma independente em uma 
 
 ### Etapa 1 — Segurança, Limpeza e Correção dos Bugs Críticos
 > **Objetivo:** Estabilizar 100% a base atual antes de mudar a arquitetura ou empacotar.
-- [ ] **Segurança (essencial para o modo Servidor/Docker):** proteger `POST/PUT/DELETE /api/cronograma` e `POST/DELETE /api/cub/(importar|upload-pdf|registros)` com `autenticar`/`isAdmin`; fechar IDORs em `orcamentos.js`, `basePropria.js` e `cub.js`; validar UFs contra path traversal em `cub.js`; checar `empresa.ativo` no middleware `autenticar`; adicionar tratamento de `401` no Axios e decodificador UTF-8/Base64URL para JWT; documentar `JWT_SECRET` em `backend/.env.example` e remover senha hardcoded `'admin123'` em `criarAdmin.js`.
-- [ ] **Bugs críticos do backend:** corrigir crash do fallback SP em `composicoes.js`; corrigir sobrescrita de `ISD`/`CSD` pelas abas `ISE`/`CSE` na importação SINAPI; corrigir `vincular-insumo`, cálculo do preview de `atualizar-precos-sinapi` (multiplicar por `quantidade`), retorno stale de `PUT /orcamentos/:id` e predecessoras auto-geradas no `cronograma.js`.
-- [ ] **Bugs críticos do frontend:** remover `"Eng. Nakamura · Engenheiro Civil"` e quadro de BDI hardcoded de `Relatorios.tsx`; corrigir `'GO'` hardcoded em `OrcamentoPage.tsx` (`ModalEditarItem`); corrigir debounce quebrado e filtro UF em `BasePropria.tsx`; corrigir `+ Tarefa Manual`, `Cancelar` de equipe e `numeroDisplay` em `Cronograma.tsx`; corrigir botão `"Trocar"` em `EtapaCliente.tsx`, botão de contagem em `Clientes.tsx` e bugs de exportação/cancelamento em `Relatorios.tsx`.
-- [ ] **Limpeza de código morto:** remover cópias órfãs da raiz do `backend/` (`bdi.js`, `orcamentos.js`, `routes_calculadoras.js`, `importarInsumos.js`, `schema.prisma`), `frontend/src/api/api.ts`, `DashboardPage.tsx`, `ItensOrcamentoTable.tsx`, `OrcamentoPDF.tsx`, e desativar/remover `routes/matching.js` e `CalculadoraWizard.tsx` se confirmados como obsoletos.
+- [x] **Segurança (essencial para o modo Servidor/Docker):** proteger `POST/PUT/DELETE /api/cronograma` e `POST/DELETE /api/cub/(importar|upload-pdf|registros)` com `autenticar`/`isAdmin`; fechar IDORs em `orcamentos.js`, `basePropria.js` e `cub.js`; validar UFs contra path traversal em `cub.js`; checar `empresa.ativo` no middleware `autenticar`; adicionar tratamento de `401` no Axios e decodificador UTF-8/Base64URL para JWT; documentar `JWT_SECRET` em `backend/.env.example` e remover senha hardcoded `'admin123'` em `criarAdmin.js`.
+- [x] **Bugs críticos do backend:** corrigir crash do fallback SP em `composicoes.js`; corrigir sobrescrita de `ISD`/`CSD` pelas abas `ISE`/`CSE` na importação SINAPI; corrigir `vincular-insumo`, cálculo do preview de `atualizar-precos-sinapi` (multiplicar por `quantidade`), retorno stale de `PUT /orcamentos/:id` e predecessoras auto-geradas no `cronograma.js`.
+- [x] **Bugs críticos do frontend:** remover `"Eng. Nakamura · Engenheiro Civil"` e quadro de BDI hardcoded de `Relatorios.tsx`; corrigir `'GO'` hardcoded em `OrcamentoPage.tsx` (`ModalEditarItem`); corrigir debounce quebrado e filtro UF em `BasePropria.tsx`; corrigir `+ Tarefa Manual`, `Cancelar` de equipe e `numeroDisplay` em `Cronograma.tsx`; corrigir botão `"Trocar"` em `EtapaCliente.tsx`, botão de contagem em `Clientes.tsx` e bugs de exportação/cancelamento em `Relatorios.tsx`.
+- [x] **Limpeza de código morto:** remover cópias órfãs da raiz do `backend/` (`bdi.js`, `orcamentos.js`, `routes_calculadoras.js`, `importarInsumos.js`, `schema.prisma`), `frontend/src/api/api.ts`, `DashboardPage.tsx`, `ItensOrcamentoTable.tsx`, `OrcamentoPDF.tsx`, e desativar/remover `routes/matching.js` e `CalculadoraWizard.tsx` se confirmados como obsoletos.
 
 ### Etapa 2 — Arquitetura Dual (SQLite + PostgreSQL + `APP_MODE`)
 > **Objetivo:** Fazer o mesmo código rodar 100% local (SQLite sem login) e também em servidor (PostgreSQL com login).
-- [ ] Adaptar `schema.prisma` para compatibilidade SQLite + PostgreSQL (substituir `enum` nativo por `String` validada, remover anotações exclusivas do Postgres, criar script de geração do Prisma Client para `sqlite` e `postgresql`).
-- [ ] Criar helper de busca case-insensitive / sem acentos compatível com SQLite e PostgreSQL (substituindo `mode: 'insensitive'`).
-- [ ] Implementar `APP_MODE=desktop | server` no backend (auto-criação da empresa local + bypass transparente no `autenticar` quando `desktop`) e endpoint `GET /api/config` para o frontend saber o modo ativo (ocultar login, convites e menu admin de empresas no modo desktop).
-- [ ] Implementar funcionalidade de **Backup e Restauração** do banco local (`obrasmais.db`) pela interface no modo desktop.
-- [ ] Mover duplicação de orçamento para `POST /api/orcamentos/:id/duplicar` em transação no backend e eliminar principais N+1 (`Sinapi.tsx`, `Dashboard.tsx`, `cronograma.js`).
+- [x] Adaptar `schema.prisma` para compatibilidade SQLite + PostgreSQL (substituir `enum` nativo por `String` validada, remover anotações exclusivas do Postgres, criar script de geração do Prisma Client para `sqlite` e `postgresql`).
+- [x] Criar helper de busca case-insensitive / sem acentos compatível com SQLite e PostgreSQL (substituindo `mode: 'insensitive'`).
+- [x] Implementar `APP_MODE=desktop | server` no backend (auto-criação da empresa local + bypass transparente no `autenticar` quando `desktop`) e endpoint `GET /api/config` para o frontend saber o modo ativo (ocultar login, convites e menu admin de empresas no modo desktop).
+- [x] Implementar funcionalidade de **Backup e Restauração** do banco local (`obrasmais.db`) pela interface no modo desktop.
+- [x] Mover duplicação de orçamento para `POST /api/orcamentos/:id/duplicar` em transação no backend e eliminar principais N+1 (`Sinapi.tsx`, `Dashboard.tsx`, `cronograma.js`).
 
 ### Etapa 3 — Importação Desacoplada de SINAPI e CUB
 > **Objetivo:** Evitar que mudanças da Caixa ou dos Sinduscons quebrem o aplicativo para os usuários finais.
-- [ ] Definir formato intermediário aberto e leve do ObrasMais (ex.: pacote `.json.gz` ou `.sqlite` normalizado para SINAPI e `cub.json` para CUB).
-- [ ] Criar endpoint e tela rápida de **importação de pacote pronto** (importação em segundos no SQLite/Postgres).
-- [ ] Isolar os scripts conversores oficiais (planilha Caixa XLSX → pacote ObrasMais; PDF Relatório 5 CBIC → `cub.json`) em pasta dedicada (`/importers`) com testes usando amostras reais.
-- [ ] Adicionar **edição/cadastro manual de valores CUB** por UF na interface como fallback definitivo caso algum Sinduscon mude o PDF.
+- [x] Definir formato intermediário aberto e leve do ObrasMais (ex.: pacote `.json.gz` ou `.sqlite` normalizado para SINAPI e `cub.json` para CUB).
+- [x] Criar endpoint e tela rápida de **importação de pacote pronto** (importação em segundos no SQLite/Postgres).
+- [x] Isolar os scripts conversores oficiais (planilha Caixa XLSX → pacote ObrasMais; PDF Relatório 5 CBIC → `cub.json`) em pasta dedicada (`/importers`) com testes usando amostras reais.
+- [x] Adicionar **edição/cadastro manual de valores CUB** por UF na interface como fallback definitivo caso algum Sinduscon mude o PDF.
 
 ### Etapa 4 — Empacotamento Desktop (Electron) + Opção Docker + Polimento
 > **Objetivo:** Gerar o instalador `.exe` pronto para usuários finais e o `docker-compose.yml` para empresas.
-- [ ] Criar pasta `desktop/` com **Electron** + `electron-builder`: inicialização do banco SQLite em `%APPDATA%/ObrasMais/`, start automático do Express em `127.0.0.1` (porta livre), carregamento do `frontend/dist` e geração de instalador Windows (`.exe`).
-- [ ] Criar `Dockerfile` (backend + frontend Nginx) e `docker-compose.yml` na raiz para empresas rodarem em rede interna com PostgreSQL (`APP_MODE=server`).
-- [ ] Polimento visual e técnico: unificar paleta azul-petróleo (`#0588A6`) eliminando sobras roxas e `blue-600`, definir `--purple-200` (ou renomear variáveis para `--brand-*`), adicionar `frontend/public/favicon.svg`, atualizar `"v1.0 · Fase 1"` na sidebar, quebrar `Relatorios.tsx` em subcomponentes e consertar/criar testes automatizados básicos.
+- [x] Criar pasta `desktop/` com **Electron** + `electron-builder`: inicialização do banco SQLite em `%APPDATA%/ObrasMais/`, start automático do Express em `127.0.0.1` (porta livre), carregamento do `frontend/dist` e geração de instalador Windows (`.exe`).
+- [x] Criar `Dockerfile` (backend + frontend Nginx) e `docker-compose.yml` na raiz para empresas rodarem em rede interna com PostgreSQL (`APP_MODE=server`).
+- [x] Polimento visual e técnico: unificar paleta azul-petróleo (`#0588A6`) eliminando sobras roxas e `blue-600`, definir `--purple-200` (ou renomear variáveis para `--brand-*`), adicionar `frontend/public/favicon.svg`, atualizar `"v1.0 · Fase 1"` na sidebar, quebrar `Relatorios.tsx` em subcomponentes e consertar/criar testes automatizados básicos.
 
 ### Etapa 5 — Boas Práticas Git, Documentação e Publicação no GitHub
 > **Objetivo:** Deixar o repositório profissional, seguro, fácil de contribuir e pronto para o público.
-- [ ] Atualizar `.gitignore` (SQLite `*.db`, `dados-cub/`, builds Electron, `.claude/settings.local.json`), revisar todo o repositório contra vazamento de dados pessoais/credenciais e padronizar branch principal para `main`.
-- [ ] Adotar fluxo de branches por feature/etapa (`feat/...`, `fix/...`), commits convencionais e tags semânticas (`v1.0.0`).
-- [ ] Criar arquivos essenciais de projeto Open-Source: `LICENSE` (MIT ou GPLv3), `CONTRIBUTING.md`, `SECURITY.md` e atualizar `README.md` com instruções claras para **Usuário Final (baixar `.exe`)**, **Construtora/TI (Docker)** e **Desenvolvedores**.
-- [ ] Configurar **GitHub Actions** (`.github/workflows/`) para validar TypeScript/testes em cada Pull Request e gerar/anexar o instalador `.exe` automaticamente no **GitHub Releases** a cada nova tag.
-- [ ] Conectar `git remote add origin <url-do-github>`, fazer o primeiro push e publicar a Release `v1.0.0`.
+- [x] Atualizar `.gitignore` (SQLite `*.db`, `dados-cub/`, builds Electron, `.claude/settings.local.json`), revisar todo o repositório contra vazamento de dados pessoais/credenciais e padronizar branch principal para `main`.
+- [x] Adotar fluxo de branches por feature/etapa (`feat/...`, `fix/...`), commits convencionais e tags semânticas (`v1.0.0`).
+- [x] Criar arquivos essenciais de projeto Open-Source: `LICENSE` (MIT ou GPLv3), `CONTRIBUTING.md`, `SECURITY.md` e atualizar `README.md` com instruções claras para **Usuário Final (baixar `.exe`)**, **Construtora/TI (Docker)** e **Desenvolvedores**.
+- [x] Configurar **GitHub Actions** (`.github/workflows/`) para validar TypeScript/testes em cada Pull Request e gerar/anexar o instalador `.exe` automaticamente no **GitHub Releases** a cada nova tag.
+- [x] Conectar `git remote add origin <url-do-github>`, fazer o primeiro push e publicar a Release `v1.0.0`.
 
