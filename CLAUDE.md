@@ -13,7 +13,7 @@
 
 **Problema resolvido:** Substituir uma planilha Excel complexa com VBA por uma aplicação web acessível, rápida e colaborativa, mantendo toda a lógica de negócio e integrações com bases de preços (SINAPI/TCPO).
 
-**Checkpoint atual:** `c0717be` — 04/04/2026 — Segurança: correções antes do deploy.
+**Checkpoint atual:** `382b0f6` — 04/04/2026 — Visual: paleta de cores atualizada para azul-petróleo.
 
 ---
 
@@ -368,6 +368,7 @@ Capítulo (nível 1)
 - ✅ Rate limiting no login — máximo 10 tentativas por 15 minutos (`express-rate-limit`)
 - ✅ Rota `PUT /sinapi/versoes/:id/ativar` protegida com `autenticar` + `isAdmin`
 - ✅ Upload SINAPI limitado a 50 MB
+- ✅ Paleta de cores atualizada — cor principal alterada de roxo (`#7c3aed`) para azul-petróleo (`#0588A6`) em todos os 25 arquivos do frontend
 
 ---
 
@@ -564,4 +565,4 @@ VITE_API_URL=http://localhost:3001/api
 
 ---
 
-*Última atualização: 04/04/2026 — Checkpoint git: `c0717be`*
+*Última atualização: 04/04/2026 — Checkpoint git: `382b0f6`*
