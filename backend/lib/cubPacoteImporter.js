@@ -15,7 +15,7 @@ async function garantirProjetosPadrao(prisma) {
 }
 
 /**
- * Importa um array de tabelas CUB normalizadas (formato obrasmais-cub v1)
+ * Importa um array de tabelas CUB normalizadas (formato orcalivre-cub v1)
  * em transação por tabela, garantindo os 19 projetos-padrão ABNT antes do upsert.
  */
 async function importarTabelasCub(prisma, tabelas) {
@@ -102,7 +102,7 @@ async function importarTabelasCub(prisma, tabelas) {
 }
 
 /**
- * Exporta os valores CUB do banco no formato aberto obrasmais-cub v1.
+ * Exporta os valores CUB do banco no formato aberto orcalivre-cub v1.
  */
 async function exportarPacoteCub(prisma, filtros = {}) {
   const where = {};
@@ -156,7 +156,7 @@ async function exportarPacoteCub(prisma, filtros = {}) {
     format: CUB_FORMAT,
     schemaVersion: SCHEMA_VERSION,
     geradoEm: new Date().toISOString(),
-    origem: 'ObrasMais Export',
+    origem: 'OrçaLivre Export',
     tabelas: Array.from(tabelasMap.values()),
   };
 }

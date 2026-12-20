@@ -1,7 +1,8 @@
 {
-  "name": "orcamentos-frontend",
+  "name": "orcalivre-frontend",
   "version": "1.0.0",
-  "description": "ObrasMais — Frontend React + TypeScript + Vite",
+  "description": "OrçaLivre — Frontend React + TypeScript + Vite",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

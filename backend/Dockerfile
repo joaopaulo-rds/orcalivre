@@ -5,10 +5,10 @@ RUN apk add --no-cache openssl
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev && npm install --no-save --no-audit --no-fund prisma@5.22.0
 
 COPY prisma/schema.prisma ./prisma/schema.prisma
-RUN npx prisma generate --schema=prisma/schema.prisma
+RUN npx --no-install prisma generate --schema=prisma/schema.prisma
 
 COPY server.js ./
 COPY lib ./lib

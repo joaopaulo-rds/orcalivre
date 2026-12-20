@@ -1,8 +1,9 @@
 {
-  "name": "obrasmais-importers",
+  "name": "orcalivre-importers",
   "version": "1.0.0",
   "private": true,
-  "description": "Conversores oficiais isolados do ObrasMais (SINAPI XLSX e CUB PDF/TXT → pacotes abertos JSON v1)",
+  "license": "MIT",
+  "description": "Conversores oficiais isolados do OrçaLivre (SINAPI XLSX e CUB PDF/TXT → pacotes abertos JSON v1)",
   "scripts": {
     "convert:sinapi": "node sinapi-to-package.js",
     "convert:cub": "node cub-to-package.js",

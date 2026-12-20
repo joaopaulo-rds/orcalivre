@@ -71,7 +71,7 @@ export default function AdminSinapiImport() {
     if (!f) return;
     if (modo === 'pacote') {
       if (!/\.(json|gz)$/i.test(f.name)) {
-        setErroMsg('Selecione um pacote .json.gz ou .json gerado pelo conversor ObrasMais.');
+        setErroMsg('Selecione um pacote .json.gz ou .json gerado pelo conversor OrçaLivre.');
         return;
       }
     } else if (!/\.(xlsx|xls)$/i.test(f.name)) {
@@ -199,7 +199,7 @@ export default function AdminSinapiImport() {
           Importar Base SINAPI
         </h1>
         <p style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
-          Use um pacote pronto ObrasMais (`.json.gz`) para importação rápida ou envie a planilha oficial XLSX da Caixa.
+          Use um pacote pronto OrçaLivre (`.json.gz`) para importação rápida ou envie a planilha oficial XLSX da Caixa.
         </p>
       </div>
 
@@ -211,7 +211,7 @@ export default function AdminSinapiImport() {
         {/* Abas */}
         <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', padding: '0 24px' }}>
           {([
-            { id: 'pacote' as ModoImport, label: '📦 Pacote ObrasMais (.json.gz)' },
+            { id: 'pacote' as ModoImport, label: '📦 Pacote OrçaLivre (.json.gz)' },
             { id: 'xlsx'   as ModoImport, label: '📊 Planilha Caixa (.xlsx)' },
           ]).map(aba => {
             const ativa = modo === aba.id;
@@ -247,7 +247,7 @@ export default function AdminSinapiImport() {
             }}>
               <span style={{ fontSize: 15, flexShrink: 0 }}>⚡</span>
               <span style={{ fontSize: 13, color: '#025a6e', lineHeight: 1.5 }}>
-                <strong>Importação rápida e desacoplada:</strong> pacotes no formato aberto <code style={{ fontFamily: "'DM Mono', monospace", fontSize: 12 }}>obrasmais-sinapi</code> são gravados em lote em segundos no SQLite ou PostgreSQL, sem depender do layout da planilha da Caixa.
+                <strong>Importação rápida e desacoplada:</strong> pacotes no formato aberto <code style={{ fontFamily: "'DM Mono', monospace", fontSize: 12 }}>orcalivre-sinapi</code> são gravados em lote em segundos no SQLite ou PostgreSQL, sem depender do layout da planilha da Caixa.
               </span>
             </div>
           ) : (

@@ -11,7 +11,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('obrasmais_token');
+  const token = localStorage.getItem('orcalivre_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -37,6 +37,7 @@ api.interceptors.response.use(
         (status === 403 && !ehAuthPublico && msg.toLowerCase().includes('bloqueada'))
       )
     ) {
+      localStorage.removeItem('orcalivre_token');
       localStorage.removeItem('obrasmais_token');
       if (window.location.pathname !== '/login') {
         window.location.href = '/login';
@@ -524,7 +525,7 @@ export const cubApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }).then(r => r.data),
 
-  /** Importa um pacote aberto obrasmais-cub v1 (.json ou .json.gz) */
+  /** Importa um pacote aberto orcalivre-cub v1 (.json ou .json.gz) */
   importarPacoteCub: (arquivo: File): Promise<ImportarPacoteCubResultado> => {
     const fd = new FormData();
     fd.append('arquivo', arquivo);
@@ -545,7 +546,7 @@ export const cubApi = {
   }> =>
     api.post('/cub/manual', payload).then(r => r.data),
 
-  /** Exporta os valores CUB do banco no formato aberto obrasmais-cub v1 */
+  /** Exporta os valores CUB do banco no formato aberto orcalivre-cub v1 */
   exportarPacoteCub: (params?: { estado?: string; mes?: number; ano?: number; desonerado?: boolean }): Promise<PacoteCubV1> =>
     api.get<PacoteCubV1>('/cub/exportar-pacote', { params }).then(r => r.data),
 

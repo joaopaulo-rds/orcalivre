@@ -1,4 +1,4 @@
-# ObrasMais — Modo Servidor / Rede Interna (Docker Compose)
+# OrçaLivre — Modo Servidor / Rede Interna (Docker Compose)
 #
 # Como usar:
 #   1. Copie .env.docker.example para .env e ajuste JWT_SECRET e POSTGRES_PASSWORD
@@ -10,16 +10,16 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: obrasmais-db
+    container_name: orcalivre-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-obrasmais}
-      POSTGRES_USER: ${POSTGRES_USER:-obrasmais}
+      POSTGRES_DB: ${POSTGRES_DB:-orcalivre}
+      POSTGRES_USER: ${POSTGRES_USER:-orcalivre}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-troque_esta_senha}
     volumes:
-      - obrasmais_pgdata:/var/lib/postgresql/data
+      - orcalivre_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-obrasmais} -d ${POSTGRES_DB:-obrasmais}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-orcalivre} -d ${POSTGRES_DB:-orcalivre}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -29,7 +29,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: obrasmais-backend
+    container_name: orcalivre-backend
     restart: unless-stopped
     depends_on:
       db:
@@ -39,12 +39,12 @@ services:
       NODE_ENV: production
       PORT: 3001
       HOST: 0.0.0.0
-      DATABASE_URL: postgresql://${POSTGRES_USER:-obrasmais}:${POSTGRES_PASSWORD:-troque_esta_senha}@db:5432/${POSTGRES_DB:-obrasmais}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-orcalivre}:${POSTGRES_PASSWORD:-troque_esta_senha}@db:5432/${POSTGRES_DB:-orcalivre}?schema=public
       JWT_SECRET: ${JWT_SECRET:-troque_este_segredo_jwt_por_um_valor_aleatorio_longo}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
       CUB_DATA_DIR: /data/dados-cub
     volumes:
-      - obrasmais_cub_data:/data/dados-cub
+      - orcalivre_cub_data:/data/dados-cub
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health || exit 1"]
       interval: 15s
@@ -56,7 +56,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: obrasmais-frontend
+    container_name: orcalivre-frontend
     restart: unless-stopped
     depends_on:
       backend:
@@ -65,5 +65,5 @@ services:
       - "${APP_PORT:-8080}:80"
 
 volumes:
-  obrasmais_pgdata:
-  obrasmais_cub_data:
+  orcalivre_pgdata:
+  orcalivre_cub_data:

@@ -9,7 +9,7 @@ const PRISMA_DIR = path.join(BACKEND_DIR, 'prisma');
 const SCHEMA_PG = path.join(PRISMA_DIR, 'schema.prisma');
 const SCHEMA_SQLITE = path.join(PRISMA_DIR, 'schema.sqlite.prisma');
 const SCHEMA_SQLITE_SQL = path.join(PRISMA_DIR, 'schema.sqlite.sql');
-const TEMPLATE_SQLITE_DB = path.join(PRISMA_DIR, 'obrasmais-template.db');
+const TEMPLATE_SQLITE_DB = path.join(PRISMA_DIR, 'orcalivre-template.db');
 
 function gerarSchemaSqlite() {
   const original = fs.readFileSync(SCHEMA_PG, 'utf8');

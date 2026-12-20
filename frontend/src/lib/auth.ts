@@ -2,7 +2,7 @@
 
 import { api } from './api';
 
-const TOKEN_KEY = 'obrasmais_token';
+const TOKEN_KEY = 'orcalivre_token';
 
 export interface JwtPayload {
   empresaId?: string;
@@ -38,6 +38,7 @@ export function obterToken(): string | null {
 
 export function removerToken(): void {
   localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem('obrasmais_token');
 }
 
 export function estaLogado(): boolean {

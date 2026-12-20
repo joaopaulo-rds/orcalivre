@@ -1,6 +1,6 @@
-appId: com.obrasmais.desktop
-productName: ObrasMais
-copyright: "ObrasMais Open Source"
+appId: com.orcalivre.desktop
+productName: OrçaLivre
+copyright: "OrçaLivre Open Source"
 directories:
   output: release
 files:
@@ -21,14 +21,14 @@ win:
   target:
     - nsis
   icon: assets/icon.ico
-  artifactName: "ObrasMais-Setup-${version}.${ext}"
+  artifactName: "OrcaLivre-Setup-${version}.${ext}"
   signAndEditExecutable: false
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: ObrasMais
+  shortcutName: OrçaLivre
   installerIcon: assets/icon.ico
   uninstallerIcon: assets/icon.ico
   installerHeaderIcon: assets/icon.ico

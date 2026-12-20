@@ -69,11 +69,11 @@ function criarInstancia() {
   return { baseClient, extendedClient };
 }
 
-let state = global.__obrasmaisPrismaState;
+let state = global.__orcalivrePrismaState;
 if (!state) {
   state = criarInstancia();
   if (process.env.NODE_ENV !== 'production') {
-    global.__obrasmaisPrismaState = state;
+    global.__orcalivrePrismaState = state;
   }
 }
 
@@ -144,7 +144,7 @@ async function disconnectPrisma() {
 async function reconnectPrisma() {
   state = criarInstancia();
   if (process.env.NODE_ENV !== 'production') {
-    global.__obrasmaisPrismaState = state;
+    global.__orcalivrePrismaState = state;
   }
   await aplicarPragmasSqlite(state.baseClient);
   return proxy;

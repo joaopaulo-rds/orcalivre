@@ -1,4 +1,4 @@
-// routes/sinapiImport.js — Importação SINAPI via pacote ObrasMais (.json/.json.gz) e XLSX Caixa (SSE)
+// routes/sinapiImport.js — Importação SINAPI via pacote OrçaLivre (.json/.json.gz) e XLSX Caixa (SSE)
 'use strict'
 const express = require('express')
 const multer  = require('multer')
@@ -70,7 +70,7 @@ function inferirEtapa(percentual) {
 }
 
 // ─── POST /api/sinapi/importar-pacote ────────────────────────────────────────
-// Importação rápida em lote de pacote aberto obrasmais-sinapi v1 (.json.gz ou .json)
+// Importação rápida em lote de pacote aberto orcalivre-sinapi v1 (.json.gz ou .json)
 // Suporta multipart (campo "arquivo") ou body JSON direto.
 // Se Accept incluir text/event-stream ou ?stream=true, envia progresso via SSE.
 router.post(

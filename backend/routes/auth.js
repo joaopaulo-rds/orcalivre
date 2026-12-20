@@ -32,7 +32,7 @@ async function garantirEmpresaLocal() {
     empresa = await prisma.empresa.create({
       data: {
         nome: 'Minha Construtora',
-        email: 'local@obrasmais.app',
+        email: 'local@orcalivre.app',
         passwordHash,
         ativo: true,
         isAdmin: true,

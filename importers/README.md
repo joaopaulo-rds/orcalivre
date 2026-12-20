@@ -1,6 +1,6 @@
-# ObrasMais — Conversores Oficiais (`/importers`)
+# OrçaLivre — Conversores Oficiais (`/importers`)
 
-Esta pasta isola os conversores responsáveis por transformar arquivos externos (planilhas XLSX da Caixa para **SINAPI** e PDFs/TXTs do Relatório 5 da CBIC/Sinduscon para **CUB**) nos **formatos abertos intermediários v1** do ObrasMais.
+Esta pasta isola os conversores responsáveis por transformar arquivos externos (planilhas XLSX da Caixa para **SINAPI** e PDFs/TXTs do Relatório 5 da CBIC/Sinduscon para **CUB**) nos **formatos abertos intermediários v1** do OrçaLivre.
 
 Assim, o aplicativo principal (`frontend/` + `backend/`) não depende exclusivamente do layout bruto desses órgãos: se a Caixa ou algum Sinduscon mudar o formato de publicação, basta ajustar os scripts aqui e gerar um novo pacote para publicação no GitHub Releases.
 
@@ -13,13 +13,13 @@ Os scripts tentam usar `importers/node_modules` e, se não existir, fazem fallba
 ### Converter SINAPI (XLSX Caixa → `.json.gz`)
 
 ```bash
-node importers/sinapi-to-package.js --arquivo=SINAPI_Referencia_2026_01.xlsx --mes=1 --ano=2026 --saida=obrasmais-sinapi-2026-01.json.gz
+node importers/sinapi-to-package.js --arquivo=SINAPI_Referencia_2026_01.xlsx --mes=1 --ano=2026 --saida=orcalivre-sinapi-2026-01.json.gz
 ```
 
 Opções:
 - `--arquivo` / `--entrada`: caminho da planilha oficial `.xlsx`.
 - `--mes` / `--ano`: referência (opcional se estiver no nome do arquivo, ex.: `2026_01`).
-- `--saida`: caminho do pacote gerado (padrão: `obrasmais-sinapi-AAAA-MM.json.gz`).
+- `--saida`: caminho do pacote gerado (padrão: `orcalivre-sinapi-AAAA-MM.json.gz`).
 - `--sem-gzip`: gera JSON sem compactação.
 
 > **Garantia de integridade:** apenas as abas `ISD`/`ICD` (insumos) e `CSD`/`CCD` (composições) são lidas. As abas `ISE`/`CSE` (sem encargos) são ignoradas e **nunca** sobrescrevem os preços de `ISD`/`CSD`.
@@ -58,11 +58,11 @@ Os testes usam `node:test` e validam:
 
 ## Formatos Abertos v1
 
-### Pacote SINAPI (`obrasmais-sinapi` v1)
+### Pacote SINAPI (`orcalivre-sinapi` v1)
 
 ```json
 {
-  "format": "obrasmais-sinapi",
+  "format": "orcalivre-sinapi",
   "schemaVersion": 1,
   "geradoEm": "2026-01-15T12:00:00.000Z",
   "origem": "SINAPI Caixa",
@@ -105,11 +105,11 @@ Os testes usam `node:test` e validam:
 }
 ```
 
-### Pacote CUB (`obrasmais-cub` v1)
+### Pacote CUB (`orcalivre-cub` v1)
 
 ```json
 {
-  "format": "obrasmais-cub",
+  "format": "orcalivre-cub",
   "schemaVersion": 1,
   "geradoEm": "2026-01-15T12:00:00.000Z",
   "origem": "CBIC / Sinduscon",
@@ -140,5 +140,5 @@ Os testes usam `node:test` e validam:
 ## Fluxo de Distribuição (GitHub Releases)
 
 1. Gere os pacotes atualizados com `sinapi-to-package.js` e `cub-to-package.js`.
-2. Publique os arquivos `obrasmais-sinapi-AAAA-MM.json.gz` e `obrasmais-cub-AAAA-MM.json` como assets em uma Release no GitHub.
-3. No ObrasMais, acesse **Administração → Importar SINAPI** (aba *Pacote ObrasMais*) ou **Administração → Admin CUB** (aba *Pacote CUB*) para importar em segundos.
+2. Publique os arquivos `orcalivre-sinapi-AAAA-MM.json.gz` e `orcalivre-cub-AAAA-MM.json` como assets em uma Release no GitHub.
+3. No OrçaLivre, acesse **Administração → Importar SINAPI** (aba *Pacote OrçaLivre*) ou **Administração → Admin CUB** (aba *Pacote CUB*) para importar em segundos.

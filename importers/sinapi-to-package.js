@@ -41,7 +41,7 @@ function main() {
   const refStr = `${pacote.referencia.ano}-${String(pacote.referencia.mes).padStart(2, '0')}`;
   const saidaPadrao = path.resolve(
     process.cwd(),
-    `obrasmais-sinapi-${refStr}.${gzip ? 'json.gz' : 'json'}`
+    `orcalivre-sinapi-${refStr}.${gzip ? 'json.gz' : 'json'}`
   );
   const { caminho, bytes } = salvarPacoteSinapi(pacote, args.saida || saidaPadrao, { gzip });
 

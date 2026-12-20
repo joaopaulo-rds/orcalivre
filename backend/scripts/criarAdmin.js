@@ -1,6 +1,6 @@
 // Script para criar a empresa administradora inicial
 // Uso: ADMIN_PASSWORD=SuaSenhaForte node scripts/criarAdmin.js
-//   ou: node scripts/criarAdmin.js --senha=SuaSenhaForte [--email=admin@obrasmais.com]
+//   ou: node scripts/criarAdmin.js --senha=SuaSenhaForte [--email=admin@orcalivre.app]
 
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
@@ -12,7 +12,7 @@ function lerArg(prefixo) {
 }
 
 async function criarAdmin() {
-  const email = process.env.ADMIN_EMAIL || lerArg('--email=') || 'admin@obrasmais.com';
+  const email = process.env.ADMIN_EMAIL || lerArg('--email=') || 'admin@orcalivre.app';
   const senha = process.env.ADMIN_PASSWORD || lerArg('--senha=');
 
   if (!senha || senha.length < 8) {

@@ -49,7 +49,8 @@ uploads/temp/
 *.sqlite3
 *.pre-restore.bak
 backend/data/
-backend/prisma/obrasmais-template.db
+backend/prisma/*-template.db
+backend/dados-cub/
 backend/prisma/schema.sqlite.sql
 
 # Empacotamento Electron (desktop)
@@ -57,3 +58,9 @@ desktop/node_modules/
 desktop/dist/
 desktop/release/
 desktop/resources-staging/
+
+# Configurações locais de assistentes / IA
+.claude/
+
+# Cobertura de testes
+coverage/

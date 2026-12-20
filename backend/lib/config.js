@@ -34,7 +34,7 @@ function getDbProvider() {
 
 /**
  * Resolve o caminho absoluto do arquivo SQLite local.
- * Prioridade: SQLITE_DB_PATH -> DATABASE_URL (file:...) -> backend/data/obrasmais.db
+ * Prioridade: SQLITE_DB_PATH -> DATABASE_URL (file:...) -> backend/data/orcalivre.db
  */
 function resolverSqliteDbPath() {
   if (process.env.SQLITE_DB_PATH && process.env.SQLITE_DB_PATH.trim() !== '') {
@@ -51,7 +51,7 @@ function resolverSqliteDbPath() {
     return path.resolve(__dirname, '..', 'prisma', semPrefixo);
   }
 
-  return path.resolve(__dirname, '..', 'data', 'obrasmais.db');
+  return path.resolve(__dirname, '..', 'data', 'orcalivre.db');
 }
 
 /**
@@ -93,7 +93,7 @@ function resolverUploadTempDir() {
   if (process.env.UPLOAD_TEMP_DIR && process.env.UPLOAD_TEMP_DIR.trim() !== '') {
     return path.resolve(process.env.UPLOAD_TEMP_DIR.trim());
   }
-  return path.join(os.tmpdir(), 'obrasmais-uploads');
+  return path.join(os.tmpdir(), 'orcalivre-uploads');
 }
 
 // Executa ao carregar o módulo para garantir DATABASE_URL antes do PrismaClient

@@ -98,7 +98,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <div className="sidebar-logo">
             <div className="sidebar-logo-icon">🏗</div>
             <div>
-              <div className="sidebar-logo-text">ObrasMais</div>
+              <div className="sidebar-logo-text">OrçaLivre</div>
               <div className="sidebar-logo-sub">{config.authEnabled ? 'v1.0 · Servidor' : 'v1.0 · Desktop'}</div>
             </div>
           </div>

@@ -421,7 +421,7 @@ async function importarEncargos(workbook) {
 // ─────────────────────────────────────────────────────────
 async function main() {
   console.log('\n╔══════════════════════════════════════════════════╗');
-  console.log('║    IMPORTADOR DE PLANILHA — ObrasMais            ║');
+  console.log('║    IMPORTADOR DE PLANILHA — OrçaLivre            ║');
   console.log('╚══════════════════════════════════════════════════╝');
   console.log(`  Arquivo : ${ARQUIVO}`);
   console.log(`  Estado  : ${ESTADO}`);

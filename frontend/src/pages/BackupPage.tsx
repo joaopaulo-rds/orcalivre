@@ -25,7 +25,7 @@ function formatarDataHora(iso: string): string {
 function formatarNomeBackup(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `obrasmais-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}.db`;
+  return `orcalivre-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}.db`;
 }
 
 export default function BackupPage() {

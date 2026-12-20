@@ -183,7 +183,7 @@ if (require.main === module) {
   iniciarServidor()
     .then(({ port, close }) => {
       // Sinaliza porta livre escolhida pelo SO (usado pelo processo pai Electron)
-      process.stdout.write(`OBRASMAIS_READY_PORT=${port}\n`);
+      process.stdout.write(`ORCALIVRE_READY_PORT=${port}\n`);
       if (typeof process.send === 'function') {
         process.send({ type: 'ready', port });
       }

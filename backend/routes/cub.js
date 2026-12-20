@@ -838,7 +838,7 @@ router.delete('/registros', autenticar, exigirAdmin, async (req, res) => {
 });
 
 // ─── POST /api/cub/importar-pacote ───────────────────────────
-// Importa um pacote aberto obrasmais-cub v1 (.json ou .json.gz) em segundos.
+// Importa um pacote aberto orcalivre-cub v1 (.json ou .json.gz) em segundos.
 // Suporta multipart (campo "arquivo") ou JSON direto no corpo.
 router.post(
   '/importar-pacote',
@@ -992,7 +992,7 @@ router.post('/manual', autenticar, exigirAdmin, async (req, res) => {
 });
 
 // ─── GET /api/cub/exportar-pacote ────────────────────────────
-// Exporta os valores CUB do banco no formato aberto obrasmais-cub v1.
+// Exporta os valores CUB do banco no formato aberto orcalivre-cub v1.
 router.get('/exportar-pacote', autenticar, exigirAdmin, async (req, res) => {
   try {
     const { estado, mes, ano, desonerado } = req.query;
@@ -1004,7 +1004,7 @@ router.get('/exportar-pacote', autenticar, exigirAdmin, async (req, res) => {
     }
     const pacote = await exportarPacoteCub(prisma, { estado, mes, ano, desonerado });
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="obrasmais-cub.json"');
+    res.setHeader('Content-Disposition', 'attachment; filename="orcalivre-cub.json"');
     res.send(JSON.stringify(pacote, null, 2));
   } catch (err) {
     console.error('[cub] exportar-pacote:', err);

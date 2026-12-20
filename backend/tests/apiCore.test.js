@@ -5,13 +5,13 @@ const path = require('path');
 const http = require('http');
 
 // Configura banco SQLite temporário e pasta estática fictícia ANTES de carregar o server
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'obrasmais-core-test-'));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orcalivre-core-test-'));
 const tmpDbPath = path.join(tmpDir, 'test-core.db');
 const tmpFrontendDir = path.join(tmpDir, 'frontend-dist');
 fs.mkdirSync(tmpFrontendDir, { recursive: true });
 fs.writeFileSync(
   path.join(tmpFrontendDir, 'index.html'),
-  '<!DOCTYPE html><html><head><title>ObrasMais SPA</title></head><body><div id="root"></div></body></html>',
+  '<!DOCTYPE html><html><head><title>OrçaLivre SPA</title></head><body><div id="root"></div></body></html>',
   'utf8'
 );
 
@@ -72,7 +72,7 @@ function requestApp(server, { method = 'GET', urlPath, headers = {}, body = null
   });
 }
 
-describe('ObrasMais API Core (SQLite / modo desktop + SPA)', () => {
+describe('OrçaLivre API Core (SQLite / modo desktop + SPA)', () => {
   let instancia;
 
   beforeAll(async () => {
@@ -285,7 +285,7 @@ describe('ObrasMais API Core (SQLite / modo desktop + SPA)', () => {
   test('SPA estático serve index.html em rotas de tela e mantém 404 JSON em /api/*', async () => {
     const spa = await requestApp(instancia.server, { urlPath: '/orcamentos' });
     expect(spa.status).toBe(200);
-    expect(spa.raw).toContain('ObrasMais SPA');
+    expect(spa.raw).toContain('OrçaLivre SPA');
 
     const api404 = await requestApp(instancia.server, { urlPath: '/api/rota-que-nao-existe' });
     expect(api404.status).toBe(404);

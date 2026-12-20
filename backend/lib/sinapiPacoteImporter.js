@@ -49,7 +49,7 @@ function lerAbaComposicao(workbook, nomeAba) {
 }
 
 /**
- * Converte um workbook XLSX oficial da Caixa para o formato obrasmais-sinapi v1.
+ * Converte um workbook XLSX oficial da Caixa para o formato orcalivre-sinapi v1.
  * Lê apenas ISD/ICD (insumos) e CSD/CCD (composições) — nunca sobrescreve com ISE/CSE.
  */
 function converterWorkbookSinapiParaPacote(workbook, mes, ano) {
@@ -213,7 +213,7 @@ async function executarGruposEmTransacao(prisma, chunks, fnExecChunk, { chunksPo
 }
 
 /**
- * Importa um pacote obrasmais-sinapi v1 validado usando bulk multi-row
+ * Importa um pacote orcalivre-sinapi v1 validado usando bulk multi-row
  * INSERT ... ON CONFLICT DO UPDATE (compatível com SQLite e PostgreSQL).
  */
 async function importarPacoteSinapi(prisma, pacoteRaw, { onProgress, origemObservacao } = {}) {
@@ -539,7 +539,7 @@ async function importarPacoteSinapi(prisma, pacoteRaw, { onProgress, origemObser
     const totalPrecos = listaPrecosInsumo.length + listaPrecosComp.length;
     const obsTexto =
       origemObservacao ||
-      `Importado via pacote ObrasMais v1 em ${new Date().toLocaleString('pt-BR')} (${(duracaoMs / 1000).toFixed(1)}s). Analítico: ${itensAnalitico.length.toLocaleString('pt-BR')} itens.`;
+      `Importado via pacote OrçaLivre v1 em ${new Date().toLocaleString('pt-BR')} (${(duracaoMs / 1000).toFixed(1)}s). Analítico: ${itensAnalitico.length.toLocaleString('pt-BR')} itens.`;
 
     await prisma.$transaction([
       prisma.composicao.updateMany({

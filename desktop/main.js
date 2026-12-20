@@ -1,11 +1,11 @@
 'use strict';
-// desktop/main.js — Processo principal Electron do ObrasMais Desktop
+// desktop/main.js — Processo principal Electron do OrçaLivre Desktop
 const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-app.setName('ObrasMais');
+app.setName('OrcaLivre');
 
 let mainWindow = null;
 let backendProcess = null;
@@ -38,9 +38,9 @@ function resolverCaminhosRecursos() {
 }
 
 function garantirBancoInicial(userDataDir, backendDir) {
-  const dbPath = path.join(userDataDir, 'obrasmais.db');
+  const dbPath = path.join(userDataDir, 'orcalivre.db');
   if (!fs.existsSync(dbPath)) {
-    const templatePath = path.join(backendDir, 'prisma', 'obrasmais-template.db');
+    const templatePath = path.join(backendDir, 'prisma', 'orcalivre-template.db');
     if (fs.existsSync(templatePath)) {
       fs.copyFileSync(templatePath, dbPath);
     }
@@ -53,7 +53,7 @@ function criarTelaSplash() {
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <title>ObrasMais</title>
+  <title>OrçaLivre</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -80,7 +80,7 @@ function criarTelaSplash() {
 <body>
   <div class="box">
     <div class="logo">🏗</div>
-    <h1>ObrasMais</h1>
+    <h1>OrçaLivre</h1>
     <p>Iniciando banco de dados local…</p>
     <div class="spinner"></div>
   </div>
@@ -101,7 +101,7 @@ function iniciarBackend(caminhos, userDataDir) {
     const dbPath = garantirBancoInicial(userDataDir, caminhos.backendDir);
     const serverScript = path.join(caminhos.backendDir, 'server.js');
     const logStream = fs.createWriteStream(path.join(logsDir, 'backend.log'), { flags: 'a' });
-    logStream.write(`\n===== ObrasMais Desktop ${new Date().toISOString()} =====\n`);
+    logStream.write(`\n===== OrçaLivre Desktop ${new Date().toISOString()} =====\n`);
 
     const env = {
       ...process.env,
@@ -139,7 +139,7 @@ function iniciarBackend(caminhos, userDataDir) {
       logStream.write(texto);
       if (!resolvido) {
         bufferStdout += texto;
-        const match = bufferStdout.match(/OBRASMAIS_READY_PORT=(\d+)/);
+        const match = bufferStdout.match(/(?:ORCALIVRE|OBRASMAIS)_READY_PORT=(\d+)/);
         if (match) {
           resolvido = true;
           clearTimeout(timer);
@@ -249,12 +249,12 @@ function montarMenu(userDataDir) {
       label: 'Ajuda',
       submenu: [
         {
-          label: 'Sobre o ObrasMais',
+          label: 'Sobre o OrçaLivre',
           click: () => {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
-              title: 'Sobre o ObrasMais',
-              message: `ObrasMais Desktop v${app.getVersion()}`,
+              title: 'Sobre o OrçaLivre',
+              message: `OrçaLivre Desktop v${app.getVersion()}`,
               detail:
                 'Sistema gratuito e open-source de orçamentação, planejamento e gestão de custos de obras civis.\n\n' +
                 `Seus dados ficam armazenados localmente em:\n${userDataDir}`,
@@ -274,7 +274,7 @@ function criarJanela(userDataDir) {
     height: 860,
     minWidth: 1024,
     minHeight: 680,
-    title: 'ObrasMais — Orçamento de Obras',
+    title: 'OrçaLivre — Orçamento de Obras',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -313,7 +313,7 @@ app.whenReady().then(async () => {
     }
   } catch (err) {
     dialog.showErrorBox(
-      'Erro ao iniciar o ObrasMais',
+      'Erro ao iniciar o OrçaLivre',
       `${err.message}\n\nSe o problema persistir, verifique os logs em:\n${path.join(userDataDir, 'logs', 'backend.log')}`
     );
     app.quit();

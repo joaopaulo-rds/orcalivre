@@ -19,7 +19,7 @@ const upload = multer({
     destination: os.tmpdir(),
     filename: (_req, file, cb) => {
       const ext = path.extname(file.originalname || '').toLowerCase() || '.db';
-      cb(null, `obrasmais-restore-${Date.now()}${ext}`);
+      cb(null, `orcalivre-restore-${Date.now()}${ext}`);
     },
   }),
   limits: { fileSize: 500 * 1024 * 1024 }, // 500 MB
@@ -138,10 +138,10 @@ router.get('/exportar', async (_req, res) => {
     return res.status(409).json({ error: 'Restauração em andamento. Aguarde alguns segundos.' });
   }
 
-  const tempPath = path.join(os.tmpdir(), `obrasmais-snapshot-${Date.now()}.db`);
+  const tempPath = path.join(os.tmpdir(), `orcalivre-snapshot-${Date.now()}.db`);
   try {
     await gerarSnapshot(tempPath);
-    const nomeDownload = `obrasmais-backup-${formatarTimestampArquivo(new Date())}.db`;
+    const nomeDownload = `orcalivre-backup-${formatarTimestampArquivo(new Date())}.db`;
 
     res.setHeader('Content-Type', 'application/x-sqlite3');
     res.setHeader('Content-Disposition', `attachment; filename="${nomeDownload}"`);
@@ -226,7 +226,7 @@ router.post('/restaurar', (req, res, next) => {
       await garantirEmpresaLocal().catch(() => null);
       removerSeExistir(uploadPath);
       return res.status(400).json({
-        error: 'O arquivo enviado não é um banco válido do ObrasMais. O banco anterior foi mantido.',
+        error: 'O arquivo enviado não é um banco válido do OrçaLivre. O banco anterior foi mantido.',
       });
     }
 

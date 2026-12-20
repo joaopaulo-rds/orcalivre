@@ -92,10 +92,10 @@ export function AppConfigProvider({ children }: { children: React.ReactNode }) {
           border: '2.5px solid #cbd5e1',
           borderTopColor: '#0588A6',
           borderRadius: '50%',
-          animation: 'obrasmaisSpin 0.8s linear infinite',
+          animation: 'orcalivreSpin 0.8s linear infinite',
         }} />
-        Carregando ObrasMais…
-        <style>{`@keyframes obrasmaisSpin { to { transform: rotate(360deg); } }`}</style>
+        Carregando OrçaLivre…
+        <style>{`@keyframes orcalivreSpin { to { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }

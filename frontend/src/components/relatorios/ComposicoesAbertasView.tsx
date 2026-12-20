@@ -359,7 +359,7 @@ export default function ComposicoesAbertasView({
             <div className="rpt-logo-row">
               <div className="rpt-logo-icon">🏗</div>
               <div>
-                <div className="rpt-logo-text">ObrasMais · Sistema de Orçamento de Obras</div>
+                <div className="rpt-logo-text">OrçaLivre · Sistema de Orçamento de Obras</div>
                 <div className="rpt-logo-sub">Documento gerado automaticamente</div>
               </div>
             </div>
@@ -546,7 +546,7 @@ export default function ComposicoesAbertasView({
 
           {/* Linha final */}
           <div className="rpt-doc-line">
-            Documento gerado pelo sistema ObrasMais v1.0 · {fmtDataLonga(hoje)}
+            Documento gerado pelo sistema OrçaLivre v1.0 · {fmtDataLonga(hoje)}
           </div>
 
         </div>

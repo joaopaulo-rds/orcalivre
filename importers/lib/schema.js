@@ -1,7 +1,9 @@
 'use strict';
 
-const SINAPI_FORMAT = 'obrasmais-sinapi';
-const CUB_FORMAT = 'obrasmais-cub';
+const SINAPI_FORMAT = 'orcalivre-sinapi';
+const CUB_FORMAT = 'orcalivre-cub';
+const SINAPI_FORMATS_ACEITOS = new Set([SINAPI_FORMAT, 'obrasmais-sinapi']);
+const CUB_FORMATS_ACEITOS = new Set([CUB_FORMAT, 'obrasmais-cub']);
 const SCHEMA_VERSION = 1;
 
 const UFS = [
@@ -49,7 +51,7 @@ function validarPacoteSinapi(pkg) {
   if (!isObjetoSimples(pkg)) {
     return { valido: false, erros: ['Pacote deve ser um objeto JSON válido'], pacoteNormalizado: null };
   }
-  if (pkg.format !== SINAPI_FORMAT) {
+  if (!SINAPI_FORMATS_ACEITOS.has(pkg.format)) {
     erros.push(`format inválido: esperado "${SINAPI_FORMAT}", recebido "${String(pkg.format)}"`);
   }
   if (pkg.schemaVersion !== SCHEMA_VERSION) {
@@ -193,7 +195,7 @@ function validarPacoteCub(pkg) {
   if (!isObjetoSimples(pkg)) {
     return { valido: false, erros: ['Pacote deve ser um objeto JSON válido'], pacoteNormalizado: null };
   }
-  if (pkg.format !== CUB_FORMAT) {
+  if (!CUB_FORMATS_ACEITOS.has(pkg.format)) {
     erros.push(`format inválido: esperado "${CUB_FORMAT}", recebido "${String(pkg.format)}"`);
   }
   if (pkg.schemaVersion !== SCHEMA_VERSION) {

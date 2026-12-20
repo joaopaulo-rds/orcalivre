@@ -15,6 +15,7 @@ const {
   validarPacoteCub,
 } = require('../lib/schema');
 const {
+  converterTextoParaTabelaCub,
   converterPdfParaTabelaCub,
   converterArquivosCubParaPacote,
   salvarPacoteCub,
@@ -105,16 +106,58 @@ function criarFixtureSinapiXlsx(caminhoSaida) {
   XLSX.writeFile(wb, caminhoSaida);
 }
 
-describe('Conversor CUB (PDFs reais DF e GO)', () => {
-  it('detecta DF e GO corretamente nos 4 PDFs reais sem overrides', async () => {
-    const casos = [
-      { arquivo: 'DF/2026-01-DF-com-desoneracao.pdf', estado: 'DF', desonerado: true },
-      { arquivo: 'DF/2026-01-DF-sem-desoneracao.pdf', estado: 'DF', desonerado: false },
-      { arquivo: 'GO/2026-01-GO-com-desoneracao.pdf', estado: 'GO', desonerado: true },
-      { arquivo: 'GO/2026-01-GO-sem-desoneracao.pdf', estado: 'GO', desonerado: false },
-    ];
+const ARQUIVOS_CUB_REAIS = [
+  { arquivo: 'DF/2026-01-DF-com-desoneracao.pdf', estado: 'DF', desonerado: true },
+  { arquivo: 'DF/2026-01-DF-sem-desoneracao.pdf', estado: 'DF', desonerado: false },
+  { arquivo: 'GO/2026-01-GO-com-desoneracao.pdf', estado: 'GO', desonerado: true },
+  { arquivo: 'GO/2026-01-GO-sem-desoneracao.pdf', estado: 'GO', desonerado: false },
+];
+const TEM_PDFS_CUB_REAIS = ARQUIVOS_CUB_REAIS.every((c) =>
+  fs.existsSync(path.join(PASTA_DADOS_CUB, c.arquivo))
+);
 
-    for (const caso of casos) {
+describe('Conversor CUB (fixture determinístico + PDFs reais opcionais)', () => {
+  it('converte arquivo TXT no formato Relatório 5 CBIC/Sinduscon para pacote orcalivre-cub v1', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orcalivre-cub-txt-'));
+    const txtPath = path.join(tmpDir, 'relatorio5-go.txt');
+    const outJson = path.join(tmpDir, 'cub.json');
+    try {
+      const conteudo = [
+        'Sinduscon-GO',
+        'Janeiro/2026',
+        'Encargos Sociais Não Desonerados',
+        'Item R1-B R1-N',
+        'Materiais 1.034,14 1.250,00',
+        'Mão de obra 1.049,40 1.150,00',
+        'Despesas Administrativas 121,02 140,00',
+        'Equipamentos 4,17 10,00',
+        'Total 2.208,73 2.550,00',
+      ].join('\n');
+      fs.writeFileSync(txtPath, conteudo, 'utf8');
+
+      const tabela = converterTextoParaTabelaCub(conteudo);
+      assert.equal(tabela.estado, 'GO');
+      assert.equal(tabela.mes, 1);
+      assert.equal(tabela.ano, 2026);
+      assert.equal(tabela.desonerado, false);
+      assert.equal(tabela.valores.length, 2);
+
+      const pacote = await converterArquivosCubParaPacote(tmpDir);
+      assert.equal(pacote.format, CUB_FORMAT);
+      assert.equal(pacote.tabelas.length, 1);
+      assert.equal(validarPacoteCub(pacote).valido, true);
+
+      const saved = salvarPacoteCub(pacote, outJson);
+      assert.ok(saved.bytes > 0);
+      const lido = JSON.parse(fs.readFileSync(outJson, 'utf8'));
+      assert.equal(validarPacoteCub(lido).valido, true);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('detecta DF e GO corretamente nos 4 PDFs reais sem overrides', { skip: !TEM_PDFS_CUB_REAIS }, async () => {
+    for (const caso of ARQUIVOS_CUB_REAIS) {
       const caminho = path.join(PASTA_DADOS_CUB, caso.arquivo);
       assert.ok(fs.existsSync(caminho), `PDF real não encontrado: ${caminho}`);
 
@@ -135,7 +178,7 @@ describe('Conversor CUB (PDFs reais DF e GO)', () => {
     }
   });
 
-  it('consolida o diretório dados-cub em um pacote obrasmais-cub v1 válido', async () => {
+  it('consolida o diretório dados-cub em um pacote orcalivre-cub v1 válido', { skip: !TEM_PDFS_CUB_REAIS }, async () => {
     const pacote = await converterArquivosCubParaPacote(PASTA_DADOS_CUB);
     assert.equal(pacote.format, CUB_FORMAT);
     assert.equal(pacote.schemaVersion, 1);
@@ -147,7 +190,7 @@ describe('Conversor CUB (PDFs reais DF e GO)', () => {
     const validacao = validarPacoteCub(pacote);
     assert.equal(validacao.valido, true, validacao.erros.join('; '));
 
-    const tmpJson = path.join(os.tmpdir(), `obrasmais-cub-test-${Date.now()}.json`);
+    const tmpJson = path.join(os.tmpdir(), `orcalivre-cub-test-${Date.now()}.json`);
     try {
       const saved = salvarPacoteCub(pacote, tmpJson);
       assert.ok(saved.bytes > 0);
@@ -166,7 +209,7 @@ describe('Conversor SINAPI (XLSX → .json.gz)', () => {
   });
 
   it('extrai HYPERLINK, preserva ISD/CSD contra ISE/CSE e gera .json.gz válido', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'obrasmais-sinapi-test-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orcalivre-sinapi-test-'));
     const xlsxPath = path.join(tmpDir, 'SINAPI_Referência_2026_01.xlsx');
     const gzPath = path.join(tmpDir, 'pacote.sinapi.json.gz');
 

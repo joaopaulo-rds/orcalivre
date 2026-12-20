@@ -31,7 +31,7 @@ function copyPath(src, dest) {
 
 function main() {
   console.log('═══════════════════════════════════════════════════════════');
-  console.log(' ObrasMais Desktop — Preparação de Recursos para Packaging ');
+  console.log(' OrçaLivre Desktop — Preparação de Recursos para Packaging ');
   console.log('═══════════════════════════════════════════════════════════');
 
   // 1. Ícones
@@ -43,7 +43,7 @@ function main() {
   // 2. Build do frontend com API relativa (/api) para rodar na mesma origem 127.0.0.1:<porta>
   run('npm run build', FRONTEND_DIR, { VITE_API_URL: '/api' });
 
-  // 3. Gera schema.sqlite.sql + obrasmais-template.db (com 19 projetos ABNT)
+  // 3. Gera schema.sqlite.sql + orcalivre-template.db (com 19 projetos ABNT)
   run('node scripts/prismaDual.js create-template-sqlite', BACKEND_DIR);
 
   // 4. Recria staging limpo
@@ -68,7 +68,7 @@ function main() {
     'prisma/schema.prisma',
     'prisma/schema.sqlite.prisma',
     'prisma/schema.sqlite.sql',
-    'prisma/obrasmais-template.db',
+    'prisma/orcalivre-template.db',
   ];
   for (const item of itensBackend) {
     copyPath(path.join(BACKEND_DIR, item), path.join(STAGING_BACKEND, item));

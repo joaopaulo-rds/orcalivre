@@ -353,7 +353,7 @@ export default function EstimativaCubPDF({
 
         {/* Rodapé */}
         <View style={s.footer} fixed>
-          <Text style={s.footerText}>ObrasMais — Calculadora Paramétrica CUB</Text>
+          <Text style={s.footerText}>OrçaLivre — Calculadora Paramétrica CUB</Text>
           <Text style={s.footerText}>Gerado em {dataStr}</Text>
         </View>
 

@@ -1,8 +1,9 @@
 {
-  "name": "obrasmais-desktop",
+  "name": "orcalivre-desktop",
   "version": "1.0.0",
-  "description": "ObrasMais — Orçamento e Gestão de Obras Civis (Desktop)",
-  "author": "ObrasMais Open Source",
+  "description": "OrçaLivre — Orçamento e Gestão de Obras Civis (Desktop)",
+  "author": "OrçaLivre Contributors",
+  "license": "MIT",
   "main": "main.js",
   "private": true,
   "scripts": {

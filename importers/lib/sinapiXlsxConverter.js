@@ -51,7 +51,7 @@ function detectarReferenciaPorNome(caminhoArquivo) {
 }
 
 /**
- * Extrai dados de um workbook XLSX oficial da Caixa para o formato aberto obrasmais-sinapi v1.
+ * Extrai dados de um workbook XLSX oficial da Caixa para o formato aberto orcalivre-sinapi v1.
  * Lê exclusivamente ISD/ICD (insumos) e CSD/CCD (composições) — nunca sobrescreve com ISE/CSE.
  */
 function extrairWorkbookSinapi(workbook, { mes, ano, origem = 'SINAPI Caixa' } = {}) {

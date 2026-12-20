@@ -145,7 +145,7 @@ export interface CubValorComProjeto extends CubValor {
 }
 
 export interface PacoteCubV1 {
-  format: 'obrasmais-cub';
+  format: 'orcalivre-cub' | 'obrasmais-cub';
   schemaVersion: 1;
   geradoEm: string;
   origem: string;

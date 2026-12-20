@@ -7,7 +7,7 @@ const http = require('http');
 const { execFileSync } = require('child_process');
 
 // Configura banco SQLite temporário isolado ANTES de carregar lib/config e lib/prisma
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'obrasmais-etapa3-test-'));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orcalivre-etapa3-test-'));
 const tmpDbPath = path.join(tmpDir, 'test.db');
 process.env.APP_MODE = 'desktop';
 process.env.SQLITE_DB_PATH = tmpDbPath;
@@ -21,10 +21,8 @@ const {
   validarPacoteCub,
 } = require('../lib/pacoteSchema');
 const { importarPacoteSinapi } = require('../lib/sinapiPacoteImporter');
-const { converterArquivosCubParaPacote } = require('../../importers/lib/cubPdfConverter');
 
 const BACKEND_DIR = path.resolve(__dirname, '..');
-const PASTA_DADOS_CUB = path.join(BACKEND_DIR, 'dados-cub');
 
 function requestApp(server, { method = 'GET', urlPath, headers = {}, body = null }) {
   return new Promise((resolve, reject) => {
@@ -61,7 +59,7 @@ function requestApp(server, { method = 'GET', urlPath, headers = {}, body = null
 }
 
 function criarMultipartBuffer(fieldName, filename, contentType, fileBuffer) {
-  const boundary = `----ObrasMaisBoundary${Date.now()}`;
+  const boundary = `----OrcaLivreBoundary${Date.now()}`;
   const head = Buffer.from(
     `--${boundary}\r\n` +
       `Content-Disposition: form-data; name="${fieldName}"; filename="${filename}"\r\n` +
@@ -271,10 +269,39 @@ describe('Importação desacoplada SINAPI (pacotes v1)', () => {
 });
 
 describe('Importação desacoplada CUB e cadastro manual', () => {
-  test('POST /api/cub/importar-pacote importa pacote real gerado de backend/dados-cub', async () => {
-    const pacoteCub = await converterArquivosCubParaPacote(PASTA_DADOS_CUB);
+  test('POST /api/cub/importar-pacote importa pacote CUB v1 determinístico', async () => {
+    const pacoteCub = {
+      format: CUB_FORMAT,
+      schemaVersion: 1,
+      geradoEm: '2026-01-15T12:00:00.000Z',
+      origem: 'Teste Determinístico CI',
+      tabelas: [
+        {
+          estado: 'GO',
+          mes: 1,
+          ano: 2026,
+          desonerado: false,
+          fonte: 'CBIC',
+          valores: [
+            { codigo: 'R1-B', materiais: 1000.0, maoDeObra: 900.0, despesasAdministrativas: 100.0, equipamentos: 20.0 },
+            { codigo: 'R1-N', materiais: 1200.0, maoDeObra: 1000.0, despesasAdministrativas: 120.0, equipamentos: 30.0 },
+          ],
+        },
+        {
+          estado: 'DF',
+          mes: 1,
+          ano: 2026,
+          desonerado: true,
+          fonte: 'CBIC',
+          valores: [
+            { codigo: 'GI', materiais: 800.0, maoDeObra: 400.0, despesasAdministrativas: 50.0, equipamentos: 20.0 },
+            { codigo: 'CAL-8-N', materiais: 1100.0, maoDeObra: 850.0, despesasAdministrativas: 90.0, equipamentos: 25.0 },
+          ],
+        },
+      ],
+    };
     expect(pacoteCub.format).toBe(CUB_FORMAT);
-    expect(pacoteCub.tabelas).toHaveLength(4);
+    expect(pacoteCub.tabelas).toHaveLength(2);
 
     const body = Buffer.from(JSON.stringify(pacoteCub), 'utf8');
     const resp = await requestApp(server, {
@@ -288,8 +315,8 @@ describe('Importação desacoplada CUB e cadastro manual', () => {
     });
 
     expect(resp.status).toBe(200);
-    expect(resp.json.totalTabelas).toBe(4);
-    expect(resp.json.inseridos).toBe(76);
+    expect(resp.json.totalTabelas).toBe(2);
+    expect(resp.json.inseridos).toBe(4);
     expect(resp.json.ignorados).toBe(0);
   });
 

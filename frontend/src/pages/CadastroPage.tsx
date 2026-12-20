@@ -107,7 +107,7 @@ export default function CadastroPage() {
             🏗
           </div>
           <div style={{ fontSize: 26, fontWeight: 800, color: '#013a47', letterSpacing: -0.5 }}>
-            ObrasMais
+            OrçaLivre
           </div>
           <div style={{ fontSize: 14, color: '#6b7280', marginTop: 4 }}>
             Criar sua conta

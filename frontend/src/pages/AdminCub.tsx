@@ -133,7 +133,7 @@ function SecaoPacoteCub({ onImportado, toast }: SecaoPacoteCubProps) {
         <strong>Formato aberto recomendado:</strong> importe um arquivo{' '}
         <code className="font-mono font-semibold">cub.json</code> ou{' '}
         <code className="font-mono font-semibold">cub.json.gz</code> no padrão{' '}
-        <code className="font-mono">obrasmais-cub</code> v1 com uma ou várias UFs e períodos de uma só vez.
+        <code className="font-mono">orcalivre-cub</code> v1 com uma ou várias UFs e períodos de uma só vez.
       </div>
 
       <div className="flex flex-col gap-1">
@@ -1231,7 +1231,7 @@ export default function AdminCub() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `obrasmais-cub-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `orcalivre-cub-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
