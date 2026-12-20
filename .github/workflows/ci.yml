@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (TypeScript + Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Checar TypeScript (tsc --noEmit)
+        run: npm run lint
+
+      - name: Build de produção (Vite)
+        run: npm run build
+
+  backend-and-importers:
+    name: Backend & Importers (Prisma + Testes)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependências do backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Gerar Prisma Clients (PostgreSQL + SQLite)
+        working-directory: backend
+        run: npm run prisma:generate
+
+      - name: Gerar DDL SQLite (schema.sqlite.sql)
+        working-directory: backend
+        run: npm run db:sqlite:sql
+
+      - name: Executar testes do backend (Jest)
+        working-directory: backend
+        run: npm test
+
+      - name: Instalar dependências e testar importers
+        working-directory: importers
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+  docker-build:
+    name: Docker Compose Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Criar .env a partir de .env.docker.example
+        run: cp .env.docker.example .env
+
+      - name: Validar configuração docker-compose.yml
+        run: docker compose config -q
+
+      - name: Construir imagens Docker (backend + frontend)
+        run: docker compose build
