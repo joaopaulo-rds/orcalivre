@@ -9,6 +9,8 @@ const prisma   = require('../lib/prisma');
 const { parseCub } = require('../src/services/cubParser');
 const { autenticar, exigirAdmin } = require('./auth');
 const { TIPOS_OBRA } = require('../lib/config');
+const { descompactarEParsearJson, validarPacoteCub, round2 } = require('../lib/pacoteSchema');
+const { garantirProjetosPadrao, importarTabelasCub, exportarPacoteCub } = require('../lib/cubPacoteImporter');
 
 const UFS_VALIDAS = new Set([
   'AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT',
@@ -39,6 +41,16 @@ const upload = multer({
   fileFilter: (_req, file, cb) => {
     if (file.mimetype === 'application/pdf') cb(null, true);
     else cb(new Error('Apenas arquivos PDF são aceitos'));
+  },
+});
+
+// multer: armazena arquivos de pacote CUB (.json / .json.gz) em memória
+const uploadPacote = multer({
+  storage: multer.memoryStorage(),
+  limits:  { fileSize: 20 * 1024 * 1024 }, // 20 MB
+  fileFilter: (_req, file, cb) => {
+    if (/\.(json|gz)$/i.test(file.originalname)) cb(null, true);
+    else cb(new Error('Apenas arquivos .json ou .json.gz são aceitos'));
   },
 });
 
@@ -507,6 +519,8 @@ router.post('/importar', autenticar, exigirAdmin, async (req, res) => {
     if (!dados.mesReferencia) return res.status(422).json({ error: 'Mês/ano de referência não detectado' });
     if (dados.registros.length === 0) return res.status(422).json({ error: 'Nenhum dado de projeto encontrado no conteúdo' });
 
+    await garantirProjetosPadrao(prisma);
+
     let inseridos = 0, atualizados = 0, ignorados = 0;
     const detalhes = [];
 
@@ -638,6 +652,8 @@ router.post('/upload-pdf', autenticar, exigirAdmin, upload.single('arquivo'), as
     dados.estado = ufPdfValida;
     if (!dados.mesReferencia) return res.status(422).json({ error: 'Mês/ano de referência não detectado no PDF' });
     if (dados.registros.length === 0) return res.status(422).json({ error: 'Nenhum dado de projeto encontrado no PDF' });
+
+    await garantirProjetosPadrao(prisma);
 
     // Upsert — mesmo padrão do endpoint /importar
     let inseridos = 0, atualizados = 0, ignorados = 0;
@@ -818,6 +834,181 @@ router.delete('/registros', autenticar, exigirAdmin, async (req, res) => {
   } catch (err) {
     console.error('[cub] deletar-registros:', err);
     res.status(500).json({ error: 'Erro ao deletar registros' });
+  }
+});
+
+// ─── POST /api/cub/importar-pacote ───────────────────────────
+// Importa um pacote aberto obrasmais-cub v1 (.json ou .json.gz) em segundos.
+// Suporta multipart (campo "arquivo") ou JSON direto no corpo.
+router.post(
+  '/importar-pacote',
+  autenticar,
+  exigirAdmin,
+  (req, res, next) => {
+    if (req.is('multipart/form-data')) {
+      uploadPacote.single('arquivo')(req, res, (err) => {
+        if (err) {
+          return res.status(400).json({ error: err.message || 'Erro no upload do pacote CUB' });
+        }
+        next();
+      });
+    } else {
+      next();
+    }
+  },
+  async (req, res) => {
+    try {
+      let pacoteBruto;
+      if (req.file) {
+        pacoteBruto = descompactarEParsearJson(req.file.buffer);
+      } else if (req.body && typeof req.body === 'object' && Object.keys(req.body).length > 0) {
+        pacoteBruto = req.body;
+      } else {
+        return res.status(400).json({
+          error: 'Envie um pacote (.json ou .json.gz) no campo "arquivo" ou no corpo JSON.',
+        });
+      }
+
+      const validacao = validarPacoteCub(pacoteBruto);
+      if (!validacao.valido) {
+        return res.status(400).json({
+          error: `Pacote CUB inválido: ${validacao.erros.slice(0, 5).join('; ')}`,
+          erros: validacao.erros,
+        });
+      }
+
+      const resumo = await importarTabelasCub(prisma, validacao.pacoteNormalizado.tabelas);
+      res.status(200).json(resumo);
+    } catch (err) {
+      console.error('[cub] importar-pacote:', err);
+      res.status(400).json({ error: err.message || 'Erro ao importar pacote CUB' });
+    }
+  }
+);
+
+// ─── POST /api/cub/manual ────────────────────────────────────
+// Cadastro/edição manual de valores CUB por UF, mês/ano e modalidade.
+// Body: { estado, mes, ano, desonerado, fonte?, valores: [{ codigo, materiais, maoDeObra, despesasAdministrativas, equipamentos, cubTotal? }] }
+router.post('/manual', autenticar, exigirAdmin, async (req, res) => {
+  try {
+    const { estado, mes, ano, desonerado, fonte, valores } = req.body;
+
+    const estadoValido = validarUf(estado);
+    if (!estadoValido) {
+      return res.status(400).json({ error: 'Estado (UF) inválido' });
+    }
+
+    const mesNum = parseInt(mes, 10);
+    const anoNum = parseInt(ano, 10);
+    if (!mesAnoParaDate(mesNum, anoNum)) {
+      return res.status(400).json({ error: 'Mês ou ano inválidos' });
+    }
+
+    if (typeof desonerado !== 'boolean') {
+      return res.status(400).json({ error: 'Campo "desonerado" deve ser boolean' });
+    }
+
+    if (!Array.isArray(valores) || valores.length === 0) {
+      return res.status(400).json({ error: 'Informe pelo menos um projeto-padrão com valores CUB' });
+    }
+
+    const valoresNormalizados = [];
+    for (let i = 0; i < valores.length; i++) {
+      const item = valores[i];
+      if (!item || typeof item !== 'object') {
+        return res.status(400).json({ error: `Item inválido na posição ${i}` });
+      }
+      const codigo = item.codigo ? String(item.codigo).trim().toUpperCase() : '';
+      if (!codigo) {
+        return res.status(400).json({ error: `Código do projeto-padrão é obrigatório na posição ${i}` });
+      }
+
+      const materiais = Number(item.materiais ?? 0);
+      const maoDeObra = Number(item.maoDeObra ?? 0);
+      const despesasAdministrativas = Number(item.despesasAdministrativas ?? 0);
+      const equipamentos = Number(item.equipamentos ?? 0);
+
+      for (const [campo, num] of [
+        ['materiais', materiais],
+        ['maoDeObra', maoDeObra],
+        ['despesasAdministrativas', despesasAdministrativas],
+        ['equipamentos', equipamentos],
+      ]) {
+        if (!Number.isFinite(num) || num < 0) {
+          return res.status(400).json({ error: `${codigo}: "${campo}" deve ser um número >= 0` });
+        }
+      }
+
+      const soma = round2(materiais + maoDeObra + despesasAdministrativas + equipamentos);
+      let cubTotal = soma;
+      if (soma === 0 && item.cubTotal !== undefined && item.cubTotal !== null && item.cubTotal !== '') {
+        const totalInformado = Number(item.cubTotal);
+        if (!Number.isFinite(totalInformado) || totalInformado < 0) {
+          return res.status(400).json({ error: `${codigo}: "cubTotal" deve ser um número >= 0` });
+        }
+        cubTotal = round2(totalInformado);
+      }
+
+      if (cubTotal === 0) continue;
+
+      valoresNormalizados.push({
+        codigo,
+        materiais: round2(materiais),
+        maoDeObra: round2(maoDeObra),
+        despesasAdministrativas: round2(despesasAdministrativas),
+        equipamentos: round2(equipamentos),
+        cubTotal,
+      });
+    }
+
+    if (valoresNormalizados.length === 0) {
+      return res.status(400).json({ error: 'Preencha ao menos um valor maior que zero' });
+    }
+
+    const resumo = await importarTabelasCub(prisma, [
+      {
+        estado: estadoValido,
+        mes: mesNum,
+        ano: anoNum,
+        desonerado,
+        fonte: typeof fonte === 'string' && fonte.trim() ? fonte.trim() : 'MANUAL',
+        valores: valoresNormalizados,
+      },
+    ]);
+
+    res.status(200).json({
+      estado: estadoValido,
+      mes: mesNum,
+      ano: anoNum,
+      desonerado,
+      inseridos: resumo.inseridos,
+      atualizados: resumo.atualizados,
+      ignorados: resumo.ignorados,
+    });
+  } catch (err) {
+    console.error('[cub] manual:', err);
+    res.status(500).json({ error: 'Erro ao salvar valores CUB manuais' });
+  }
+});
+
+// ─── GET /api/cub/exportar-pacote ────────────────────────────
+// Exporta os valores CUB do banco no formato aberto obrasmais-cub v1.
+router.get('/exportar-pacote', autenticar, exigirAdmin, async (req, res) => {
+  try {
+    const { estado, mes, ano, desonerado } = req.query;
+    if (estado && !validarUf(String(estado))) {
+      return res.status(400).json({ error: 'Estado (UF) inválido' });
+    }
+    if ((mes || ano) && !mesAnoParaDate(mes, ano)) {
+      return res.status(400).json({ error: 'Mês ou ano inválidos' });
+    }
+    const pacote = await exportarPacoteCub(prisma, { estado, mes, ano, desonerado });
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="obrasmais-cub.json"');
+    res.send(JSON.stringify(pacote, null, 2));
+  } catch (err) {
+    console.error('[cub] exportar-pacote:', err);
+    res.status(500).json({ error: 'Erro ao exportar pacote CUB' });
   }
 });
 

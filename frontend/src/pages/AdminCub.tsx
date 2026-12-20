@@ -2,7 +2,13 @@
 // Administração dos dados CUB — importação e visualização do banco
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { cubApi } from '../lib/api';
-import type { EstadoDisponivel, ImportarCubResultado } from '../types/cub';
+import type {
+  EstadoDisponivel,
+  ImportarCubResultado,
+  ImportarPacoteCubResultado,
+  ProjetoPadrao,
+  CubManualItemInput,
+} from '../types/cub';
 
 // ─── Constantes ───────────────────────────────────────────────
 
@@ -43,6 +49,443 @@ function fmtPeriodo(isoDate: string): string {
   const d = new Date(isoDate);
   const mes = MESES[d.getUTCMonth()];
   return `${mes}/${d.getUTCFullYear()}`;
+}
+
+function parseNumeroFlex(raw: string): number {
+  const limpo = raw.trim();
+  if (!limpo) return 0;
+  // Se contém vírgula, trata ponto como separador de milhar e vírgula como decimal
+  const normalizado = limpo.includes(',')
+    ? limpo.replace(/\./g, '').replace(',', '.')
+    : limpo;
+  const num = Number(normalizado);
+  return Number.isFinite(num) && num >= 0 ? num : NaN;
+}
+
+function fmtInputBRL(n: number): string {
+  return n > 0 ? n.toFixed(2).replace('.', ',') : '';
+}
+
+function fmtBRL(n: number): string {
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+interface LinhaManual {
+  materiais: string;
+  maoDeObra: string;
+  despesasAdministrativas: string;
+  equipamentos: string;
+}
+
+const LINHA_VAZIA: LinhaManual = {
+  materiais: '',
+  maoDeObra: '',
+  despesasAdministrativas: '',
+  equipamentos: '',
+};
+
+interface AlvoManual {
+  estado: string;
+  mes: number;
+  ano: number;
+  desonerado: boolean;
+  seq: number;
+}
+
+// ─── Seção 0a — Importação de Pacote CUB (.json / .json.gz) ──
+
+interface SecaoPacoteCubProps {
+  onImportado: () => void;
+  toast: (msg: string, tipo?: ToastItem['tipo']) => void;
+}
+
+function SecaoPacoteCub({ onImportado, toast }: SecaoPacoteCubProps) {
+  const [arquivo, setArquivo]       = useState<File | null>(null);
+  const [importando, setImportando] = useState(false);
+  const [resumo, setResumo]         = useState<ImportarPacoteCubResultado | null>(null);
+
+  async function handleImportar() {
+    if (!arquivo) {
+      toast('Selecione um arquivo .json ou .json.gz antes de importar.', 'error');
+      return;
+    }
+    setImportando(true);
+    setResumo(null);
+    try {
+      const res = await cubApi.importarPacoteCub(arquivo);
+      setResumo(res);
+      toast(
+        `Pacote CUB importado: ${res.totalTabelas} tabela(s), ${res.inseridos} inseridos, ${res.atualizados} atualizados.`,
+        res.inseridos + res.atualizados > 0 ? 'success' : 'warning',
+      );
+      setArquivo(null);
+      onImportado();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Erro ao importar pacote CUB.', 'error');
+    } finally {
+      setImportando(false);
+    }
+  }
+
+  return (
+    <div className="px-6 py-5 space-y-5">
+      <div className="rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-xs text-cyan-900 leading-relaxed">
+        <strong>Formato aberto recomendado:</strong> importe um arquivo{' '}
+        <code className="font-mono font-semibold">cub.json</code> ou{' '}
+        <code className="font-mono font-semibold">cub.json.gz</code> no padrão{' '}
+        <code className="font-mono">obrasmais-cub</code> v1 com uma ou várias UFs e períodos de uma só vez.
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium text-gray-700">Pacote CUB (.json ou .json.gz)</label>
+        <label
+          className={[
+            'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors',
+            arquivo
+              ? 'border-cyan-500 bg-cyan-50'
+              : 'border-gray-300 bg-gray-50 hover:border-cyan-500 hover:bg-cyan-50',
+            importando ? 'pointer-events-none opacity-60' : '',
+          ].join(' ')}
+        >
+          <input
+            type="file"
+            accept=".json,.gz,application/json,application/gzip"
+            className="sr-only"
+            disabled={importando}
+            onChange={e => setArquivo(e.target.files?.[0] ?? null)}
+          />
+          {arquivo ? (
+            <>
+              <span className="text-2xl">📦</span>
+              <span className="text-sm font-medium text-cyan-900">{arquivo.name}</span>
+              <span className="text-xs text-cyan-700">{(arquivo.size / 1024).toFixed(1)} KB — clique para trocar</span>
+            </>
+          ) : (
+            <>
+              <span className="text-2xl">📦</span>
+              <span className="text-sm font-medium text-gray-700">Clique para selecionar o pacote CUB</span>
+              <span className="text-xs text-gray-400">Arquivos .json ou .json.gz — máx. 20 MB</span>
+            </>
+          )}
+        </label>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={handleImportar}
+          disabled={importando || !arquivo}
+          className={[
+            'flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-all',
+            importando || !arquivo
+              ? 'bg-cyan-300 cursor-not-allowed'
+              : 'bg-cyan-700 hover:bg-cyan-800 active:scale-95',
+          ].join(' ')}
+        >
+          {importando ? 'Importando…' : 'Importar Pacote CUB'}
+        </button>
+      </div>
+
+      {resumo && (
+        <div className="rounded-xl border border-green-200 bg-green-50 p-4 space-y-2">
+          <div className="text-sm font-semibold text-green-800">
+            Importação concluída — {resumo.inseridos} inseridos, {resumo.atualizados} atualizados
+            {resumo.ignorados > 0 ? `, ${resumo.ignorados} ignorados` : ''}
+          </div>
+          <div className="divide-y divide-green-100 text-xs text-green-900">
+            {resumo.tabelas.map((t, i) => (
+              <div key={i} className="flex items-center justify-between py-1">
+                <span className="font-medium">
+                  {t.estado} · {String(t.mes).padStart(2, '0')}/{t.ano} · {t.desonerado ? 'Com des.' : 'Sem des.'}
+                </span>
+                <span className="font-mono">
+                  +{t.inseridos} / ↺{t.atualizados}
+                  {t.ignorados > 0 ? ` / ign:${t.ignorados}` : ''}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Seção 0b — Cadastro / Edição Manual de CUB ──────────────
+
+interface SecaoManualProps {
+  alvo: AlvoManual | null;
+  onSalvo: () => void;
+  toast: (msg: string, tipo?: ToastItem['tipo']) => void;
+}
+
+function SecaoManual({ alvo, onSalvo, toast }: SecaoManualProps) {
+  const anoAtual = new Date().getFullYear();
+
+  const [estado, setEstado]         = useState(alvo?.estado ?? 'GO');
+  const [mes, setMes]               = useState(alvo?.mes ?? new Date().getMonth() + 1);
+  const [ano, setAno]               = useState(alvo?.ano ?? anoAtual);
+  const [desonerado, setDesonerado] = useState(alvo?.desonerado ?? false);
+
+  const [projetos, setProjetos]     = useState<ProjetoPadrao[]>([]);
+  const [linhas, setLinhas]         = useState<Record<string, LinhaManual>>({});
+  const [carregando, setCarregando] = useState(false);
+  const [salvando, setSalvando]     = useState(false);
+  const [encontrados, setEncontrados] = useState(0);
+
+  // Aplica alvo externo quando o usuário clica em "Editar manualmente" na tabela
+  useEffect(() => {
+    if (!alvo) return;
+    setEstado(alvo.estado);
+    setMes(alvo.mes);
+    setAno(alvo.ano);
+    setDesonerado(alvo.desonerado);
+  }, [alvo]);
+
+  // Carrega a lista fixa dos 19 projetos-padrão ABNT
+  useEffect(() => {
+    cubApi.getProjetosPadrao()
+      .then(setProjetos)
+      .catch(() => toast('Não foi possível carregar os projetos-padrão ABNT.', 'error'));
+  }, [toast]);
+
+  // Carrega valores existentes ao trocar UF/mês/ano/modalidade
+  useEffect(() => {
+    if (projetos.length === 0 || !ano || ano < 2000 || ano > 2100) return;
+    let cancelado = false;
+    setCarregando(true);
+    cubApi.getCubValores(estado, ano, mes, desonerado)
+      .then(valores => {
+        if (cancelado) return;
+        const mapa: Record<string, LinhaManual> = {};
+        for (const p of projetos) mapa[p.codigo] = { ...LINHA_VAZIA };
+        for (const v of valores) {
+          const cod = v.projetoPadrao?.codigo;
+          if (!cod) continue;
+          mapa[cod] = {
+            materiais: fmtInputBRL(v.materiais),
+            maoDeObra: fmtInputBRL(v.maoDeObra),
+            despesasAdministrativas: fmtInputBRL(v.despesasAdministrativas),
+            equipamentos: fmtInputBRL(v.equipamentos),
+          };
+        }
+        setLinhas(mapa);
+        setEncontrados(valores.length);
+      })
+      .catch(() => {
+        if (!cancelado) {
+          const mapa: Record<string, LinhaManual> = {};
+          for (const p of projetos) mapa[p.codigo] = { ...LINHA_VAZIA };
+          setLinhas(mapa);
+          setEncontrados(0);
+        }
+      })
+      .finally(() => { if (!cancelado) setCarregando(false); });
+    return () => { cancelado = true; };
+  }, [estado, mes, ano, desonerado, projetos]);
+
+  function atualizarCampo(codigo: string, campo: keyof LinhaManual, valor: string) {
+    setLinhas(prev => ({
+      ...prev,
+      [codigo]: { ...(prev[codigo] ?? LINHA_VAZIA), [campo]: valor },
+    }));
+  }
+
+  function calcularTotalLinha(l?: LinhaManual): number {
+    if (!l) return 0;
+    const mat = parseNumeroFlex(l.materiais);
+    const mo  = parseNumeroFlex(l.maoDeObra);
+    const da  = parseNumeroFlex(l.despesasAdministrativas);
+    const eq  = parseNumeroFlex(l.equipamentos);
+    if ([mat, mo, da, eq].some(Number.isNaN)) return NaN;
+    return Math.round((mat + mo + da + eq) * 100) / 100;
+  }
+
+  async function handleSalvar() {
+    const valoresParaSalvar: CubManualItemInput[] = [];
+    for (const p of projetos) {
+      const l = linhas[p.codigo] ?? LINHA_VAZIA;
+      const mat = parseNumeroFlex(l.materiais);
+      const mo  = parseNumeroFlex(l.maoDeObra);
+      const da  = parseNumeroFlex(l.despesasAdministrativas);
+      const eq  = parseNumeroFlex(l.equipamentos);
+      if ([mat, mo, da, eq].some(Number.isNaN)) {
+        toast(`Valor inválido no projeto ${p.codigo}. Use números decimais válidos.`, 'error');
+        return;
+      }
+      const total = Math.round((mat + mo + da + eq) * 100) / 100;
+      if (total <= 0) continue;
+      valoresParaSalvar.push({
+        codigo: p.codigo,
+        materiais: mat,
+        maoDeObra: mo,
+        despesasAdministrativas: da,
+        equipamentos: eq,
+        cubTotal: total,
+      });
+    }
+
+    if (valoresParaSalvar.length === 0) {
+      toast('Preencha pelo menos um projeto-padrão com valor maior que zero.', 'warning');
+      return;
+    }
+
+    setSalvando(true);
+    try {
+      const res = await cubApi.salvarCubManual({
+        estado,
+        mes,
+        ano,
+        desonerado,
+        valores: valoresParaSalvar,
+      });
+      toast(
+        `CUB manual salvo (${estado} ${String(mes).padStart(2, '0')}/${ano}): ${res.inseridos} inseridos, ${res.atualizados} atualizados.`,
+        'success',
+      );
+      setEncontrados(prev => Math.max(prev, valoresParaSalvar.length));
+      onSalvo();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Erro ao salvar valores CUB manuais.', 'error');
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  const totalPreenchidos = projetos.filter(p => {
+    const t = calcularTotalLinha(linhas[p.codigo]);
+    return Number.isFinite(t) && t > 0;
+  }).length;
+
+  return (
+    <div className="px-6 py-5 space-y-5">
+      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 leading-relaxed">
+        <strong>Fallback manual definitivo:</strong> use esta grade para cadastrar ou corrigir valores CUB diretamente caso o PDF de algum Sinduscon mude de layout. Linhas vazias ou zeradas são ignoradas ao salvar.
+      </div>
+
+      {/* Filtros UF / Mês / Ano / Modalidade */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium text-gray-700">Estado (UF)</label>
+          <select value={estado} onChange={e => setEstado(e.target.value)} disabled={salvando} className={inputCls}>
+            {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium text-gray-700">Mês</label>
+          <select value={mes} onChange={e => setMes(parseInt(e.target.value, 10))} disabled={salvando} className={inputCls}>
+            {MESES.map((nome, i) => <option key={i + 1} value={i + 1}>{nome}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium text-gray-700">Ano</label>
+          <input
+            type="number"
+            min={2000}
+            max={2100}
+            value={ano}
+            onChange={e => setAno(parseInt(e.target.value, 10))}
+            disabled={salvando}
+            className={inputCls}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium text-gray-700">Modalidade</label>
+          <div className="flex rounded-lg border border-gray-200 p-1 bg-gray-50 gap-1 h-[38px]">
+            {[{ value: false, label: 'Sem des.' }, { value: true, label: 'Com des.' }].map(op => (
+              <button
+                key={String(op.value)}
+                type="button"
+                disabled={salvando}
+                onClick={() => setDesonerado(op.value)}
+                className={[
+                  'flex-1 rounded-md text-xs font-medium transition-all duration-150',
+                  desonerado === op.value
+                    ? 'bg-white text-cyan-800 shadow-sm border border-cyan-200'
+                    : 'text-gray-500 hover:text-gray-700',
+                ].join(' ')}
+              >
+                {op.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between text-xs text-gray-500">
+        <span>
+          {carregando
+            ? 'Carregando valores existentes…'
+            : encontrados > 0
+              ? `${encontrados} projeto(s) já cadastrado(s) para ${estado} ${String(mes).padStart(2, '0')}/${ano} (${desonerado ? 'com' : 'sem'} desoneração).`
+              : `Nenhum valor cadastrado ainda para ${estado} ${String(mes).padStart(2, '0')}/${ano} (${desonerado ? 'com' : 'sem'} desoneração).`}
+        </span>
+        <span className="font-medium text-gray-700">{totalPreenchidos} / {projetos.length} preenchido(s)</span>
+      </div>
+
+      {/* Grade editável */}
+      <div className="overflow-x-auto rounded-xl border border-gray-200">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-gray-200 bg-gray-50 text-gray-600">
+              <th className="py-2.5 px-3 text-left font-semibold">Código</th>
+              <th className="py-2.5 px-2 text-left font-semibold">Projeto-Padrão</th>
+              <th className="py-2.5 px-2 text-right font-semibold">Materiais</th>
+              <th className="py-2.5 px-2 text-right font-semibold">Mão de Obra</th>
+              <th className="py-2.5 px-2 text-right font-semibold">Desp. Adm.</th>
+              <th className="py-2.5 px-2 text-right font-semibold">Equipam.</th>
+              <th className="py-2.5 px-3 text-right font-semibold">Total (R$/m²)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {projetos.map(p => {
+              const l = linhas[p.codigo] ?? LINHA_VAZIA;
+              const total = calcularTotalLinha(l);
+              const invalido = Number.isNaN(total);
+              return (
+                <tr key={p.codigo} className="hover:bg-gray-50">
+                  <td className="py-1.5 px-3 font-mono font-bold text-cyan-800 whitespace-nowrap">{p.codigo}</td>
+                  <td className="py-1.5 px-2 text-gray-600 max-w-[180px] truncate" title={p.nome}>{p.nome}</td>
+                  {(['materiais', 'maoDeObra', 'despesasAdministrativas', 'equipamentos'] as Array<keyof LinhaManual>).map(campo => (
+                    <td key={campo} className="py-1.5 px-1.5">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="0,00"
+                        value={l[campo]}
+                        disabled={salvando || carregando}
+                        onChange={e => atualizarCampo(p.codigo, campo, e.target.value)}
+                        className="w-24 rounded-md border border-gray-200 px-2 py-1 text-right font-mono text-xs text-gray-800 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                      />
+                    </td>
+                  ))}
+                  <td className={`py-1.5 px-3 text-right font-mono font-semibold whitespace-nowrap ${invalido ? 'text-red-600' : total > 0 ? 'text-gray-900' : 'text-gray-300'}`}>
+                    {invalido ? 'Inválido' : fmtBRL(total)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex items-center gap-3 pt-1">
+        <button
+          type="button"
+          onClick={handleSalvar}
+          disabled={salvando || carregando || totalPreenchidos === 0}
+          className={[
+            'flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-all',
+            salvando || carregando || totalPreenchidos === 0
+              ? 'bg-cyan-300 cursor-not-allowed'
+              : 'bg-cyan-700 hover:bg-cyan-800 active:scale-95',
+          ].join(' ')}
+        >
+          {salvando ? 'Salvando…' : `Salvar ${totalPreenchidos} valor(es) preenchido(s)`}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 // ─── Tipos auxiliares ─────────────────────────────────────────
@@ -523,9 +966,12 @@ interface SecaoDadosProps {
   carregando: boolean;
   toast:      (msg: string, tipo?: ToastItem['tipo']) => void;
   onExcluido: () => void;
+  onEditar:   (row: EstadoDisponivel) => void;
+  onExportar: () => void;
+  exportando: boolean;
 }
 
-function SecaoDados({ dados, carregando, toast, onExcluido }: SecaoDadosProps) {
+function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar, exportando }: SecaoDadosProps) {
   const [deleteTarget, setDeleteTarget] = useState<EstadoDisponivel | null>(null);
   const [deletando,    setDeletando]    = useState(false);
 
@@ -580,12 +1026,24 @@ function SecaoDados({ dados, carregando, toast, onExcluido }: SecaoDadosProps) {
                 : 'Nenhum dado importado ainda'}
             </p>
           </div>
-          {carregando && (
-            <svg className="h-4 w-4 animate-spin text-blue-500" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-            </svg>
-          )}
+          <div className="flex items-center gap-2">
+            {dados.length > 0 && (
+              <button
+                type="button"
+                onClick={onExportar}
+                disabled={exportando}
+                className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:border-cyan-400 hover:bg-cyan-50 hover:text-cyan-800 disabled:opacity-50 transition-colors"
+              >
+                {exportando ? 'Exportando…' : '⬇ Exportar .json'}
+              </button>
+            )}
+            {carregando && (
+              <svg className="h-4 w-4 animate-spin text-blue-500" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+              </svg>
+            )}
+          </div>
         </div>
 
         {dados.length === 0 && !carregando ? (
@@ -632,6 +1090,17 @@ function SecaoDados({ dados, carregando, toast, onExcluido }: SecaoDadosProps) {
                     </td>
                     <td className="py-3 pl-4 pr-6">
                       <div className="flex items-center justify-end gap-1">
+                        {/* Editar manualmente */}
+                        <button
+                          type="button"
+                          title="Editar manualmente"
+                          onClick={() => onEditar(d)}
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-cyan-50 hover:text-cyan-700 transition-colors"
+                        >
+                          <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                          </svg>
+                        </button>
                         {/* Ver PDF */}
                         <button
                           type="button"
@@ -713,12 +1182,14 @@ function SecaoDados({ dados, carregando, toast, onExcluido }: SecaoDadosProps) {
 
 // ─── Componente principal ─────────────────────────────────────
 
-type Aba = 'upload' | 'texto';
+type Aba = 'pacote' | 'manual' | 'upload' | 'texto';
 
 export default function AdminCub() {
   const [dados,      setDados]      = useState<EstadoDisponivel[]>([]);
   const [carregando, setCarregando] = useState(true);
-  const [abaAtiva,   setAbaAtiva]   = useState<Aba>('upload');
+  const [abaAtiva,   setAbaAtiva]   = useState<Aba>('pacote');
+  const [alvoManual, setAlvoManual] = useState<AlvoManual | null>(null);
+  const [exportando, setExportando] = useState(false);
   const { toasts, toast }           = useToast();
 
   const carregarDados = useCallback(async () => {
@@ -739,15 +1210,49 @@ export default function AdminCub() {
     carregarDados();
   }
 
+  function handleEditarLinha(row: EstadoDisponivel) {
+    const d = new Date(row.mesReferencia);
+    setAlvoManual({
+      estado: row.estado,
+      mes: d.getUTCMonth() + 1,
+      ano: d.getUTCFullYear(),
+      desonerado: row.desonerado,
+      seq: Date.now(),
+    });
+    setAbaAtiva('manual');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleExportarPacote() {
+    setExportando(true);
+    try {
+      const pacote = await cubApi.exportarPacoteCub();
+      const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `obrasmais-cub-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast('Pacote CUB (.json) exportado com sucesso.', 'success');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Erro ao exportar pacote CUB.', 'error');
+    } finally {
+      setExportando(false);
+    }
+  }
+
   return (
     <div className="min-h-full bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-4xl space-y-8">
+      <div className="mx-auto max-w-5xl space-y-8">
 
         {/* Cabeçalho */}
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Administração CUB</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Importe relatórios e gerencie os dados de referência da Calculadora Paramétrica.
+            Importe pacotes prontos, cadastre valores manualmente ou use o Relatório 5 da CBIC/Sinduscon.
           </p>
         </div>
 
@@ -755,19 +1260,19 @@ export default function AdminCub() {
         <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
           {/* Cabeçalho do card */}
           <div className="border-b border-gray-100 px-6 py-4">
-            <h2 className="text-base font-semibold text-gray-800">Importar Relatório CUB</h2>
+            <h2 className="text-base font-semibold text-gray-800">Atualizar Valores CUB</h2>
             <p className="mt-0.5 text-xs text-gray-500">
-              Importe o Relatório 5 do{' '}
-              <span className="font-medium text-gray-700">cub.org.br</span>{' '}
-              via upload de PDF ou colando o texto diretamente.
+              Prefira o pacote aberto <code className="font-mono">cub.json</code> ou use o cadastro manual como fallback caso algum Sinduscon altere o PDF.
             </p>
           </div>
 
           {/* Abas */}
-          <div className="flex border-b border-gray-100 px-6">
+          <div className="flex flex-wrap border-b border-gray-100 px-6">
             {([
-              { id: 'upload' as Aba, label: 'Upload de PDF' },
-              { id: 'texto'  as Aba, label: 'Colar texto'   },
+              { id: 'pacote' as Aba, label: 'Pacote CUB (.json)' },
+              { id: 'manual' as Aba, label: 'Cadastro Manual'    },
+              { id: 'upload' as Aba, label: 'Upload de PDF'      },
+              { id: 'texto'  as Aba, label: 'Colar texto'        },
             ]).map(aba => (
               <button
                 key={aba.id}
@@ -776,7 +1281,7 @@ export default function AdminCub() {
                 className={[
                   'mr-6 py-3 text-sm font-medium border-b-2 transition-colors duration-150 -mb-px',
                   abaAtiva === aba.id
-                    ? 'border-blue-600 text-blue-600'
+                    ? 'border-cyan-700 text-cyan-800'
                     : 'border-transparent text-gray-500 hover:text-gray-700',
                 ].join(' ')}
               >
@@ -786,6 +1291,12 @@ export default function AdminCub() {
           </div>
 
           {/* Conteúdo da aba */}
+          {abaAtiva === 'pacote' && (
+            <SecaoPacoteCub onImportado={handleImportado} toast={toast} />
+          )}
+          {abaAtiva === 'manual' && (
+            <SecaoManual alvo={alvoManual} onSalvo={handleImportado} toast={toast} />
+          )}
           {abaAtiva === 'upload' && (
             <SecaoUploadPDF onImportado={handleImportado} toast={toast} />
           )}
@@ -795,7 +1306,15 @@ export default function AdminCub() {
         </div>
 
         {/* Seção 2 */}
-        <SecaoDados dados={dados} carregando={carregando} toast={toast} onExcluido={carregarDados} />
+        <SecaoDados
+          dados={dados}
+          carregando={carregando}
+          toast={toast}
+          onExcluido={carregarDados}
+          onEditar={handleEditarLinha}
+          onExportar={handleExportarPacote}
+          exportando={exportando}
+        />
 
       </div>
 

@@ -93,6 +93,16 @@ export interface StatsSinapi {
   totalAnalitico: number
 }
 
+export interface ImportarPacoteSinapiResultado {
+  mes: number
+  ano: number
+  totalInsumos: number
+  totalComposicoes: number
+  totalPrecos: number
+  totalAnalitico: number
+  duracaoMs: number
+}
+
 export interface PaginaMeta {
   total: number
   page: number

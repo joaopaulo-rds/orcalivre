@@ -91,17 +91,32 @@ router.put('/versoes/:id/ativar', autenticar, async (req, res) => {
     const versao = await prisma.sinapiAtualizacao.findUnique({ where: { id } })
     if (!versao) return res.status(404).json({ error: 'Versão não encontrada' })
 
-    // Desativar todas as versões
-    await prisma.sinapiAtualizacao.updateMany({
-      where: { estado: 'NACIONAL' },
-      data:  { ativa: false },
-    })
+    const ops = [
+      prisma.sinapiAtualizacao.updateMany({
+        where: { estado: 'NACIONAL' },
+        data:  { ativa: false },
+      }),
+      prisma.sinapiAtualizacao.update({
+        where: { id },
+        data:  { ativa: true },
+      }),
+    ]
 
-    // Ativar a versão selecionada
-    const versaoAtivada = await prisma.sinapiAtualizacao.update({
-      where: { id },
-      data:  { ativa: true },
-    })
+    if (versao.mesReferencia && versao.anoReferencia) {
+      ops.push(
+        prisma.composicao.updateMany({
+          where: { NOT: { mesReferencia: versao.mesReferencia, anoReferencia: versao.anoReferencia } },
+          data:  { ativo: false },
+        }),
+        prisma.composicao.updateMany({
+          where: { mesReferencia: versao.mesReferencia, anoReferencia: versao.anoReferencia },
+          data:  { ativo: true },
+        })
+      )
+    }
+
+    const resultados = await prisma.$transaction(ops)
+    const versaoAtivada = resultados[1]
 
     res.json({ message: 'Versão ativada com sucesso', versao: versaoAtivada })
   } catch (err) {

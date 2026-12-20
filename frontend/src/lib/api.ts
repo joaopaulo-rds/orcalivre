@@ -421,22 +421,30 @@ export const cronogramaApi = {
 import type {
   ProjetoPadrao,
   CubValor,
+  CubValorComProjeto,
   EstadoDisponivel,
   CalculadoraInput,
   CalculadoraResultado,
   ImportarCubPayload,
   ImportarCubResultado,
+  CubManualPayload,
+  ImportarPacoteCubResultado,
+  PacoteCubV1,
 } from '../types/cub';
 
 // Re-exporta os tipos para que consumidores possam importar tudo de api.ts
 export type {
   ProjetoPadrao,
   CubValor,
+  CubValorComProjeto,
   EstadoDisponivel,
   CalculadoraInput,
   CalculadoraResultado,
   ImportarCubPayload,
   ImportarCubResultado,
+  CubManualPayload,
+  ImportarPacoteCubResultado,
+  PacoteCubV1,
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -482,8 +490,8 @@ export const cubApi = {
     api.get<EstadoDisponivel[]>('/cub/estados-disponiveis').then(r => r.data),
 
   /** Retorna todos os valores CUB de um estado/período */
-  getCubValores: (estado: string, ano: number, mes: number, desonerado?: boolean): Promise<CubValor[]> =>
-    api.get<CubValor[]>('/cub/valores', {
+  getCubValores: (estado: string, ano: number, mes: number, desonerado?: boolean): Promise<CubValorComProjeto[]> =>
+    api.get<CubValorComProjeto[]>('/cub/valores', {
       params: { estado, ano, mes, ...(desonerado !== undefined && { desonerado }) },
     }).then(r => r.data),
 
@@ -512,6 +520,31 @@ export const cubApi = {
     api.post<ImportarCubResultado>('/cub/upload-pdf', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     }).then(r => r.data),
+
+  /** Importa um pacote aberto obrasmais-cub v1 (.json ou .json.gz) */
+  importarPacoteCub: (arquivo: File): Promise<ImportarPacoteCubResultado> => {
+    const fd = new FormData();
+    fd.append('arquivo', arquivo);
+    return api.post<ImportarPacoteCubResultado>('/cub/importar-pacote', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then(r => r.data);
+  },
+
+  /** Salva valores CUB cadastrados ou editados manualmente */
+  salvarCubManual: (payload: CubManualPayload): Promise<{
+    estado: string;
+    mes: number;
+    ano: number;
+    desonerado: boolean;
+    inseridos: number;
+    atualizados: number;
+    ignorados: number;
+  }> =>
+    api.post('/cub/manual', payload).then(r => r.data),
+
+  /** Exporta os valores CUB do banco no formato aberto obrasmais-cub v1 */
+  exportarPacoteCub: (params?: { estado?: string; mes?: number; ano?: number; desonerado?: boolean }): Promise<PacoteCubV1> =>
+    api.get<PacoteCubV1>('/cub/exportar-pacote', { params }).then(r => r.data),
 
   /** Salva uma estimativa CUB no banco */
   salvarResultadoCub: (payload: {
@@ -671,6 +704,11 @@ export const sinapiApi = {
 
   async versoes(): Promise<VersaoSinapi[]> {
     const { data } = await api.get<VersaoSinapi[]>('/sinapi/versoes')
+    return data
+  },
+
+  async ativarVersao(id: string): Promise<{ message: string; versao: VersaoSinapi }> {
+    const { data } = await api.put<{ message: string; versao: VersaoSinapi }>(`/sinapi/versoes/${id}/ativar`)
     return data
   },
 }

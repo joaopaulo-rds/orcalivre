@@ -102,13 +102,24 @@ function extractCodes(line) {
 
 // ─── Detectores de cabeçalho ─────────────────────────────────
 
+const UFS_VALIDAS_CUB = new Set([
+  'AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT',
+  'PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO',
+]);
+
 /**
- * Detecta a UF a partir de linhas como "Sinduscon-GO", "Sinduscon/SP".
+ * Detecta a UF a partir de linhas como "Sinduscon-GO", "Sinduscon/SP",
+ * inclusive quando pdf-parse concatena sem espaço: "Sinduscon-DFPágina 1/1".
  */
 function detectarEstado(lines) {
+  const regex = /[Ss]induscon[-/\s]([A-Za-z]{2})(?:\b|(?=[Pp][áa]gina)|(?=\s|$|\||[-–—]))/g;
   for (const line of lines) {
-    const m = line.match(/[Ss]induscon[-/\s]([A-Za-z]{2})\b/);
-    if (m) return m[1].toUpperCase();
+    regex.lastIndex = 0;
+    let m;
+    while ((m = regex.exec(line)) !== null) {
+      const uf = m[1].toUpperCase();
+      if (UFS_VALIDAS_CUB.has(uf)) return uf;
+    }
   }
   return null;
 }

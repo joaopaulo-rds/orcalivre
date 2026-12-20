@@ -93,3 +93,68 @@ export interface ImportarCubResultado {
   /** Caminho do arquivo salvo no servidor (retornado apenas pelo endpoint upload-pdf) */
   arquivoSalvo?: string;
 }
+
+// ─── Pacote aberto CUB v1 e cadastro manual ─────────────────
+
+export interface CubManualItemInput {
+  codigo: string;
+  materiais: number;
+  maoDeObra: number;
+  despesasAdministrativas: number;
+  equipamentos: number;
+  cubTotal?: number;
+}
+
+export interface CubManualPayload {
+  estado: string;
+  mes: number;
+  ano: number;
+  desonerado: boolean;
+  fonte?: string;
+  valores: CubManualItemInput[];
+}
+
+export interface ImportarPacoteCubResumoTabela {
+  estado: string;
+  mes: number;
+  ano: number;
+  desonerado: boolean;
+  fonte: string;
+  inseridos: number;
+  atualizados: number;
+  ignorados: number;
+}
+
+export interface ImportarPacoteCubResultado {
+  totalTabelas: number;
+  inseridos: number;
+  atualizados: number;
+  ignorados: number;
+  tabelas: ImportarPacoteCubResumoTabela[];
+}
+
+export interface CubValorComProjeto extends CubValor {
+  fonte?: string;
+  projetoPadrao?: {
+    codigo: string;
+    nome: string;
+    categoria: string;
+    padrao: string | null;
+    areaProjeto: number | null;
+  };
+}
+
+export interface PacoteCubV1 {
+  format: 'obrasmais-cub';
+  schemaVersion: 1;
+  geradoEm: string;
+  origem: string;
+  tabelas: Array<{
+    estado: string;
+    mes: number;
+    ano: number;
+    desonerado: boolean;
+    fonte: string;
+    valores: CubManualItemInput[];
+  }>;
+}
