@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const prisma = require('../lib/prisma');
 const { autenticar } = require('./auth');
+const { correspondePalavras } = require('../lib/busca');
 
 // Gera código automático no formato BP-NNNN por empresa
 async function gerarCodigoBasePropria(empresaId) {
@@ -21,34 +22,44 @@ router.get('/', async (req, res) => {
   try {
     const empresaId = req.empresa.empresaId;
     const { busca, page = 1, limit = 20 } = req.query;
-    const skip = (Number(page) - 1) * Number(limit);
+    const pageNum = Math.max(1, Number(page) || 1);
+    const limitNum = Math.max(1, Number(limit) || 20);
+    const skip = (pageNum - 1) * limitNum;
 
-    const where = {
-      empresaId,
-      ...(busca && {
-        OR: [
-          { descricao: { contains: busca, mode: 'insensitive' } },
-          { codigo: { contains: busca, mode: 'insensitive' } },
-        ],
-      }),
-    };
+    const where = { empresaId };
 
-    const [composicoes, total] = await Promise.all([
-      prisma.basePropiaComposicao.findMany({
+    let composicoes;
+    let total;
+
+    if (busca && String(busca).trim()) {
+      const todas = await prisma.basePropiaComposicao.findMany({
         where,
-        skip,
-        take: Number(limit),
         orderBy: { criadoEm: 'desc' },
         include: { insumos: { orderBy: { descricao: 'asc' } } },
-      }),
-      prisma.basePropiaComposicao.count({ where }),
-    ]);
+      });
+      const filtradas = todas.filter(c =>
+        correspondePalavras([c.descricao, c.codigo], busca)
+      );
+      total = filtradas.length;
+      composicoes = filtradas.slice(skip, skip + limitNum);
+    } else {
+      [composicoes, total] = await Promise.all([
+        prisma.basePropiaComposicao.findMany({
+          where,
+          skip,
+          take: limitNum,
+          orderBy: { criadoEm: 'desc' },
+          include: { insumos: { orderBy: { descricao: 'asc' } } },
+        }),
+        prisma.basePropiaComposicao.count({ where }),
+      ]);
+    }
 
     res.json({
       composicoes,
       total,
-      page: Number(page),
-      totalPages: Math.ceil(total / Number(limit)),
+      page: pageNum,
+      totalPages: Math.ceil(total / limitNum),
     });
   } catch (err) {
     res.status(500).json({ error: 'Erro ao listar base própria', details: err.message });
@@ -224,6 +235,11 @@ router.delete('/:id/insumos/:insumoId', async (req, res) => {
       where: { id: req.params.id, empresaId },
     });
     if (!composicao) return res.status(404).json({ error: 'Composição não encontrada' });
+
+    const insumoExistente = await prisma.basePropriaInsumo.findFirst({
+      where: { id: req.params.insumoId, composicaoId: req.params.id },
+    });
+    if (!insumoExistente) return res.status(404).json({ error: 'Insumo não encontrado nesta composição' });
 
     await prisma.basePropriaInsumo.delete({ where: { id: req.params.insumoId } });
     res.json({ ok: true });

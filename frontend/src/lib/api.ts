@@ -16,9 +16,35 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   res => res,
-  err => {
-    const msg = err.response?.data?.error || 'Erro de comunicação com o servidor';
-    return Promise.reject(new Error(msg));
+  async err => {
+    const status = err.response?.status as number | undefined;
+    const msg = (err.response?.data?.error as string | undefined) || 'Erro de comunicação com o servidor';
+    const url = String(err.config?.url || '');
+    const ehAuthPublico = url.includes('/auth/login') || url.includes('/auth/cadastro') || url.includes('/config');
+
+    // Não redireciona para /login em modo desktop (usa cache síncrono se já carregado)
+    const { isDesktopModeAtivo } = await import('./appConfig');
+    const emDesktop = isDesktopModeAtivo();
+
+    if (
+      !emDesktop &&
+      (
+        (status === 401 && !ehAuthPublico) ||
+        (status === 403 && !ehAuthPublico && msg.toLowerCase().includes('bloqueada'))
+      )
+    ) {
+      localStorage.removeItem('obrasmais_token');
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
+
+    if (err instanceof Error) {
+      err.message = msg;
+      return Promise.reject(err);
+    }
+    const customErr = Object.assign(new Error(msg), { response: err.response });
+    return Promise.reject(customErr);
   }
 );
 
@@ -176,98 +202,6 @@ export const clientesApi = {
 };
 
 // ═══════════════════════════════════════════════════════════
-// TIPOS — MATCHING AUTOMÁTICO
-// ═══════════════════════════════════════════════════════════
-
-export type ConfiancaMatch = 'ALTA' | 'MEDIA' | 'BAIXA' | 'MANUAL';
-
-/** Item de entrada para o motor de matching */
-export interface EstimativaItem {
-  descricao: string;
-  unidade?: string | null;
-  quantidade?: number | null;
-  grupo?: string | null;
-}
-
-/** Insumo SINAPI sugerido pelo motor */
-export interface InsumoSugerido {
-  id: string;
-  codigo: string | null;
-  descricao: string;
-  unidade: string | null;
-  precoUnitario: number | null;
-  fonte: string;
-  mes: string | null;
-  estado: string | null;
-}
-
-/** Candidato alternativo retornado junto ao melhor match */
-export interface CandidatoMatch {
-  id: string;
-  codigo: string | null;
-  descricao: string;
-  unidade: string | null;
-  precoUnitario: number | null;
-  score: number;
-  confianca: ConfiancaMatch;
-}
-
-/** Resultado completo para um item (output de /parear) */
-export interface MatchResultado {
-  item: {
-    grupo: string | null;
-    descricao: string;
-    unidade: string | null;
-    quantidade: number | null;
-  };
-  pareado: boolean;
-  confianca: ConfiancaMatch;
-  score: number;
-  insumoSugerido: InsumoSugerido | null;
-  precoTotal: number | null;
-  candidatos: CandidatoMatch[];
-}
-
-/** Estatísticas do lote retornadas por /parear */
-export interface MatchStats {
-  total: number;
-  pareados: number;
-  alta: number;
-  media: number;
-  baixa: number;
-  manual: number;
-  taxaPareamento: number;
-  valorTotalEstimado: number;
-  tempoMs: number;
-}
-
-/** Estatísticas de matching persistidas no banco (GET /stats/:id) */
-export interface MatchStatsOrcamento {
-  orcamentoId: number;
-  total: number;
-  pareados: number;
-  alta: number;
-  media: number;
-  baixa: number;
-  manual: number;
-  taxaPareamento: number;
-  valorTotalEstimado: number;
-  scoresMedio: number;
-}
-
-/** Resultado da busca livre (POST /busca-livre) */
-export interface BuscaLivreResultado {
-  id: string;
-  codigo: string | null;
-  descricao: string;
-  unidade: string | null;
-  precoUnitario: number | null;
-  fonte: string;
-  score: number;
-  confianca: ConfiancaMatch;
-}
-
-// ═══════════════════════════════════════════════════════════
 // API — INSUMOS
 // ═══════════════════════════════════════════════════════════
 export const insumosApi = {
@@ -297,6 +231,10 @@ export const orcamentosApi = {
 
   excluir: (id: string) =>
     api.delete(`/orcamentos/${id}`).then(r => r.data),
+
+  // Duplicar orçamento completo em transação no backend
+  duplicar: (id: string) =>
+    api.post<Orcamento>(`/orcamentos/${id}/duplicar`).then(r => r.data),
 
   // Árvore hierárquica (endpoint leve)
   buscarArvore: (id: string) =>
@@ -444,6 +382,24 @@ export const cronogramaApi = {
   excluir: (id: string) =>
     api.delete(`/cronograma/${id}`).then(r => r.data),
 
+  salvarLote: (orcamentoId: string, tarefas: Array<{
+    id?: string;
+    nome: string;
+    nivel?: number;
+    parentId?: string | null;
+    ordem?: number;
+    dataInicio?: string | null;
+    dataFim?: string | null;
+    duracaoDias?: number | null;
+    percentConcluido?: number;
+    predecessoras?: string | null;
+    equipe?: string | null;
+    codigoSinapi?: string | null;
+    horasTotaisMO?: number | null;
+    jornadaHoras?: number | null;
+  }>) =>
+    api.put<CronogramaTarefa[]>(`/cronograma/lote/${orcamentoId}`, { tarefas }).then(r => r.data),
+
   curvaSData: async (orcamentoId: string) => {
     const res = await api.get(`/cronograma/${orcamentoId}/curva-s`);
     return res.data as {
@@ -457,62 +413,6 @@ export const cronogramaApi = {
       totalOrcamento: number;
     };
   },
-};
-
-// ═══════════════════════════════════════════════════════════
-// API — MATCHING AUTOMÁTICO
-// ═══════════════════════════════════════════════════════════
-export const matchingApi = {
-  /** Pareia um lote de itens com a base SINAPI automaticamente */
-  parear: (itens: EstimativaItem[], options?: { topN?: number; minScore?: number }) =>
-    api.post<{
-      success: true;
-      data: {
-        resultados: MatchResultado[];
-        stats: MatchStats;
-        cacheSize: number;
-        totalInsumos: number;
-      };
-    }>('/matching/parear', { itens, options }).then(r => r.data),
-
-  /** Busca textual livre na base SINAPI para re-pareamento manual */
-  buscaLivre: (query: string, limit?: number) =>
-    api.post<{ success: true; data: BuscaLivreResultado[] }>(
-      '/matching/busca-livre',
-      { query, limit },
-    ).then(r => r.data),
-
-  /** Confirma um pareamento manual escolhido pelo usuário */
-  pareiarManual: (item: EstimativaItem, insumoId: string) =>
-    api.post<{ success: true; data: MatchResultado }>(
-      '/matching/pareiar-manual',
-      { item, insumoId },
-    ).then(r => r.data),
-
-  /** Persiste os resultados de matching no banco via Prisma */
-  salvarOrcamento: (
-    orcamentoId: string,
-    resultados: MatchResultado[],
-    substituirExistentes?: boolean,
-  ) =>
-    api.post<{
-      success: true;
-      message: string;
-      data: {
-        totalInseridos: number;
-        pareados: number;
-        semPareamento: number;
-        valorEstimado: number;
-      };
-    }>('/matching/salvar-orcamento', { orcamentoId, resultados, substituirExistentes }).then(r => r.data),
-
-  /** Estatísticas de pareamento de um orçamento salvo no banco */
-  stats: (orcamentoId: string) =>
-    api.get<{
-      success: true;
-      data: MatchStatsOrcamento | null;
-      message?: string;
-    }>(`/matching/stats/${orcamentoId}`).then(r => r.data),
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -806,6 +706,19 @@ export interface DashboardMaterialVsMao {
   totalNaoClassificado: number;
 }
 
+export interface DashboardNodoHierarquia {
+  codigo:           string;
+  descricao:        string;
+  unidade:          string;
+  coeficiente:      number;
+  quantidadeReal:   number;
+  precoUnitario:    number;
+  custoTotal:       number;
+  tipo:             'INSUMO' | 'COMPOSICAO';
+  tipoClassificado: 'MATERIAL' | 'MAO_DE_OBRA';
+  filhos:           DashboardNodoHierarquia[];
+}
+
 export interface DashboardItem {
   id:            string;
   codigo:        string | null;
@@ -814,6 +727,7 @@ export interface DashboardItem {
   quantidade:    number;
   precoUnitario: number;
   total:         number;
+  hierarquia?:   DashboardNodoHierarquia[];
 }
 
 export interface DashboardCapitulo {
@@ -926,4 +840,38 @@ export const basePropiaApi = {
 
   removerInsumo: (composicaoId: string, insumoId: string) =>
     api.delete(`/base-propria/${composicaoId}/insumos/${insumoId}`).then(r => r.data),
+};
+
+// ═══════════════════════════════════════════════════════════
+// API — BACKUP LOCAL (SQLite / Modo Desktop)
+// ═══════════════════════════════════════════════════════════
+
+export interface BackupInfo {
+  arquivo: string;
+  tamanhoBytes: number;
+  ultimaModificacao: string;
+  contagens: {
+    clientes: number;
+    orcamentos: number;
+    basePropria: number;
+    sinapiComposicoes: number;
+    sinapiInsumos: number;
+    cubValores: number;
+  };
+}
+
+export const backupApi = {
+  info: (): Promise<BackupInfo> =>
+    api.get<BackupInfo>('/backup/info').then(r => r.data),
+
+  exportar: (): Promise<Blob> =>
+    api.get<Blob>('/backup/exportar', { responseType: 'blob' }).then(r => r.data),
+
+  restaurar: (arquivo: File): Promise<{ ok: boolean; mensagem: string; contagens: BackupInfo['contagens'] }> => {
+    const form = new FormData();
+    form.append('arquivo', arquivo);
+    return api.post('/backup/restaurar', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then(r => r.data);
+  },
 };

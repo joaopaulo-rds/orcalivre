@@ -2,7 +2,7 @@
 import './index.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Layout
@@ -12,7 +12,6 @@ import PaginaClientes    from './pages/Clientes';
 import OrcamentosPage    from './pages/OrcamentosPage';
 import OrcamentoPage     from './pages/OrcamentoPage';
 import NovoOrcamentoPage from './pages/NovoOrcamentoPage';
-import CalculadoraWizard   from './components/CalculadoraWizard';
 import CalculadoraCubPage  from './pages/CalculadoraCubPage';
 import SinapiPage        from './pages/Sinapi';
 import RelatoriosPage    from './pages/Relatorios';
@@ -25,7 +24,9 @@ import CadastroPage      from './pages/CadastroPage';
 import MinhaContaPage       from './pages/MinhaContaPage';
 import AdminSinapiImport   from './pages/AdminSinapiImport';
 import BasePropria         from './pages/BasePropria';
-import { estaLogado, obterToken } from './lib/auth';
+import BackupPage          from './pages/BackupPage';
+import { AppConfigProvider, useAppConfig } from './lib/appConfig';
+import { estaLogado, obterToken, decodificarJwt } from './lib/auth';
 
 // ─── React Query: configuração global ─────────────────────
 const queryClient = new QueryClient({
@@ -48,46 +49,73 @@ const queryClient = new QueryClient({
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Navigate to="/orcamentos" replace />} />
+      <AppConfigProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Navigate to="/orcamentos" replace />} />
 
-          {/* Rotas públicas — sem autenticação */}
-          <Route path="/login"    element={<LoginPage />} />
-          <Route path="/cadastro" element={<CadastroPage />} />
-
-          {/* Todas as rotas protegidas usam AppShell (sidebar unificada) */}
-          <Route element={<RotaProtegida />}>
-            <Route element={<AppShellLayout />}>
-              <Route path="/orcamentos/:id"     element={<OrcamentoPage />} />
-              <Route path="/orcamentos"         element={<OrcamentosPage />} />
-              <Route path="/orcamentos/novo"    element={<NovoOrcamentoPage />} />
-              <Route path="/clientes"           element={<PaginaClientes />} />
-              <Route path="/calculadora"        element={<CalculadoraCubPage />} />
-              <Route path="/calculadora/legacy" element={<CalculadoraPage />} />
-              <Route path="/dashboard"          element={<DashboardPage />} />
-              <Route path="/cronograma"         element={<CronogramaPage />} />
-              <Route path="/sinapi"             element={<SinapiPage />} />
-              <Route path="/relatorios"         element={<RelatoriosPage />} />
-              <Route path="/base-propria"       element={<BasePropria />} />
-              <Route path="/minha-conta"        element={<MinhaContaPage />} />
-              <Route element={<RotaAdmin />}>
-                <Route path="/admin/cub"           element={<AdminCubPage />} />
-                <Route path="/admin/convites"      element={<AdminConvitesPage />} />
-                <Route path="/admin/sinapi-import" element={<AdminSinapiImport />} />
-              </Route>
-              <Route path="*"                   element={<PlaceholderPage title="404 — Página não encontrada" icon="🔍" />} />
+            {/* Rotas exclusivas do modo servidor (login / cadastro) */}
+            <Route element={<RotaSomenteServidor />}>
+              <Route path="/login"    element={<LoginPage />} />
+              <Route path="/cadastro" element={<CadastroPage />} />
             </Route>
-          </Route>
-        </Routes>
-      </BrowserRouter>
 
+            {/* Todas as rotas protegidas usam AppShell (sidebar unificada) */}
+            <Route element={<RotaProtegida />}>
+              <Route element={<AppShellLayout />}>
+                <Route path="/orcamentos/:id"     element={<OrcamentoPage />} />
+                <Route path="/orcamentos"         element={<OrcamentosPage />} />
+                <Route path="/orcamentos/novo"    element={<NovoOrcamentoPage />} />
+                <Route path="/clientes"           element={<PaginaClientes />} />
+                <Route path="/calculadora"        element={<CalculadoraCubPage />} />
+                <Route path="/dashboard"          element={<DashboardPage />} />
+                <Route path="/cronograma"         element={<CronogramaPage />} />
+                <Route path="/sinapi"             element={<SinapiPage />} />
+                <Route path="/relatorios"         element={<RelatoriosPage />} />
+                <Route path="/base-propria"       element={<BasePropria />} />
+                <Route path="/minha-conta"        element={<MinhaContaPage />} />
+                <Route element={<RotaBackup />}>
+                  <Route path="/backup"           element={<BackupPage />} />
+                </Route>
+                <Route element={<RotaAdmin />}>
+                  <Route path="/admin/cub"           element={<AdminCubPage />} />
+                  <Route path="/admin/sinapi-import" element={<AdminSinapiImport />} />
+                  <Route element={<RotaSomenteServidor />}>
+                    <Route path="/admin/convites"    element={<AdminConvitesPage />} />
+                  </Route>
+                </Route>
+                <Route path="*"                   element={<PlaceholderPage title="404 — Página não encontrada" icon="🔍" />} />
+              </Route>
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AppConfigProvider>
     </QueryClientProvider>
   </React.StrictMode>
 );
 
+// ─── Rota exclusiva do modo servidor ──────────────────────
+function RotaSomenteServidor() {
+  const { config } = useAppConfig();
+  if (!config.authEnabled) {
+    return <Navigate to="/orcamentos" replace />;
+  }
+  return <Outlet />;
+}
+
+// ─── Rota de backup (apenas desktop SQLite) ────────────────
+function RotaBackup() {
+  const { config } = useAppConfig();
+  if (!config.backupEnabled) {
+    return <Navigate to="/orcamentos" replace />;
+  }
+  return <Outlet />;
+}
+
 // ─── Rota protegida — redireciona para /login se não autenticado ───
 function RotaProtegida() {
+  const { config } = useAppConfig();
+  if (!config.authEnabled) return <Outlet />;
   if (!estaLogado()) {
     return <Navigate to="/login" replace />;
   }
@@ -96,40 +124,16 @@ function RotaProtegida() {
 
 // ─── Rota admin — redireciona para /orcamentos se não for admin ───
 function RotaAdmin() {
-  try {
-    const token = obterToken();
-    if (!token) return <Navigate to="/orcamentos" replace />;
-    const payload = JSON.parse(atob(token.split('.')[1])) as { isAdmin?: boolean };
-    if (payload.isAdmin) return <Outlet />;
-  } catch { /* token malformado */ }
+  const { config } = useAppConfig();
+  if (!config.authEnabled) return <Outlet />;
+  const payload = decodificarJwt(obterToken());
+  if (payload?.isAdmin) return <Outlet />;
   return <Navigate to="/orcamentos" replace />;
 }
 
 // ─── Layout wrapper para rotas com AppShell ───────────────
 function AppShellLayout() {
   return <AppShell><Outlet /></AppShell>;
-}
-
-// ─── Página da Calculadora Paramétrica ────────────────────
-// Aceita ?orcamentoId=<uuid> para parear e salvar itens automaticamente.
-function CalculadoraPage() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const orcamentoId = searchParams.get('orcamentoId') ?? undefined;
-
-  const handleClose = () =>
-    navigate(orcamentoId ? `/orcamentos/${orcamentoId}` : '/orcamentos');
-
-  return (
-    <>
-      {/* Fundo escuro visível durante a animação de entrada */}
-      <div style={{ minHeight: '100vh', background: '#0a0816' }} />
-      <CalculadoraWizard
-        orcamentoId={orcamentoId}
-        onClose={handleClose}
-      />
-    </>
-  );
 }
 
 // ─── Página placeholder para rotas futuras ────────────────

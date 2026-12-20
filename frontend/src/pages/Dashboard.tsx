@@ -10,12 +10,13 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { orcamentosApi, dashboardApi, sinapiApi } from '../lib/api';
+import { orcamentosApi, dashboardApi } from '../lib/api';
 import type {
   Orcamento,
   DashboardStats,
   DashboardCapitulo,
   DashboardItem,
+  DashboardNodoHierarquia,
   CurvaAbcItem,
 } from '../lib/api';
 
@@ -34,18 +35,7 @@ const PALAVRAS_MAO_DE_OBRA = [
 
 // ─── Interfaces idênticas às de Relatorios.tsx ───────────────
 
-interface NodoHierarquia {
-  codigo:         string;
-  descricao:      string;
-  unidade:        string;
-  coeficiente:    number;
-  quantidadeReal: number;
-  precoUnitario:  number;
-  custoTotal:     number;
-  tipo:           'INSUMO' | 'COMPOSICAO';
-  tipoClassificado: 'MATERIAL' | 'MAO_DE_OBRA';
-  filhos:         NodoHierarquia[];
-}
+type NodoHierarquia = DashboardNodoHierarquia;
 
 interface ItemAberto {
   itemId:         string;
@@ -63,60 +53,6 @@ interface CapituloAberto {
   nome:           string;
   itens:          ItemAberto[];
   totalOrcamento: number;
-}
-
-// ─── resolverHierarquia — cópia exata de Relatorios.tsx ──────
-
-async function resolverHierarquia(
-  codigo: string,
-  quantidadeParent: number,
-  uf: string,
-  desonerado: boolean,
-  profundidade = 0,
-  visitados: Set<string> = new Set(),
-): Promise<NodoHierarquia[]> {
-  if (profundidade > 4 || visitados.has(codigo)) return [];
-  visitados.add(codigo);
-
-  let comp;
-  try {
-    comp = await sinapiApi.detalheComposicao(codigo, uf || undefined, desonerado);
-  } catch {
-    return [];
-  }
-
-  const resultado: NodoHierarquia[] = [];
-
-  for (const it of comp.itens ?? []) {
-    const coef      = Number(it.coeficiente);
-    const qtdFilho  = coef * quantidadeParent;
-    const preco     = Number(it.precoUnitario ?? 0);
-    const descUpper = it.itemDescricao.toUpperCase();
-    const tipoClass: 'MATERIAL' | 'MAO_DE_OBRA' =
-      PALAVRAS_MAO_DE_OBRA.some(p => descUpper.includes(p)) ? 'MAO_DE_OBRA' : 'MATERIAL';
-
-    if (it.itemTipo === 'INSUMO') {
-      resultado.push({
-        codigo: it.itemCodigo, descricao: it.itemDescricao,
-        unidade: it.unidade, coeficiente: coef, quantidadeReal: qtdFilho,
-        precoUnitario: preco, custoTotal: qtdFilho * preco,
-        tipo: 'INSUMO', tipoClassificado: tipoClass, filhos: [],
-      });
-    } else if (it.itemTipo === 'COMPOSICAO') {
-      const filhos = await resolverHierarquia(
-        it.itemCodigo, qtdFilho, uf, desonerado, profundidade + 1, new Set(visitados),
-      );
-      const custoFilhos = filhos.reduce((s, f) => s + f.custoTotal, 0);
-      resultado.push({
-        codigo: it.itemCodigo, descricao: it.itemDescricao,
-        unidade: it.unidade, coeficiente: coef, quantidadeReal: qtdFilho,
-        precoUnitario: preco, custoTotal: custoFilhos || qtdFilho * preco,
-        tipo: 'COMPOSICAO', tipoClassificado: tipoClass, filhos,
-      });
-    }
-  }
-
-  return resultado;
 }
 
 // ─── TIPO_COR — cópia exata de Relatorios.tsx ────────────────
@@ -620,77 +556,52 @@ export default function DashboardPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats?.orcamento?.id]);
 
-  // ── runAnalisarComposicoes — cópia da lógica de Relatorios.tsx ────────────
-  async function runAnalisarComposicoes(s: DashboardStats) {
-    const { composicoesAbertas, orcamento: orcDash } = s;
-    const uf         = orcDash.estado ?? '';
-    const desonerado = orcDash.desonerado;
-
-    // Flatten: todos os itens com a referência do capítulo
-    const todosItens: Array<{ capId: string; item: DashboardItem }> =
-      composicoesAbertas.flatMap(cap => cap.itens.map(item => ({ capId: cap.id, item })));
-
-    setStatus('loading');
-    setProgresso({ atual: 0, total: todosItens.length, descricao: '' });
-
-    const mapaCapitulo = new Map<string, ItemAberto[]>();
-
-    for (let i = 0; i < todosItens.length; i++) {
-      if (cancelRef.current) { setStatus('idle'); return; }
-      const { capId, item } = todosItens[i];
-      setProgresso({ atual: i + 1, total: todosItens.length, descricao: item.descricao });
-
-      if (!mapaCapitulo.has(capId)) mapaCapitulo.set(capId, []);
-
-      const totalReal = Number(item.total ?? 0) || (Number(item.quantidade) * Number(item.precoUnitario));
-      const qtdItem   = Number(item.quantidade);
-
-      // Item manual (sem código SINAPI) — sem hierarquia analítica
-      if (!item.codigo) {
-        mapaCapitulo.get(capId)!.push({
-          itemId: item.id, codigo: '', descricao: item.descricao ?? '',
-          unidade: item.unidade ?? '', quantidade: qtdItem,
-          precoUnitario: Number(item.precoUnitario), totalOrcamento: totalReal,
-          hierarquia: [],
-        });
-        continue;
-      }
-
-      // Busca hierárquica preservando subcomposições como nodos expansíveis
-      const hierarquia = await resolverHierarquia(item.codigo, qtdItem, uf, desonerado);
-      if (cancelRef.current) { setStatus('idle'); return; }
-
-      // Se não é composição (insumo direto), cria nodo raiz sintético
-      const hierarquiaFinal: NodoHierarquia[] = hierarquia.length === 0 ? [{
-        codigo: item.codigo, descricao: item.descricao ?? '',
-        unidade: item.unidade ?? '', coeficiente: 1, quantidadeReal: qtdItem,
-        precoUnitario: Number(item.precoUnitario), custoTotal: totalReal,
-        tipo: 'INSUMO',
-        tipoClassificado: PALAVRAS_MAO_DE_OBRA.some(p => (item.descricao ?? '').toUpperCase().includes(p))
-          ? 'MAO_DE_OBRA' : 'MATERIAL',
-        filhos: [],
-      }] : hierarquia;
-
-      mapaCapitulo.get(capId)!.push({
-        itemId: item.id, codigo: item.codigo ?? '', descricao: item.descricao ?? '',
-        unidade: item.unidade ?? '', quantidade: qtdItem,
-        precoUnitario: Number(item.precoUnitario), totalOrcamento: totalReal,
-        hierarquia: hierarquiaFinal,
-      });
-    }
-
-    if (cancelRef.current) { setStatus('idle'); return; }
+  // ── runAnalisarComposicoes — usa hierarquia já resolvida em lote pelo backend ──
+  function runAnalisarComposicoes(s: DashboardStats) {
+    const { composicoesAbertas } = s;
 
     const resultado: CapituloAberto[] = composicoesAbertas.map(cap => {
-      const itens = mapaCapitulo.get(cap.id) ?? [];
+      const itens: ItemAberto[] = cap.itens.map((item: DashboardItem) => {
+        const totalReal = Number(item.total ?? 0) || (Number(item.quantidade) * Number(item.precoUnitario));
+        const qtdItem   = Number(item.quantidade);
+
+        if (!item.codigo) {
+          return {
+            itemId: item.id, codigo: '', descricao: item.descricao ?? '',
+            unidade: item.unidade ?? '', quantidade: qtdItem,
+            precoUnitario: Number(item.precoUnitario), totalOrcamento: totalReal,
+            hierarquia: [],
+          };
+        }
+
+        const hierarquia = item.hierarquia ?? [];
+        const hierarquiaFinal: NodoHierarquia[] = hierarquia.length === 0 ? [{
+          codigo: item.codigo, descricao: item.descricao ?? '',
+          unidade: item.unidade ?? '', coeficiente: 1, quantidadeReal: qtdItem,
+          precoUnitario: Number(item.precoUnitario), custoTotal: totalReal,
+          tipo: 'INSUMO',
+          tipoClassificado: PALAVRAS_MAO_DE_OBRA.some(p => (item.descricao ?? '').toUpperCase().includes(p))
+            ? 'MAO_DE_OBRA' : 'MATERIAL',
+          filhos: [],
+        }] : hierarquia;
+
+        return {
+          itemId: item.id, codigo: item.codigo ?? '', descricao: item.descricao ?? '',
+          unidade: item.unidade ?? '', quantidade: qtdItem,
+          precoUnitario: Number(item.precoUnitario), totalOrcamento: totalReal,
+          hierarquia: hierarquiaFinal,
+        };
+      });
+
       return {
         numero: cap.codigo ?? '',
         nome:   cap.descricao,
         itens,
-        totalOrcamento: itens.reduce((s, it) => s + it.totalOrcamento, 0),
+        totalOrcamento: itens.reduce((sum, it) => sum + it.totalOrcamento, 0),
       };
     });
 
+    setProgresso({ atual: 0, total: 0, descricao: '' });
     setCapitulos(resultado);
     setStatus('done');
   }

@@ -1,6 +1,8 @@
 // routes/composicoes.js — Busca de composições SINAPI
 const express = require('express')
 const prisma  = require('../lib/prisma')
+const config  = require('../lib/config')
+const { buscarIdsPaginados } = require('../lib/busca')
 
 const router = express.Router()
 
@@ -11,80 +13,100 @@ router.get('/', async (req, res) => {
   try {
     const { busca, uf, desonerado, grupo, naoContem, page = 1, limit = 40 } = req.query
 
-    const skip = (Number(page) - 1) * Number(limit)
+    const pageNum = Math.max(1, Number(page) || 1)
+    const limitNum = Math.max(1, Number(limit) || 40)
+    const skip = (pageNum - 1) * limitNum
+    const usaBuscaTexto = Boolean(
+      (busca && String(busca).trim()) ||
+      (naoContem && String(naoContem).trim()) ||
+      (grupo && String(grupo).trim())
+    )
 
-    const palavrasBusca = busca ? busca.trim().split(/\s+/).filter(p => p.length > 0) : [];
-    const palavrasNaoContem = naoContem ? naoContem.trim().split(/\s+/).filter(p => p.length > 0) : [];
+    let composicoes
+    let total
 
-    const where = {
-      ativo: true,
-      ...(grupo && { classificacao: { contains: grupo, mode: 'insensitive' } }),
-      ...(palavrasBusca.length > 0 && {
-        AND: palavrasBusca.map(palavra => ({
-          OR: [
-            { codigoSinapi: { contains: palavra, mode: 'insensitive' } },
-            { descricao:    { contains: palavra, mode: 'insensitive' } },
-          ],
-        })),
-      }),
-      ...(palavrasNaoContem.length > 0 && {
-        NOT: {
-          OR: palavrasNaoContem.map(palavra => ({
-            descricao: { contains: palavra, mode: 'insensitive' },
-          })),
-        },
-      }),
-    }
-
-    // Se uf informada, filtrar apenas composições que têm pelo menos um preço
-    // (no estado solicitado OU em SP como fallback)
-    const whereComPreco = uf ? {
-      ...where,
-      precos: {
-        some: {
-          precoUnitario: { not: null },
+    const includePrecos = uf
+      ? {
+          precos: {
+            where: {
+              uf: uf.toUpperCase(),
+              ...(desonerado !== undefined && { desonerado: desonerado === 'true' }),
+            },
+            select: { uf: true, desonerado: true, precoUnitario: true },
+            take: 1,
+          },
         }
-      }
-    } : where
+      : false
 
-    const [composicoes, total] = await Promise.all([
-      prisma.composicao.findMany({
-        where: whereComPreco,
-        skip,
-        take: Number(limit),
-        orderBy: { codigoSinapi: 'asc' },
-        include: uf
-          ? {
-              precos: {
-                where: {
-                  uf: uf.toUpperCase(),
-                  ...(desonerado !== undefined && { desonerado: desonerado === 'true' }),
-                },
-                select: { uf: true, desonerado: true, precoUnitario: true },
-                take: 1,
-              },
-            }
-          : false,
-      }),
-      prisma.composicao.count({ where: whereComPreco }),
-    ])
+    if (usaBuscaTexto) {
+      const ativoSql = config.isSqlite() ? 'c."ativo" = 1' : 'c."ativo" = true'
+      const whereExtraSql = [ativoSql]
+      if (uf) {
+        whereExtraSql.push(
+          'EXISTS (SELECT 1 FROM "composicao_precos" cp WHERE cp."composicaoId" = c."id" AND cp."precoUnitario" IS NOT NULL)'
+        )
+      }
+      const resultadoIds = await buscarIdsPaginados({
+        prisma,
+        tabela: 'composicoes',
+        alias: 'c',
+        colunasBusca: ['codigoSinapi', 'descricao'],
+        colunaNaoContem: 'descricao',
+        colunaGrupo: 'classificacao',
+        grupo: grupo || null,
+        busca: busca || null,
+        naoContem: naoContem || null,
+        whereExtraSql,
+        orderBySql: 'c."codigoSinapi" ASC',
+        page: pageNum,
+        limit: limitNum,
+      })
+      total = resultadoIds.total
+      composicoes = resultadoIds.ids.length > 0
+        ? await prisma.composicao.findMany({
+            where: { id: { in: resultadoIds.ids } },
+            orderBy: { codigoSinapi: 'asc' },
+            include: includePrecos,
+          })
+        : []
+    } else {
+      const whereComPreco = uf ? {
+        ativo: true,
+        precos: {
+          some: {
+            precoUnitario: { not: null },
+          },
+        },
+      } : { ativo: true }
+
+      ;[composicoes, total] = await Promise.all([
+        prisma.composicao.findMany({
+          where: whereComPreco,
+          skip,
+          take: limitNum,
+          orderBy: { codigoSinapi: 'asc' },
+          include: includePrecos,
+        }),
+        prisma.composicao.count({ where: whereComPreco }),
+      ])
+    }
 
     // Buscar preços SP em lote para composições sem preço na UF solicitada
     let precosSPMap = {}
     if (uf && uf.toUpperCase() !== 'SP') {
       const semPreco = composicoes.filter(c => !c.precos || c.precos.length === 0)
       if (semPreco.length > 0) {
-        const codigosSemPreco = semPreco.map(c => c.codigoSinapi)
+        const idsSemPreco = semPreco.map(c => c.id)
         const precosSP = await prisma.composicaoPreco.findMany({
           where: {
-            codigoSinapi: { in: codigosSemPreco },
+            composicaoId: { in: idsSemPreco },
             uf: 'SP',
             ...(desonerado !== undefined && { desonerado: desonerado === 'true' }),
             precoUnitario: { not: null },
           },
-          select: { codigoSinapi: true, precoUnitario: true },
+          select: { composicaoId: true, precoUnitario: true },
         })
-        precosSPMap = Object.fromEntries(precosSP.map(p => [p.codigoSinapi, p.precoUnitario]))
+        precosSPMap = Object.fromEntries(precosSP.map(p => [p.composicaoId, p.precoUnitario]))
       }
     }
 
@@ -96,7 +118,7 @@ router.get('/', async (req, res) => {
       if (precoUF !== null) {
         return { ...resto, precoUnitario: precoUF, uf: uf.toUpperCase(), usouFallbackSP: false }
       }
-      const precoSP = precosSPMap[comp.codigoSinapi] ?? null
+      const precoSP = precosSPMap[comp.id] ?? null
       return {
         ...resto,
         precoUnitario: precoSP,
@@ -168,21 +190,39 @@ router.get('/:codigo', async (req, res) => {
       return res.status(404).json({ error: 'Composição não encontrada' })
     }
 
-    // Montar preço total para a UF selecionada
-    const precoTotal = uf && composicao.precos[0]?.precoUnitario
+    // Montar preço total para a UF selecionada (com fallback SP em lote na mesma requisição)
+    const ufUpper = uf ? String(uf).toUpperCase() : null
+    const desoneradoBool = desonerado !== undefined ? desonerado === 'true' : undefined
+
+    let precoTotal = ufUpper && composicao.precos[0]?.precoUnitario != null
       ? Number(composicao.precos[0].precoUnitario)
       : null
+    let precoFallbackSP = null
+    let usouFallbackSP = false
+
+    if (ufUpper && ufUpper !== 'SP' && precoTotal === null) {
+      const precoSPReg = await prisma.composicaoPreco.findFirst({
+        where: {
+          composicaoId: composicao.id,
+          uf: 'SP',
+          ...(desoneradoBool !== undefined && { desonerado: desoneradoBool }),
+          precoUnitario: { not: null },
+        },
+        select: { precoUnitario: true },
+      })
+      if (precoSPReg?.precoUnitario != null) {
+        precoTotal = Number(precoSPReg.precoUnitario)
+        precoFallbackSP = String(precoSPReg.precoUnitario)
+        usouFallbackSP = true
+      }
+    }
 
     // Enriquecer itens analíticos com precoUnitario individual (quando UF informada)
     let itensEnriquecidos = composicao.itens
-    if (uf && composicao.itens.length > 0) {
+    if (ufUpper && composicao.itens.length > 0) {
       const codigos = composicao.itens.map(it => it.itemCodigo)
-      const desoneradoBool = desonerado !== undefined ? desonerado === 'true' : undefined
 
-      const wherePreco = {
-        uf: uf.toUpperCase(),
-        ...(desoneradoBool !== undefined && { desonerado: desoneradoBool }),
-      }
+      const filtroDesonerado = desoneradoBool !== undefined ? { desonerado: desoneradoBool } : {}
 
       // Buscar preços na UF solicitada
       const [insumosPrecos, subCompsPrecos] = await Promise.all([
@@ -190,7 +230,7 @@ router.get('/:codigo', async (req, res) => {
           where: { codigo: { in: codigos }, ativo: true },
           include: {
             precos: {
-              where: { uf: uf.toUpperCase(), desonerado: desonerado === 'true' },
+              where: { uf: ufUpper, ...filtroDesonerado },
               take: 1,
             },
           },
@@ -199,7 +239,7 @@ router.get('/:codigo', async (req, res) => {
           where: { codigoSinapi: { in: codigos }, ativo: true },
           include: {
             precos: {
-              where: { uf: uf.toUpperCase(), desonerado: desonerado === 'true' },
+              where: { uf: ufUpper, ...filtroDesonerado },
               take: 1,
             },
           },
@@ -207,16 +247,16 @@ router.get('/:codigo', async (req, res) => {
       ])
 
       // Identificar itens sem preço na UF para buscar fallback SP
-      const insumosSemPreco = insumosPrecos.filter(i => !i.precos || i.precos.length === 0).map(i => i.codigo)
-      const subCompsSemPreco = subCompsPrecos.filter(c => !c.precos || c.precos.length === 0).map(c => c.codigoSinapi)
+      const insumosSemPreco = insumosPrecos.filter(i => !i.precos || i.precos.length === 0 || i.precos[0]?.precoUnitario == null).map(i => i.codigo)
+      const subCompsSemPreco = subCompsPrecos.filter(c => !c.precos || c.precos.length === 0 || c.precos[0]?.precoUnitario == null).map(c => c.codigoSinapi)
 
       // Buscar fallback SP para itens sem preço na UF
-      const [insumosSP, subCompsSP] = await Promise.all([
+      const [insumosSP, subCompsSP] = ufUpper !== 'SP' ? await Promise.all([
         insumosSemPreco.length > 0 ? prisma.insumo.findMany({
           where: { codigo: { in: insumosSemPreco }, ativo: true },
           include: {
             precos: {
-              where: { uf: 'SP', desonerado: desonerado === 'true' },
+              where: { uf: 'SP', ...filtroDesonerado },
               take: 1,
             },
           },
@@ -225,12 +265,12 @@ router.get('/:codigo', async (req, res) => {
           where: { codigoSinapi: { in: subCompsSemPreco }, ativo: true },
           include: {
             precos: {
-              where: { uf: 'SP', desonerado: desonerado === 'true' },
+              where: { uf: 'SP', ...filtroDesonerado },
               take: 1,
             },
           },
         }) : [],
-      ])
+      ]) : [[], []]
 
       // Montar Maps com fallback SP + sets para rastrear quem usou fallback
       const insumoPrecoMap = new Map()
@@ -270,7 +310,7 @@ router.get('/:codigo', async (req, res) => {
       }))
     }
 
-    res.json({ ...composicao, itens: itensEnriquecidos, precoTotal })
+    res.json({ ...composicao, itens: itensEnriquecidos, precoTotal, precoFallbackSP, usouFallbackSP })
   } catch (err) {
     console.error('[composicoes GET /:codigo]', err)
     res.status(500).json({ error: 'Erro ao buscar composição' })

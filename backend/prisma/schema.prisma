@@ -22,7 +22,7 @@ model Cliente {
   email     String?
   telefone  String?
   celular   String?
-  tipoObra  TipoObra @default(NAO_DEFINIDO)
+  tipoObra  String   @default("NAO_DEFINIDO")
   cnpjCpf   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -53,9 +53,9 @@ model Insumo {
   codigo               String   @unique
   descricao            String
   unidade              String?
-  precoDesonerado      Decimal? @db.Decimal(12, 4)
-  precoNaoDesonerado   Decimal? @db.Decimal(12, 4)
-  fonte                FonteInsumo @default(SINAPI)
+  precoDesonerado      Decimal?
+  precoNaoDesonerado   Decimal?
+  fonte                String   @default("SINAPI")
   estado               String?  // UF: SP, RJ, MG...
   dataReferencia       DateTime?
   categoria            String?  // ex: "SERVIÇOS PROFISSIONAIS", "MATERIAL"
@@ -83,16 +83,16 @@ model Orcamento {
   id               String         @id @default(uuid())
   clienteId        String?
   nome             String
-  tipoObra         TipoObra       @default(NAO_DEFINIDO)
+  tipoObra         String         @default("NAO_DEFINIDO")
   estado           String?
   desonerado       Boolean        @default(true)
-  bdiPercentual    Decimal?       @db.Decimal(6, 4)
-  totalSemBdi      Decimal?       @db.Decimal(14, 2)
-  totalComBdi      Decimal?       @db.Decimal(14, 2)
-  status           StatusOrcamento @default(RASCUNHO)
+  bdiPercentual    Decimal?
+  totalSemBdi      Decimal?
+  totalComBdi      Decimal?
+  status           String         @default("RASCUNHO")
   observacoes      String?
   enderecoObra     String?
-  areaM2           Decimal?        @db.Decimal(10, 2)
+  areaM2           Decimal?
   numeroOrcamento    String?        @unique
   mesReferenceSinapi Int?          // mês da versão SINAPI vigente ao criar/atualizar o orçamento
   anoReferenceSinapi Int?          // ano da versão SINAPI vigente ao criar/atualizar o orçamento
@@ -122,9 +122,9 @@ model OrcamentoItem {
   codigo         String?
   descricao      String
   unidade        String?
-  quantidade     Decimal? @db.Decimal(14, 4)
-  precoUnitario  Decimal? @db.Decimal(14, 4)
-  total          Decimal? @db.Decimal(14, 2)
+  quantidade     Decimal?
+  precoUnitario  Decimal?
+  total          Decimal?
   insumoId       String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -138,7 +138,7 @@ model OrcamentoItem {
   // CAMPOS DE MATCHING AUTOMÁTICO (Fase 2)
   // ─────────────────────────────────────────────
   confiancaMatch String?  // 'ALTA' (>70%), 'MEDIA' (50-70%), 'BAIXA' (30-50%), 'MANUAL' (<30%)
-  scoreMatch     Decimal? @db.Decimal(5, 4)  // Score de similaridade: 0.0000 a 1.0000
+  scoreMatch     Decimal? // Score de similaridade: 0.0000 a 1.0000
   pareadoAuto    Boolean  @default(false)    // true se foi pareado automaticamente
   origemWizard   Boolean  @default(false)    // true se veio de calculadora paramétrica
 
@@ -152,21 +152,21 @@ model OrcamentoItem {
 model ParametroCalculo {
   id          String   @id @default(uuid())
   orcamentoId String   @unique
-  tipoObra    TipoObra
+  tipoObra    String
   // Campos comuns
-  areaTotal   Decimal? @db.Decimal(10, 2)
+  areaTotal   Decimal?
   // Galpão
-  peDirecto        Decimal? @db.Decimal(6, 2)
+  peDirecto        Decimal?
   tipoCobertura    String?
   tipoPiso         String?
   // Casa / Edifício
   numPavimentos    Int?
   padrao           String?  // 'SIMPLES' | 'NORMAL' | 'ALTO'
   // Reforma
-  servicosSelecionados Json?  // array de strings com serviços marcados
+  servicosSelecionados String? // JSON serializado: array de strings com serviços marcados
   // Resultado estimado
-  custoEstimadoM2 Decimal? @db.Decimal(10, 2)
-  jsonParams      Json?    // campo livre para parâmetros extras futuros
+  custoEstimadoM2 Decimal?
+  jsonParams      String?  // JSON serializado: campo livre para parâmetros extras futuros
   createdAt       DateTime @default(now())
 
   orcamento Orcamento @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
@@ -181,8 +181,8 @@ model ParametroCalculo {
 model EncargoSocial {
   id          String      @id @default(uuid())
   nome        String
-  percentual  Decimal     @db.Decimal(6, 4)
-  tipo        TipoEncargo
+  percentual  Decimal
+  tipo        String
   desonerado  Boolean     @default(true)
   grupo       String?     // ex: "INSS", "FGTS", "RAT", "TERCEIROS"
   createdAt   DateTime    @default(now())
@@ -196,12 +196,12 @@ model EncargoSocial {
 model ConfigBDI {
   id               String  @id @default(uuid())
   nome             String  // ex: "BDI Obras Normais", "BDI Fornecimento"
-  administracaoCentral Decimal @db.Decimal(6, 4) // AC
-  seguroRisco      Decimal @db.Decimal(6, 4) // S + R
-  garantia         Decimal @db.Decimal(6, 4) // G
-  despesasFinanceiras Decimal @db.Decimal(6, 4) // DF
-  lucro            Decimal @db.Decimal(6, 4) // L
-  bdiCalculado     Decimal @db.Decimal(6, 4) // resultado: [(1+AC+S+R+G)/(1-DF-L)]-1
+  administracaoCentral Decimal // AC
+  seguroRisco      Decimal // S + R
+  garantia         Decimal // G
+  despesasFinanceiras Decimal // DF
+  lucro            Decimal // L
+  bdiCalculado     Decimal // resultado: [(1+AC+S+R+G)/(1-DF-L)]-1
   createdAt        DateTime @default(now())
 
   @@map("config_bdi")
@@ -269,7 +269,7 @@ model CubProjetoPadrao {
   categoria     String             // ex: "RESIDENCIAL", "COMERCIAL", "GALPAO", "POPULAR"
   padrao        String?            // "BAIXO" | "NORMAL" | "ALTO" — null p/ galpão/comercial
   numPavimentos Int?               // 1, 4, 8, 16 — null p/ unifamiliar/galpão
-  areaProjeto   Decimal? @db.Decimal(10, 2) // área equivalente de projeto da NBR (m²)
+  areaProjeto   Decimal? // área equivalente de projeto da NBR (m²)
   descricao     String?            // descrição textual da norma
   ativo         Boolean  @default(true)
   createdAt     DateTime @default(now())
@@ -293,13 +293,13 @@ model CubValor {
   desonerado              Boolean  // true = com desoneração, false = sem desoneração
 
   // Quatro composições do Relatório 5 em R$/m²
-  materiais               Decimal  @db.Decimal(10, 2)
-  maoDeObra               Decimal  @db.Decimal(10, 2)
-  despesasAdministrativas Decimal  @db.Decimal(10, 2)
-  equipamentos            Decimal  @db.Decimal(10, 2)
+  materiais               Decimal
+  maoDeObra               Decimal
+  despesasAdministrativas Decimal
+  equipamentos            Decimal
 
   // CUB total = soma das 4 composições
-  cubTotal                Decimal  @db.Decimal(10, 2)
+  cubTotal                Decimal
 
   fonte                   String   @default("CBIC") // Câmara Brasileira da Ind. da Construção
   createdAt               DateTime @default(now())
@@ -321,22 +321,22 @@ model CalculadoraResultado {
 
   // Contexto da estimativa
   clienteId       String?            // vínculo com o cliente (sem FK para não modificar model Cliente)
-  tipoObra        TipoObra
+  tipoObra        String
   estado          String             // UF usada para busca do CUB
   projetoPadraoId String?            // projeto-padrão ABNT selecionado (opcional)
 
   // Dados do cálculo (R$/m²)
-  areaM2          Decimal  @db.Decimal(10, 2)     // área total informada pelo usuário
-  cubUnitario     Decimal  @db.Decimal(10, 2)     // CUB de referência (R$/m²)
-  fatorCorrecao   Decimal  @db.Decimal(6, 4) @default(1) // fator de correção (padrão = 1,0)
-  valorEstimado   Decimal  @db.Decimal(14, 2)     // = areaM2 × cubUnitario × fatorCorrecao
+  areaM2          Decimal                          // área total informada pelo usuário
+  cubUnitario     Decimal                          // CUB de referência (R$/m²)
+  fatorCorrecao   Decimal  @default(1)             // fator de correção (padrão = 1,0)
+  valorEstimado   Decimal                          // = areaM2 × cubUnitario × fatorCorrecao
 
   // UUID do orçamento gerado a partir desta estimativa (sem FK Prisma
   // para não modificar o model Orcamento existente)
   orcamentoId     String?  @unique
 
-  // Parâmetros extras do wizard em JSON livre
-  parametros      Json?
+  // Parâmetros extras do wizard em JSON serializado
+  parametros      String?
 
   createdAt       DateTime @default(now())
 
@@ -346,35 +346,12 @@ model CalculadoraResultado {
 }
 
 // ─────────────────────────────────────────────
-// ENUMS
+// Valores de domínio (validados em runtime em backend/lib/config.js)
+//   TipoObra:        GALPAO | CASA | REFORMA | EDIFICIO | NAO_DEFINIDO
+//   StatusOrcamento: RASCUNHO | APROVADO | ENVIADO | ARQUIVADO
+//   FonteInsumo:     SINAPI | TCPO | MANUAL | COMPOSICAO
+//   TipoEncargo:     HORISTA | MENSALISTA | CONTRATADO
 // ─────────────────────────────────────────────
-enum TipoObra {
-  GALPAO
-  CASA
-  REFORMA
-  EDIFICIO
-  NAO_DEFINIDO
-}
-
-enum StatusOrcamento {
-  RASCUNHO
-  APROVADO
-  ENVIADO
-  ARQUIVADO
-}
-
-enum FonteInsumo {
-  SINAPI
-  TCPO
-  MANUAL
-  COMPOSICAO
-}
-
-enum TipoEncargo {
-  HORISTA
-  MENSALISTA
-  CONTRATADO
-}
 
 // ─────────────────────────────────────────────
 // INSUMO PREÇOS — preço por UF e modalidade
@@ -384,7 +361,7 @@ model InsumoPreco {
   insumoId      String
   uf            String
   desonerado    Boolean
-  precoUnitario Decimal? @db.Decimal(10, 2)
+  precoUnitario Decimal?
 
   insumo        Insumo   @relation(fields: [insumoId], references: [id], onDelete: Cascade)
 
@@ -425,7 +402,7 @@ model ComposicaoPreco {
   composicaoId   String
   uf             String
   desonerado     Boolean
-  precoUnitario  Decimal? @db.Decimal(10, 2)
+  precoUnitario  Decimal?
 
   composicao     Composicao @relation(fields: [composicaoId], references: [id], onDelete: Cascade)
 
@@ -444,7 +421,7 @@ model ComposicaoInsumo {
   itemTipo        String
   itemDescricao   String
   unidade         String
-  coeficiente     Decimal  @db.Decimal(10, 6)
+  coeficiente     Decimal
 
   composicao      Composicao @relation(fields: [composicaoId], references: [id], onDelete: Cascade)
 

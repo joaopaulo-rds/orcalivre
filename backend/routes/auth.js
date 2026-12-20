@@ -4,13 +4,71 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const prisma = require('../lib/prisma');
+const config = require('../lib/config');
 
 const router = express.Router();
+
+// ─────────────────────────────────────────────
+// MODO DESKTOP — auto-empresa local em cache
+// ─────────────────────────────────────────────
+let empresaLocalCache = null;
+
+function limparCacheEmpresaLocal() {
+  empresaLocalCache = null;
+}
+
+async function garantirEmpresaLocal() {
+  if (empresaLocalCache) return empresaLocalCache;
+
+  let empresa = await prisma.empresa.findFirst({
+    where: { ativo: true },
+    orderBy: [{ isAdmin: 'desc' }, { criadoEm: 'asc' }],
+    select: { id: true, nome: true, email: true, ativo: true, isAdmin: true },
+  });
+
+  if (!empresa) {
+    const senhaAleatoria = crypto.randomBytes(24).toString('hex');
+    const passwordHash = await bcrypt.hash(senhaAleatoria, 10);
+    empresa = await prisma.empresa.create({
+      data: {
+        nome: 'Minha Construtora',
+        email: 'local@obrasmais.app',
+        passwordHash,
+        ativo: true,
+        isAdmin: true,
+      },
+      select: { id: true, nome: true, email: true, ativo: true, isAdmin: true },
+    });
+  }
+
+  empresaLocalCache = {
+    id: empresa.id,
+    nome: empresa.nome,
+    email: empresa.email,
+    isAdmin: true,
+  };
+  return empresaLocalCache;
+}
+
+function apenasModoServidor(req, res, next) {
+  if (config.isDesktopMode()) {
+    return res.status(403).json({ error: 'Recurso disponível apenas no modo servidor' });
+  }
+  next();
+}
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   message: { error: 'Muitas tentativas de login. Tente novamente em 15 minutos.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const cadastroLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { error: 'Muitas tentativas de cadastro. Tente novamente em 15 minutos.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -31,6 +89,22 @@ function gerarToken(empresa) {
 // Exportado para uso em outras rotas protegidas
 // ─────────────────────────────────────────────
 async function autenticar(req, res, next) {
+  if (config.isDesktopMode()) {
+    try {
+      const empresa = await garantirEmpresaLocal();
+      req.empresa = {
+        empresaId: empresa.id,
+        nome: empresa.nome,
+        email: empresa.email,
+        isAdmin: true,
+      };
+      return next();
+    } catch (err) {
+      console.error('[auth/desktop]', err);
+      return res.status(500).json({ error: 'Erro ao inicializar empresa local' });
+    }
+  }
+
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Token não fornecido' });
@@ -39,11 +113,34 @@ async function autenticar(req, res, next) {
   const token = authHeader.split(' ')[1];
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.empresa = payload;
+    const empresa = await prisma.empresa.findUnique({
+      where: { id: payload.empresaId },
+      select: { id: true, nome: true, email: true, ativo: true, isAdmin: true },
+    });
+    if (!empresa) {
+      return res.status(401).json({ error: 'Sessão inválida' });
+    }
+    if (!empresa.ativo) {
+      return res.status(403).json({ error: 'Conta bloqueada. Entre em contato com o administrador.' });
+    }
+    req.empresa = {
+      ...payload,
+      empresaId: empresa.id,
+      nome: empresa.nome,
+      email: empresa.email,
+      isAdmin: empresa.isAdmin,
+    };
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Token inválido ou expirado' });
   }
+}
+
+function exigirAdmin(req, res, next) {
+  if (!req.empresa || !req.empresa.isAdmin) {
+    return res.status(403).json({ error: 'Acesso restrito a administradores' });
+  }
+  next();
 }
 
 // ─────────────────────────────────────────────
@@ -84,22 +181,7 @@ router.post('/login', loginLimiter, async (req, res) => {
 // POST /api/auth/convite/criar
 // Protegida — requer JWT com isAdmin: true
 // ─────────────────────────────────────────────
-router.post('/convite/criar', async (req, res) => {
-  // Valida token admin
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Token não fornecido' });
-  }
-  let payload;
-  try {
-    payload = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
-  } catch {
-    return res.status(401).json({ error: 'Token inválido ou expirado' });
-  }
-  if (!payload.isAdmin) {
-    return res.status(403).json({ error: 'Acesso restrito a administradores' });
-  }
-
+router.post('/convite/criar', apenasModoServidor, autenticar, exigirAdmin, async (req, res) => {
   try {
     const { email, nomeEmpresa } = req.body;
     if (!email || !nomeEmpresa) {
@@ -135,7 +217,7 @@ router.post('/convite/criar', async (req, res) => {
 // POST /api/auth/cadastro
 // Cria empresa a partir de um convite válido
 // ─────────────────────────────────────────────
-router.post('/cadastro', async (req, res) => {
+router.post('/cadastro', apenasModoServidor, cadastroLimiter, async (req, res) => {
   try {
     const { token, nome, senha } = req.body;
     if (!token || !nome || !senha) {
@@ -155,18 +237,24 @@ router.post('/cadastro', async (req, res) => {
 
     const passwordHash = await bcrypt.hash(senha, 10);
 
-    const empresa = await prisma.empresa.create({
-      data: {
-        nome,
-        email: convite.email,
-        passwordHash,
-      },
-    });
+    const empresa = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.convite.updateMany({
+        where: { id: convite.id, usado: false, expiresAt: { gt: new Date() } },
+        data: { usado: true },
+      });
+      if (claimed.count === 0) {
+        const erro = new Error('Convite já utilizado ou expirado');
+        erro.code = 'CONVITE_JA_USADO';
+        throw erro;
+      }
 
-    // Marca convite como usado
-    await prisma.convite.update({
-      where: { id: convite.id },
-      data: { usado: true },
+      return tx.empresa.create({
+        data: {
+          nome,
+          email: convite.email,
+          passwordHash,
+        },
+      });
     });
 
     const jwtToken = gerarToken(empresa);
@@ -175,6 +263,12 @@ router.post('/cadastro', async (req, res) => {
       empresa: { id: empresa.id, nome: empresa.nome, email: empresa.email },
     });
   } catch (err) {
+    if (err.code === 'CONVITE_JA_USADO') {
+      return res.status(400).json({ error: 'Convite já utilizado ou expirado' });
+    }
+    if (err.code === 'P2002') {
+      return res.status(400).json({ error: 'Já existe uma empresa cadastrada com este email' });
+    }
     console.error('[auth/cadastro]', err);
     return res.status(500).json({ error: 'Erro interno do servidor' });
   }
@@ -184,21 +278,7 @@ router.post('/cadastro', async (req, res) => {
 // GET /api/auth/convites
 // Lista todos os convites — requer isAdmin
 // ─────────────────────────────────────────────
-router.get('/convites', async (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Token não fornecido' });
-  }
-  let payload;
-  try {
-    payload = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
-  } catch {
-    return res.status(401).json({ error: 'Token inválido ou expirado' });
-  }
-  if (!payload.isAdmin) {
-    return res.status(403).json({ error: 'Acesso restrito a administradores' });
-  }
-
+router.get('/convites', apenasModoServidor, autenticar, exigirAdmin, async (req, res) => {
   try {
     const convites = await prisma.convite.findMany({
       orderBy: { criadoEm: 'desc' },
@@ -214,21 +294,7 @@ router.get('/convites', async (req, res) => {
 // GET /api/auth/empresas
 // Lista todas as empresas não-admin — requer isAdmin
 // ─────────────────────────────────────────────
-router.get('/empresas', async (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Token não fornecido' });
-  }
-  let payload;
-  try {
-    payload = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
-  } catch {
-    return res.status(401).json({ error: 'Token inválido ou expirado' });
-  }
-  if (!payload.isAdmin) {
-    return res.status(403).json({ error: 'Acesso restrito a administradores' });
-  }
-
+router.get('/empresas', apenasModoServidor, autenticar, exigirAdmin, async (req, res) => {
   try {
     const empresas = await prisma.empresa.findMany({
       where: { isAdmin: false },
@@ -246,21 +312,7 @@ router.get('/empresas', async (req, res) => {
 // PUT /api/auth/empresas/:id/status
 // Ativa ou bloqueia uma empresa — requer isAdmin
 // ─────────────────────────────────────────────
-router.put('/empresas/:id/status', async (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Token não fornecido' });
-  }
-  let payload;
-  try {
-    payload = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
-  } catch {
-    return res.status(401).json({ error: 'Token inválido ou expirado' });
-  }
-  if (!payload.isAdmin) {
-    return res.status(403).json({ error: 'Acesso restrito a administradores' });
-  }
-
+router.put('/empresas/:id/status', apenasModoServidor, autenticar, exigirAdmin, async (req, res) => {
   try {
     const { ativo } = req.body;
     if (typeof ativo !== 'boolean') {
@@ -323,6 +375,14 @@ router.put('/me', autenticar, async (req, res) => {
       data: { nome, email },
     });
 
+    if (config.isDesktopMode()) {
+      limparCacheEmpresaLocal();
+      return res.json({
+        token: null,
+        empresa: { id: empresa.id, nome: empresa.nome, email: empresa.email, isAdmin: true },
+      });
+    }
+
     const token = gerarToken(empresa);
     return res.json({
       token,
@@ -338,7 +398,7 @@ router.put('/me', autenticar, async (req, res) => {
 // PUT /api/auth/senha
 // Altera a senha da empresa autenticada
 // ─────────────────────────────────────────────
-router.put('/senha', autenticar, async (req, res) => {
+router.put('/senha', apenasModoServidor, autenticar, async (req, res) => {
   try {
     const { senhaAtual, novaSenha } = req.body;
     if (!senhaAtual || !novaSenha) {
@@ -372,3 +432,6 @@ router.put('/senha', autenticar, async (req, res) => {
 
 module.exports = router;
 module.exports.autenticar = autenticar;
+module.exports.exigirAdmin = exigirAdmin;
+module.exports.garantirEmpresaLocal = garantirEmpresaLocal;
+module.exports.limparCacheEmpresaLocal = limparCacheEmpresaLocal;

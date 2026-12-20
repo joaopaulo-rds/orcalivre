@@ -953,11 +953,13 @@ function ModalDetalhamentoBP({ codigo, descricao, onClose }: ModalDetalhamentoBP
 interface ModalEditarItemProps {
   item: OrcamentoItemNode;
   orcamentoId: string;
+  uf: string;
+  desonerado: boolean;
   onClose: () => void;
   onSalvo: (msg: string) => void;
 }
 
-function ModalEditarItem({ item, orcamentoId, onClose, onSalvo }: ModalEditarItemProps) {
+function ModalEditarItem({ item, orcamentoId, uf, desonerado, onClose, onSalvo }: ModalEditarItemProps) {
   const queryClient = useQueryClient();
   const [descricao, setDescricao] = useState(item.descricao || '');
   const [unidade, setUnidade] = useState(item.unidade || '');
@@ -992,7 +994,7 @@ function ModalEditarItem({ item, orcamentoId, onClose, onSalvo }: ModalEditarIte
           const comp = (res.composicoes || [])[0];
           if (comp) setInsumos(comp.insumos || []);
         } else if (isSinapi && item.codigo) {
-          const detalhe = await sinapiApi.detalheComposicao(item.codigo, 'GO');
+          const detalhe = await sinapiApi.detalheComposicao(item.codigo, uf, desonerado);
           setInsumos((detalhe.itens || []).map((it: {
             itemTipo: string; itemCodigo: string; itemDescricao?: string;
             unidade?: string; coeficiente: string | number; precoUnitario?: string | number | null; usouFallbackSP?: boolean;
@@ -2327,6 +2329,8 @@ export default function OrcamentoPage() {
         <ModalEditarItem
           item={editandoItem}
           orcamentoId={orcamentoId}
+          uf={orc?.estado ?? 'SP'}
+          desonerado={orc?.desonerado ?? false}
           onClose={() => setEditandoItem(null)}
           onSalvo={(msg) => {
             setEditandoItem(null);

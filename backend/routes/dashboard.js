@@ -18,6 +18,12 @@ const express = require('express');
 const { param, validationResult } = require('express-validator');
 const prisma = require('../lib/prisma');
 const { autenticar } = require('./auth');
+const {
+  isMaoDeObra,
+  carregarArvoreSinapiEmLote,
+  explodirInsumosFolha,
+  construirHierarquiaAnalitica,
+} = require('../lib/sinapiResolver');
 
 const router = express.Router();
 
@@ -26,90 +32,6 @@ const validate = (req, res, next) => {
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
   next();
 };
-
-// ─── Mesma lista de PALAVRAS_MAO_DE_OBRA do Relatorios.tsx ───────────────────
-const PALAVRAS_MAO_DE_OBRA = [
-  'SERVENTE', 'PEDREIRO', 'CARPINTEIRO', 'ENCANADOR',
-  'ELETRICISTA', 'PINTOR', 'ARMADOR',
-  'HORISTA', 'ENCARGOS COMPLEMENTARES',
-  'OPERADOR', 'OFICIAL', 'AJUDANTE', 'MOTORISTA', 'VIGIA',
-  'MESTRE', 'ENCARREGADO', 'TÉCNICO', 'ENGENHEIRO', 'TOPÓGRAFO', 'AUXILIAR',
-  'CALDEIREIRO', 'MONTADOR', 'SOLDADOR', 'SERRALHEIRO',
-  'IMPERMEABILIZADOR', 'AZULEJISTA', 'GESSEIRO', 'MARMORISTA',
-  'VIDRACEIRO', 'JARDINEIRO',
-];
-
-function isMaoDeObra(descricao) {
-  const upper = (descricao ?? '').toUpperCase();
-  return PALAVRAS_MAO_DE_OBRA.some(p => upper.includes(p));
-}
-
-// ─── resolverInsumosRecursivo ─────────────────────────────────────────────────
-// Equivalente direto da função homônima de Relatorios.tsx, usando Prisma
-// em vez de chamadas HTTP. Retorna array flat de insumos folha com
-// quantidade real (coeficientes acumulados × qtdParent) e preço na UF.
-async function resolverInsumosRecursivo(
-  codigo,
-  quantidadeParent,
-  uf,
-  desonerado,
-  profundidade = 0,
-  visitados = new Set(),
-) {
-  if (profundidade > 4 || visitados.has(codigo)) return [];
-  visitados.add(codigo);
-
-  const comp = await prisma.composicao.findFirst({
-    where:   { codigoSinapi: codigo, ativo: true },
-    include: { itens: true },
-  });
-  if (!comp || !comp.itens.length) return [];
-
-  const insumoCodigos = comp.itens
-    .filter(it => it.itemTipo === 'INSUMO')
-    .map(it => it.itemCodigo);
-
-  const wherePreco = {
-    uf: (uf || 'SP').toUpperCase(),
-    ...(desonerado !== undefined && { desonerado }),
-  };
-
-  const insumosPrecos = insumoCodigos.length > 0
-    ? await prisma.insumo.findMany({
-        where:  { codigo: { in: insumoCodigos }, ativo: true },
-        select: {
-          codigo: true,
-          precos: { where: wherePreco, select: { precoUnitario: true }, take: 1 },
-        },
-      })
-    : [];
-
-  const insumoPrecoMap = new Map(
-    insumosPrecos.map(ins => [ins.codigo, Number(ins.precos[0]?.precoUnitario ?? 0)])
-  );
-
-  const resultado = [];
-  for (const it of comp.itens) {
-    const coef     = Number(it.coeficiente);
-    const qtdFilho = coef * quantidadeParent;
-    if (it.itemTipo === 'INSUMO') {
-      resultado.push({
-        itemCodigo:    it.itemCodigo,
-        itemDescricao: it.itemDescricao,
-        unidade:       it.unidade,
-        quantidade:    qtdFilho,
-        precoUnitario: insumoPrecoMap.get(it.itemCodigo) ?? 0,
-      });
-    } else if (it.itemTipo === 'COMPOSICAO') {
-      const filhos = await resolverInsumosRecursivo(
-        it.itemCodigo, qtdFilho, uf, desonerado,
-        profundidade + 1, new Set(visitados),
-      );
-      resultado.push(...filhos);
-    }
-  }
-  return resultado;
-}
 
 // ─── GET /api/dashboard/:orcamentoId ─────────────────────────────────────────
 router.get('/:orcamentoId', autenticar, [param('orcamentoId').isUUID()], validate, async (req, res) => {
@@ -176,8 +98,16 @@ router.get('/:orcamentoId', autenticar, [param('orcamentoId').isUUID()], validat
     // Single pass: cada item resolve os insumos UMA vez e alimenta AMBOS
     // os relatórios, mesma lógica de MaterialVsMaoDeObraView e
     // CurvaAbcMateriaisView em Relatorios.tsx.
-    const uf         = orc.estado ?? '';
+    const uf         = orc.estado ?? 'SP';
     const desonerado = orc.desonerado ?? false;
+
+    // Pré-carrega toda a árvore SINAPI dos itens nível 3 em lote (zero N+1)
+    const codigosRaiz = itensN3.map(i => i.codigo).filter(Boolean);
+    const sinapiCache = await carregarArvoreSinapiEmLote(codigosRaiz, {
+      uf,
+      desonerado,
+      incluirPrecos: true,
+    });
 
     // mapa capítulo → acumuladores MvMO
     const mapaCapitulo = new Map(); // capId → { mat, mdo, nao }
@@ -209,7 +139,7 @@ router.get('/:orcamentoId', autenticar, [param('orcamentoId').isUUID()], validat
       }
 
       const qtdItem = Number(item.quantidade ?? 0);
-      const insumos = await resolverInsumosRecursivo(item.codigo, qtdItem, uf, desonerado);
+      const insumos = explodirInsumosFolha(item.codigo, qtdItem, sinapiCache);
 
       if (insumos.length === 0) {
         // Sem composição analítica → fallback por descrição do item
@@ -341,24 +271,29 @@ router.get('/:orcamentoId', autenticar, [param('orcamentoId').isUUID()], validat
     };
 
     // ── 7. Composições Abertas ──────────────────────────────────────────────
-    // Itens nível 3 por capítulo. A hierarquia analítica é resolvida no
-    // frontend (Dashboard.tsx via resolverHierarquia + sinapiApi.detalheComposicao),
-    // idêntico ao ComposicoesAbertasView em Relatorios.tsx.
+    // Já inclui hierarquia analítica resolvida em lote no backend (elimina N+1 no Dashboard.tsx).
     const composicoesAbertas = capitulos.map(cap => {
       const gruposDoCapitulo = new Set(
         grupos.filter(g => g.parentId === cap.id).map(g => g.id)
       );
       const itens = itensN3
         .filter(i => gruposDoCapitulo.has(i.parentId))
-        .map(item => ({
-          id:            item.id,
-          codigo:        item.codigo,
-          descricao:     item.descricao,
-          unidade:       item.unidade,
-          quantidade:    Number(item.quantidade    ?? 0),
-          precoUnitario: Number(item.precoUnitario ?? 0),
-          total:         Number(item.total         ?? 0),
-        }));
+        .map(item => {
+          const qtd = Number(item.quantidade ?? 0);
+          const hierarquia = item.codigo
+            ? construirHierarquiaAnalitica(item.codigo, qtd, sinapiCache)
+            : [];
+          return {
+            id:            item.id,
+            codigo:        item.codigo,
+            descricao:     item.descricao,
+            unidade:       item.unidade,
+            quantidade:    qtd,
+            precoUnitario: Number(item.precoUnitario ?? 0),
+            total:         Number(item.total         ?? 0),
+            hierarquia,
+          };
+        });
       return { id: cap.id, codigo: cap.codigo, descricao: cap.descricao, itens };
     });
 

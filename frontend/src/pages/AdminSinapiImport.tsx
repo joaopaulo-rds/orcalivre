@@ -95,9 +95,11 @@ export default function AdminSinapiImport() {
     const token   = obterToken();
 
     try {
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
       const response = await fetch(`${baseUrl}/sinapi/importar`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token ?? ''}` },
+        headers,
         body: form,
       });
 

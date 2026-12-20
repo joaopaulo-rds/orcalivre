@@ -9,8 +9,11 @@
 // ============================================================
 
 const express  = require('express');
+const crypto   = require('crypto');
 const { body, param, validationResult } = require('express-validator');
 const prisma   = require('../lib/prisma');
+const { TIPOS_OBRA, STATUS_ORCAMENTO, getBatchSize } = require('../lib/config');
+const { correspondePalavras, chunkArray } = require('../lib/busca');
 const { autenticar } = require('./auth');
 
 const router = express.Router();
@@ -108,13 +111,13 @@ async function recalcularTotais(orcamentoId) {
   });
 
   const bdi = Number(orc?.bdiPercentual ?? 0);
-  const totalComBdi = totalSemBdi * (1 + bdi / 100);
+  const totalComBdi = Math.round(totalSemBdi * (1 + bdi / 100) * 100) / 100;
 
   await prisma.orcamento.update({
     where: { id: orcamentoId },
     data:  {
       totalSemBdi,
-      totalComBdi: Math.round(totalComBdi * 100) / 100,
+      totalComBdi,
     },
   });
 
@@ -161,9 +164,9 @@ async function renumerarCodigos(orcamentoId) {
 /**
  * Exclui um item e todos os seus descendentes recursivamente.
  */
-async function excluirRecursivo(itemId) {
-  const filhos = await prisma.orcamentoItem.findMany({ where: { parentId: itemId }, select: { id: true } });
-  for (const filho of filhos) await excluirRecursivo(filho.id);
+async function excluirRecursivo(itemId, orcamentoId) {
+  const filhos = await prisma.orcamentoItem.findMany({ where: { parentId: itemId, orcamentoId }, select: { id: true } });
+  for (const filho of filhos) await excluirRecursivo(filho.id, orcamentoId);
   await prisma.orcamentoItem.delete({ where: { id: itemId } });
 }
 
@@ -183,23 +186,12 @@ router.get('/', autenticar, async (req, res) => {
     const { status, clienteId, busca } = req.query;
     const empresaId = req.empresa.empresaId;
 
-    // Busca multi-palavra: AND de ORs sobre nome, numeroOrcamento e nome do cliente
-    const palavras = busca ? busca.trim().split(/\s+/).filter(p => p.length > 0) : [];
-
-    const data = await prisma.orcamento.findMany({
+    // Busca multi-palavra case-insensitive e sem acentos (compatível SQLite + PostgreSQL)
+    const todos = await prisma.orcamento.findMany({
       where: {
         empresaId,
         ...(status    && { status }),
         ...(clienteId && { clienteId }),
-        ...(palavras.length > 0 && {
-          AND: palavras.map(p => ({
-            OR: [
-              { nome:            { contains: p, mode: 'insensitive' } },
-              { numeroOrcamento: { contains: p, mode: 'insensitive' } },
-              { cliente:         { nome: { contains: p, mode: 'insensitive' } } },
-            ],
-          })),
-        }),
       },
       include: {
         cliente: { select: { id: true, nome: true } },
@@ -208,21 +200,28 @@ router.get('/', autenticar, async (req, res) => {
       orderBy: { updatedAt: 'desc' },
     });
 
+    const data = busca && String(busca).trim()
+      ? todos.filter(o => correspondePalavras([o.nome, o.numeroOrcamento, o.cliente?.nome], busca))
+      : todos;
+
     // Contar apenas itens nível 3 (composições reais) para cada orçamento
     const orcamentoIds = data.map(o => o.id);
-    const contagemNivel3 = await prisma.orcamentoItem.groupBy({
-      by: ['orcamentoId'],
-      where: {
-        orcamentoId: { in: orcamentoIds },
-        nivel: 3,
-      },
-      _count: { id: true },
-    });
-
-    // Mapear contagens por orcamentoId
-    const mapaContagem = Object.fromEntries(
-      contagemNivel3.map(c => [c.orcamentoId, c._count.id])
-    );
+    const mapaContagem = {};
+    if (orcamentoIds.length > 0) {
+      for (const loteIds of chunkArray(orcamentoIds, 200)) {
+        const contagemNivel3 = await prisma.orcamentoItem.groupBy({
+          by: ['orcamentoId'],
+          where: {
+            orcamentoId: { in: loteIds },
+            nivel: 3,
+          },
+          _count: { id: true },
+        });
+        for (const c of contagemNivel3) {
+          mapaContagem[c.orcamentoId] = c._count.id;
+        }
+      }
+    }
 
     // Substituir _count.itens pelo total de nível 3
     const dataCorrigida = data.map(o => ({
@@ -263,11 +262,15 @@ router.get('/:id', autenticar, [param('id').isUUID()], validate, async (req, res
 // ─────────────────────────────────────────────────────────
 router.post('/', autenticar, [
   body('nome').notEmpty().withMessage('Nome é obrigatório'),
-  body('tipoObra').optional().isIn(['GALPAO','CASA','REFORMA','EDIFICIO','NAO_DEFINIDO']),
+  body('tipoObra').optional().isIn(TIPOS_OBRA),
   body('bdiPercentual').optional().isFloat({ min: 0, max: 100 }),
 ], validate, async (req, res) => {
   try {
     const { clienteId, nome, tipoObra, estado, desonerado, bdiPercentual, observacoes, tipoPCI, enderecoObra, areaM2 } = req.body;
+    if (clienteId) {
+      const clienteCheck = await prisma.cliente.findFirst({ where: { id: clienteId, empresaId: req.empresa.empresaId } });
+      if (!clienteCheck) return res.status(403).json({ error: 'Acesso negado a este cliente' });
+    }
     const anoAtual = new Date().getFullYear();
     const numeroOrcamento = await gerarNumeroOrcamento(anoAtual);
     // Captura versão SINAPI ativa para registrar no orçamento
@@ -312,12 +315,20 @@ router.post('/', autenticar, [
 // ─────────────────────────────────────────────────────────
 // PUT /api/orcamentos/:id — Atualizar cabeçalho
 // ─────────────────────────────────────────────────────────
-router.put('/:id', autenticar, [param('id').isUUID()], validate, async (req, res) => {
+router.put('/:id', autenticar, [
+  param('id').isUUID(),
+  body('tipoObra').optional().isIn(TIPOS_OBRA),
+  body('status').optional().isIn(STATUS_ORCAMENTO),
+], validate, async (req, res) => {
   try {
     const existente = await verificarOrcamento(req.params.id, req.empresa.empresaId);
     if (!existente) return res.status(404).json({ error: 'Orçamento não encontrado' });
 
     const { nome, clienteId, tipoObra, estado, desonerado, bdiPercentual, status, observacoes, enderecoObra, areaM2 } = req.body;
+    if (clienteId) {
+      const clienteCheck = await prisma.cliente.findFirst({ where: { id: clienteId, empresaId: req.empresa.empresaId } });
+      if (!clienteCheck) return res.status(403).json({ error: 'Acesso negado a este cliente' });
+    }
     const orc = await prisma.orcamento.update({
       where: { id: req.params.id },
       data: {
@@ -334,11 +345,128 @@ router.put('/:id', autenticar, [param('id').isUUID()], validate, async (req, res
       },
       include: { cliente: { select: { id: true, nome: true } } },
     });
-    if (bdiPercentual !== undefined) await recalcularTotais(req.params.id);
+    if (bdiPercentual !== undefined) {
+      const totais = await recalcularTotais(req.params.id);
+      return res.json({ ...orc, totalSemBdi: totais.totalSemBdi, totalComBdi: totais.totalComBdi });
+    }
     res.json(orc);
   } catch (err) {
     if (err.code === 'P2025') return res.status(404).json({ error: 'Não encontrado' });
     res.status(500).json({ error: 'Erro ao atualizar orçamento' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────
+// POST /api/orcamentos/:id/duplicar — Duplicação transacional completa
+// Copia cabeçalho + todos os itens preservando hierarquia (nível 1 → 2 → 3)
+// ─────────────────────────────────────────────────────────
+router.post('/:id/duplicar', autenticar, [param('id').isUUID()], validate, async (req, res) => {
+  try {
+    const empresaId = req.empresa.empresaId;
+    const originalId = req.params.id;
+    const existe = await verificarOrcamento(originalId, empresaId);
+    if (!existe) return res.status(404).json({ error: 'Orçamento não encontrado' });
+
+    const anoAtual = new Date().getFullYear();
+    const batchSize = getBatchSize();
+
+    const resultado = await prisma.$transaction(async (tx) => {
+      const original = await tx.orcamento.findUnique({
+        where: { id: originalId },
+        include: {
+          itens: { orderBy: [{ nivel: 'asc' }, { ordem: 'asc' }] },
+        },
+      });
+      if (!original) return null;
+
+      // Calcula nome incremental único dentro da empresa
+      const nomeBase = original.nome.replace(/ \(cópia(?: \d+)?\)$/, '');
+      const existentes = await tx.orcamento.findMany({
+        where: { empresaId },
+        select: { nome: true },
+      });
+      const nomesSet = new Set(existentes.map(o => o.nome));
+      let nomeNovo = `${nomeBase} (cópia)`;
+      let sufixo = 2;
+      while (nomesSet.has(nomeNovo)) {
+        nomeNovo = `${nomeBase} (cópia ${sufixo})`;
+        sufixo++;
+      }
+
+      // Gera novo número sequencial dentro da transação
+      const contador = await tx.contadorOrcamento.upsert({
+        where:  { ano: anoAtual },
+        update: { ultimoSequencial: { increment: 1 } },
+        create: { ano: anoAtual, ultimoSequencial: 1 },
+      });
+      const numeroOrcamento = `${anoAtual}-${String(contador.ultimoSequencial).padStart(4, '0')}`;
+
+      const novoOrc = await tx.orcamento.create({
+        data: {
+          clienteId:          original.clienteId,
+          nome:               nomeNovo,
+          tipoObra:           original.tipoObra,
+          estado:             original.estado,
+          desonerado:         original.desonerado,
+          bdiPercentual:      original.bdiPercentual,
+          totalSemBdi:        original.totalSemBdi,
+          totalComBdi:        original.totalComBdi,
+          status:             'RASCUNHO',
+          observacoes:        original.observacoes,
+          enderecoObra:       original.enderecoObra,
+          areaM2:             original.areaM2,
+          numeroOrcamento,
+          empresaId,
+          mesReferenceSinapi: original.mesReferenceSinapi,
+          anoReferenceSinapi: original.anoReferenceSinapi,
+        },
+        include: { cliente: { select: { id: true, nome: true } } },
+      });
+
+      // Pré-gera UUIDs para manter integridade de parentId em lotes por nível
+      const mapaIds = new Map();
+      for (const item of original.itens) {
+        mapaIds.set(item.id, crypto.randomUUID());
+      }
+
+      const niveis = [1, 2, 3];
+      let qtdNivel3 = 0;
+      for (const nivel of niveis) {
+        const doNivel = original.itens
+          .filter(i => i.nivel === nivel)
+          .map(item => ({
+            id:             mapaIds.get(item.id),
+            orcamentoId:    novoOrc.id,
+            parentId:       item.parentId ? (mapaIds.get(item.parentId) ?? null) : null,
+            nivel:          item.nivel,
+            ordem:          item.ordem,
+            codigo:         item.codigo,
+            descricao:      item.descricao,
+            unidade:        item.unidade,
+            quantidade:     item.quantidade,
+            precoUnitario:  item.precoUnitario,
+            total:          item.total,
+            insumoId:       item.insumoId,
+            confiancaMatch: item.confiancaMatch,
+            scoreMatch:     item.scoreMatch,
+            pareadoAuto:    item.pareadoAuto,
+            origemWizard:   item.origemWizard,
+          }));
+        if (nivel === 3) qtdNivel3 = doNivel.length;
+
+        for (const chunk of chunkArray(doNivel, batchSize)) {
+          await tx.orcamentoItem.createMany({ data: chunk });
+        }
+      }
+
+      return { ...novoOrc, _count: { itens: qtdNivel3 } };
+    });
+
+    if (!resultado) return res.status(404).json({ error: 'Orçamento não encontrado' });
+    res.status(201).json(resultado);
+  } catch (err) {
+    console.error('[orcamentos POST /:id/duplicar]', err);
+    res.status(500).json({ error: 'Erro ao duplicar orçamento' });
   }
 });
 
@@ -476,7 +604,7 @@ router.put('/:id/itens/:itemId', autenticar, [
     }
 
     const { descricao, unidade, codigo, ordem, quantidade, precoUnitario, insumoId } = req.body;
-    const atual = await prisma.orcamentoItem.findUnique({ where: { id: req.params.itemId } });
+    const atual = await prisma.orcamentoItem.findFirst({ where: { id: req.params.itemId, orcamentoId: req.params.id } });
     if (!atual) return res.status(404).json({ error: 'Item não encontrado' });
 
     const item = await prisma.orcamentoItem.update({
@@ -506,6 +634,120 @@ router.put('/:id/itens/:itemId', autenticar, [
 });
 
 // ─────────────────────────────────────────────────────────
+// POST /api/orcamentos/:id/duplicar — Duplicação transacional completa
+// Copia cabeçalho + todos os itens preservando hierarquia (nível 1 → 2 → 3)
+// ─────────────────────────────────────────────────────────
+router.post('/:id/duplicar', autenticar, [param('id').isUUID()], validate, async (req, res) => {
+  try {
+    const empresaId = req.empresa.empresaId;
+    const originalId = req.params.id;
+    const existe = await verificarOrcamento(originalId, empresaId);
+    if (!existe) return res.status(404).json({ error: 'Orçamento não encontrado' });
+
+    const anoAtual = new Date().getFullYear();
+    const batchSize = getBatchSize();
+
+    const resultado = await prisma.$transaction(async (tx) => {
+      const original = await tx.orcamento.findUnique({
+        where: { id: originalId },
+        include: {
+          itens: { orderBy: [{ nivel: 'asc' }, { ordem: 'asc' }] },
+        },
+      });
+      if (!original) return null;
+
+      // Calcula nome incremental único dentro da empresa
+      const nomeBase = original.nome.replace(/ \(cópia(?: \d+)?\)$/, '');
+      const existentes = await tx.orcamento.findMany({
+        where: { empresaId },
+        select: { nome: true },
+      });
+      const nomesSet = new Set(existentes.map(o => o.nome));
+      let nomeNovo = `${nomeBase} (cópia)`;
+      let sufixo = 2;
+      while (nomesSet.has(nomeNovo)) {
+        nomeNovo = `${nomeBase} (cópia ${sufixo})`;
+        sufixo++;
+      }
+
+      // Gera novo número sequencial dentro da transação
+      const contador = await tx.contadorOrcamento.upsert({
+        where:  { ano: anoAtual },
+        update: { ultimoSequencial: { increment: 1 } },
+        create: { ano: anoAtual, ultimoSequencial: 1 },
+      });
+      const numeroOrcamento = `${anoAtual}-${String(contador.ultimoSequencial).padStart(4, '0')}`;
+
+      const novoOrc = await tx.orcamento.create({
+        data: {
+          clienteId:          original.clienteId,
+          nome:               nomeNovo,
+          tipoObra:           original.tipoObra,
+          estado:             original.estado,
+          desonerado:         original.desonerado,
+          bdiPercentual:      original.bdiPercentual,
+          totalSemBdi:        original.totalSemBdi,
+          totalComBdi:        original.totalComBdi,
+          status:             'RASCUNHO',
+          observacoes:        original.observacoes,
+          enderecoObra:       original.enderecoObra,
+          areaM2:             original.areaM2,
+          numeroOrcamento,
+          empresaId,
+          mesReferenceSinapi: original.mesReferenceSinapi,
+          anoReferenceSinapi: original.anoReferenceSinapi,
+        },
+        include: { cliente: { select: { id: true, nome: true } } },
+      });
+
+      // Pré-gera UUIDs para manter integridade de parentId em lotes por nível
+      const mapaIds = new Map();
+      for (const item of original.itens) {
+        mapaIds.set(item.id, crypto.randomUUID());
+      }
+
+      const niveis = [1, 2, 3];
+      let qtdNivel3 = 0;
+      for (const nivel of niveis) {
+        const doNivel = original.itens
+          .filter(i => i.nivel === nivel)
+          .map(item => ({
+            id:             mapaIds.get(item.id),
+            orcamentoId:    novoOrc.id,
+            parentId:       item.parentId ? (mapaIds.get(item.parentId) ?? null) : null,
+            nivel:          item.nivel,
+            ordem:          item.ordem,
+            codigo:         item.codigo,
+            descricao:      item.descricao,
+            unidade:        item.unidade,
+            quantidade:     item.quantidade,
+            precoUnitario:  item.precoUnitario,
+            total:          item.total,
+            insumoId:       item.insumoId,
+            confiancaMatch: item.confiancaMatch,
+            scoreMatch:     item.scoreMatch,
+            pareadoAuto:    item.pareadoAuto,
+            origemWizard:   item.origemWizard,
+          }));
+        if (nivel === 3) qtdNivel3 = doNivel.length;
+
+        for (const chunk of chunkArray(doNivel, batchSize)) {
+          await tx.orcamentoItem.createMany({ data: chunk });
+        }
+      }
+
+      return { ...novoOrc, _count: { itens: qtdNivel3 } };
+    });
+
+    if (!resultado) return res.status(404).json({ error: 'Orçamento não encontrado' });
+    res.status(201).json(resultado);
+  } catch (err) {
+    console.error('[orcamentos POST /:id/duplicar]', err);
+    res.status(500).json({ error: 'Erro ao duplicar orçamento' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────
 // DELETE /api/orcamentos/:id/itens/:itemId
 // ─────────────────────────────────────────────────────────
 router.delete('/:id/itens/:itemId', autenticar, [
@@ -516,9 +758,9 @@ router.delete('/:id/itens/:itemId', autenticar, [
       return res.status(404).json({ error: 'Orçamento não encontrado' });
     }
 
-    const item = await prisma.orcamentoItem.findUnique({ where: { id: req.params.itemId } });
+    const item = await prisma.orcamentoItem.findFirst({ where: { id: req.params.itemId, orcamentoId: req.params.id } });
     if (!item) return res.status(404).json({ error: 'Item não encontrado' });
-    await excluirRecursivo(req.params.itemId);
+    await excluirRecursivo(req.params.itemId, req.params.id);
     await recalcularTotais(req.params.id);
     res.status(204).send();
   } catch { res.status(500).json({ error: 'Erro ao excluir item' }); }
@@ -537,9 +779,20 @@ router.post('/:id/itens/reordenar', autenticar, [param('id').isUUID()], validate
     const { itens } = req.body;
     if (!Array.isArray(itens)) return res.status(400).json({ error: 'itens deve ser array' });
 
+    const uniqueIds = [...new Set(itens.map(i => i?.id).filter(Boolean))];
+    if (uniqueIds.length !== itens.length) {
+      return res.status(400).json({ error: 'Lista de itens contém IDs inválidos ou duplicados' });
+    }
+    const count = await prisma.orcamentoItem.count({
+      where: { id: { in: uniqueIds }, orcamentoId: req.params.id },
+    });
+    if (count !== uniqueIds.length) {
+      return res.status(403).json({ error: 'Um ou mais itens não pertencem a este orçamento' });
+    }
+
     await prisma.$transaction(
       itens.map(({ id, ordem }) =>
-        prisma.orcamentoItem.update({ where: { id }, data: { ordem: Number(ordem) } })
+        prisma.orcamentoItem.updateMany({ where: { id, orcamentoId: req.params.id }, data: { ordem: Number(ordem) } })
       )
     );
     res.json({ ok: true, atualizados: itens.length });
@@ -573,29 +826,32 @@ router.post('/:id/itens/:itemId/vincular-insumo', autenticar, [
 ], validate, async (req, res) => {
   try {
     const orcamentoId = req.params.id;
-    if (!await verificarOrcamento(orcamentoId, req.empresa.empresaId)) {
+    const orcamento = await verificarOrcamento(orcamentoId, req.empresa.empresaId);
+    if (!orcamento) {
       return res.status(404).json({ error: 'Orçamento não encontrado' });
     }
 
-    const { insumoId, desonerado = true } = req.body;
+    const { insumoId } = req.body;
+    const uf = String(req.body.uf || orcamento.estado || 'SP').toUpperCase();
+    const desoneradoBool = req.body.desonerado !== undefined ? Boolean(req.body.desonerado) : Boolean(orcamento.desonerado);
 
     const insumo = await prisma.insumo.findUnique({
       where:   { id: insumoId },
-      include: { precos: { orderBy: { createdAt: 'desc' }, take: 1 } },
+      include: { precos: { where: { uf: { in: [uf, 'SP'] }, desonerado: desoneradoBool } } },
     });
     if (!insumo) return res.status(404).json({ error: 'Insumo não encontrado' });
 
-    // Tenta usar relação precos (nova estrutura), com fallback para campos legados
-    const precoReg = insumo.precos?.[0];
-    const preco = precoReg
-      ? (desonerado
-          ? Number(precoReg.precoDesonerado ?? precoReg.precoNaoDesonerado ?? precoReg.precoUnitario ?? 0)
-          : Number(precoReg.precoNaoDesonerado ?? precoReg.precoUnitario ?? 0))
-      : (desonerado
-          ? Number(insumo.precoDesonerado ?? insumo.precoNaoDesonerado ?? 0)
-          : Number(insumo.precoNaoDesonerado ?? 0));
+    const precoUF = insumo.precos.find(p => p.uf === uf && p.precoUnitario != null);
+    const precoSP = insumo.precos.find(p => p.uf === 'SP' && p.precoUnitario != null);
+    const preco = precoUF
+      ? Number(precoUF.precoUnitario)
+      : precoSP
+        ? Number(precoSP.precoUnitario)
+        : (desoneradoBool
+            ? Number(insumo.precoDesonerado ?? insumo.precoNaoDesonerado ?? 0)
+            : Number(insumo.precoNaoDesonerado ?? 0));
 
-    const itemAlvo = await prisma.orcamentoItem.findUnique({ where: { id: req.params.itemId } });
+    const itemAlvo = await prisma.orcamentoItem.findFirst({ where: { id: req.params.itemId, orcamentoId } });
     if (!itemAlvo) return res.status(404).json({ error: 'Item não encontrado' });
 
     // ── Nível 3: atualizar o próprio item (comportamento original) ──
@@ -933,8 +1189,8 @@ router.post('/:id/atualizar-precos-sinapi', autenticar, [param('id').isUUID()], 
       });
     }
 
-    const totalAtual     = Math.round(previewItens.reduce((a, i) => a + i.precoAtual, 0) * 100) / 100;
-    const totalNovo      = Math.round(previewItens.reduce((a, i) => a + i.precoNovo,  0) * 100) / 100;
+    const totalAtual     = Math.round(previewItens.reduce((a, i) => a + i.precoAtual * (i.quantidade ?? 0), 0) * 100) / 100;
+    const totalNovo      = Math.round(previewItens.reduce((a, i) => a + i.precoNovo  * (i.quantidade ?? 0), 0) * 100) / 100;
     const diferencaTotal = Math.round((totalNovo - totalAtual) * 100) / 100;
 
     // ── MODO PREVIEW (padrão) ──────────────────────────────────────────

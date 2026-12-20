@@ -1,26 +1,48 @@
-// lib/prisma.js — Singleton do cliente Prisma com retry automático para falhas de conexão
+// lib/prisma.js — Singleton dual do cliente Prisma (SQLite + PostgreSQL) com retry e reconnect
 'use strict';
-const { PrismaClient } = require('@prisma/client');
+const path = require('path');
+const config = require('./config');
+
+function carregarPrismaClientClass() {
+  if (config.isSqlite()) {
+    const caminhoSqlite = path.resolve(__dirname, '..', 'node_modules', '.prisma', 'client-sqlite');
+    try {
+      return require(caminhoSqlite).PrismaClient;
+    } catch (err) {
+      console.warn(
+        '[prisma] Client SQLite dedicado não encontrado em .prisma/client-sqlite; ' +
+        'rode "npm run prisma:generate:sqlite". Tentando fallback @prisma/client...',
+        err.code || err.message
+      );
+    }
+  }
+  return require('@prisma/client').PrismaClient;
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Códigos de erro Prisma e mensagens de rede que justificam nova tentativa
-const ERROS_RETENTAVEIS = new Set(['P2024']); // P2024 = pool timeout
+// Códigos de erro Prisma e mensagens que justificam nova tentativa
+const ERROS_RETENTAVEIS = new Set(['P2024', 'P1008']); // pool timeout / operations timed out
 function ehRetentavel(err) {
+  const msg = err?.message || '';
   return (
-    ERROS_RETENTAVEIS.has(err.code) ||
-    err.message?.includes('ECONNRESET') ||
-    err.message?.includes('Connection pool timeout')
+    ERROS_RETENTAVEIS.has(err?.code) ||
+    msg.includes('ECONNRESET') ||
+    msg.includes('Connection pool timeout') ||
+    msg.includes('SQLITE_BUSY') ||
+    msg.includes('database is locked')
   );
 }
 
-function buildPrisma() {
-  const base = new PrismaClient({
+function criarInstancia() {
+  config.configurarAmbienteBanco();
+  const PrismaClient = carregarPrismaClientClass();
+  const baseClient = new PrismaClient({
     log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
   });
 
-  // Middleware de query: tenta até 3 vezes com 1s de intervalo em caso de falha de conexão
-  return base.$extends({
+  // Extensão de query: retenta até 3 vezes em caso de falha transitória de conexão / lock
+  const extendedClient = baseClient.$extends({
     query: {
       async $allOperations({ operation, model, args, query }) {
         const MAX_TENTATIVAS = 3;
@@ -31,9 +53,9 @@ function buildPrisma() {
             if (ehRetentavel(err) && tentativa < MAX_TENTATIVAS) {
               console.warn(
                 `[prisma] ${model ?? '?'}.${operation} → tentativa ${tentativa}/${MAX_TENTATIVAS} falhou ` +
-                `(${err.code ?? err.message?.slice(0, 60)}). Retentando em 1s...`
+                `(${err.code ?? err.message?.slice(0, 60)}). Retentando em 500ms...`
               );
-              await sleep(1000);
+              await sleep(500);
               continue;
             }
             throw err;
@@ -42,12 +64,67 @@ function buildPrisma() {
       },
     },
   });
+
+  return { baseClient, extendedClient };
 }
 
-const prisma = global.prisma ?? buildPrisma();
-
-if (process.env.NODE_ENV !== 'production') {
-  global.prisma = prisma;
+let state = global.__obrasmaisPrismaState;
+if (!state) {
+  state = criarInstancia();
+  if (process.env.NODE_ENV !== 'production') {
+    global.__obrasmaisPrismaState = state;
+  }
 }
 
-module.exports = prisma;
+async function aplicarPragmasSqlite(baseClient) {
+  if (!config.isSqlite()) return;
+  try {
+    await baseClient.$queryRawUnsafe('PRAGMA journal_mode = WAL;');
+    await baseClient.$queryRawUnsafe('PRAGMA busy_timeout = 5000;');
+    await baseClient.$queryRawUnsafe('PRAGMA foreign_keys = ON;');
+  } catch (err) {
+    console.warn('[prisma] Aviso ao aplicar PRAGMAs SQLite:', err.message);
+  }
+}
+
+async function inicializarBanco() {
+  await aplicarPragmasSqlite(state.baseClient);
+}
+
+async function disconnectPrisma() {
+  if (state?.baseClient) {
+    await state.baseClient.$disconnect();
+  }
+}
+
+async function reconnectPrisma() {
+  state = criarInstancia();
+  if (process.env.NODE_ENV !== 'production') {
+    global.__obrasmaisPrismaState = state;
+  }
+  await aplicarPragmasSqlite(state.baseClient);
+  return proxy;
+}
+
+const helpers = {
+  inicializarBanco,
+  disconnectPrisma,
+  reconnectPrisma,
+  getBaseClient: () => state.baseClient,
+};
+
+const proxy = new Proxy(helpers, {
+  get(target, prop, receiver) {
+    if (prop in target) {
+      return target[prop];
+    }
+    const client = state.extendedClient;
+    const value = client[prop];
+    if (typeof value === 'function') {
+      return value.bind(client);
+    }
+    return value;
+  },
+});
+
+module.exports = proxy;

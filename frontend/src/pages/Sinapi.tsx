@@ -48,77 +48,23 @@ function ModalDetalhe({ codigo, uf, desonerado, onFechar }: ModalDetalheProps) {
   const [temItensSemPreco, setTemItensSemPreco] = useState(false)
 
   useEffect(() => {
-    async function buscarPrecosItens(itens: NonNullable<Composicao['itens']>, ufBusca: string) {
-      if (!itens || itens.length === 0) return
-      const mapa: Record<string, { preco: string | null; fallback: boolean }> = {}
-
-      await Promise.all(itens.map(async (item) => {
-        try {
-          let precoEncontrado: string | null = null
-          let usouFallback = false
-
-          if (item.itemTipo === 'INSUMO') {
-            // Busca por código EXATO no estado selecionado
-            const insumo = await sinapiApi.buscarInsumoPorCodigo(item.itemCodigo, ufBusca, desonerado)
-            precoEncontrado = insumo?.precoUnitario ?? null
-
-            // Fallback SP se não tiver preço no estado
-            if (!precoEncontrado && ufBusca !== 'SP') {
-              const insumoSP = await sinapiApi.buscarInsumoPorCodigo(item.itemCodigo, 'SP', desonerado)
-              if (insumoSP?.precoUnitario) {
-                precoEncontrado = insumoSP.precoUnitario
-                usouFallback = true
-              }
-            }
-          } else {
-            // Composição filha — busca por detalhe (já usa código exato na rota)
-            try {
-              const comp = await sinapiApi.detalheComposicao(item.itemCodigo, ufBusca, desonerado)
-              const preco = comp.precoTotal ?? comp.precoUnitario
-              precoEncontrado = preco ? String(preco) : null
-            } catch { precoEncontrado = null }
-
-            // Fallback SP para composição filha
-            if (!precoEncontrado && ufBusca !== 'SP') {
-              try {
-                const compSP = await sinapiApi.detalheComposicao(item.itemCodigo, 'SP', desonerado)
-                const precoSP = compSP.precoTotal ?? compSP.precoUnitario
-                if (precoSP) {
-                  precoEncontrado = String(precoSP)
-                  usouFallback = true
-                }
-              } catch { /* sem preço nem em SP */ }
-            }
-          }
-
-          mapa[item.itemCodigo] = { preco: precoEncontrado, fallback: usouFallback }
-        } catch {
-          mapa[item.itemCodigo] = { preco: null, fallback: false }
-        }
-      }))
-
-      const algumSemPreco = Object.values(mapa).some(v => v.preco === null)
-      setTemItensSemPreco(algumSemPreco)
-      setPrecosItens(mapa)
-    }
-
     async function carregar() {
       try {
         setCarregando(true)
         const data = await sinapiApi.detalheComposicao(codigo, uf, desonerado)
-        if (!data.precoTotal && uf !== 'SP') {
-          const dataSP = await sinapiApi.detalheComposicao(codigo, 'SP', desonerado)
-          setComposicao({
-            ...data,
-            precoTotal: dataSP.precoTotal,
-            precoFallbackSP: String(dataSP.precoTotal ?? ''),
-            usouFallbackSP: true,
-          })
-        } else {
-          setComposicao(data)
+        setComposicao(data)
+
+        // Preços e flags de fallback SP já vêm enriquecidos em lote pelo backend
+        const itens = data.itens ?? []
+        const mapa: Record<string, { preco: string | null; fallback: boolean }> = {}
+        for (const item of itens) {
+          mapa[item.itemCodigo] = {
+            preco: item.precoUnitario != null ? String(item.precoUnitario) : null,
+            fallback: Boolean(item.usouFallbackSP),
+          }
         }
-        // Buscar preços no estado selecionado, com fallback SP
-        await buscarPrecosItens(data.itens ?? [], uf)
+        setTemItensSemPreco(Object.values(mapa).some(v => v.preco === null))
+        setPrecosItens(mapa)
       } catch {
         setErro('Erro ao carregar detalhamento')
       } finally {
@@ -285,39 +231,19 @@ export default function Sinapi() {
           limit: LIMIT,
         })
 
-        const itensComFallback: ItemTabela[] = []
-        const indicesSemPreco: number[] = []
+        const itensComFallback: ItemTabela[] = resp.data.map((insumo: Insumo) => ({
+          id: insumo.id,
+          codigo: insumo.codigo,
+          descricao: insumo.descricao,
+          unidade: insumo.unidade ?? '—',
+          classificacao: insumo.classificacao,
+          precoUnitario: insumo.precoUnitario,
+          precoFallbackSP: insumo.precoFallbackSP ?? null,
+          usouFallbackSP: Boolean(insumo.usouFallbackSP),
+          tipo: 'insumos' as TipoBusca,
+        }))
 
-        resp.data.forEach((insumo: Insumo, idx: number) => {
-          itensComFallback.push({
-            id: insumo.id,
-            codigo: insumo.codigo,
-            descricao: insumo.descricao,
-            unidade: insumo.unidade ?? '—',
-            classificacao: insumo.classificacao,
-            precoUnitario: insumo.precoUnitario,
-            precoFallbackSP: null,
-            usouFallbackSP: false,
-            tipo: 'insumos' as TipoBusca,
-          })
-          if (insumo.precoUnitario === null) indicesSemPreco.push(idx)
-        })
-
-        if (indicesSemPreco.length > 0 && uf !== 'SP') {
-          await Promise.all(
-            indicesSemPreco.map(async (idx) => {
-              const codigo = itensComFallback[idx].codigo
-              const respSP = await sinapiApi.buscarInsumos({ busca: codigo, uf: 'SP', desonerado, limit: 40 })
-              const match = respSP.data.find(i => i.codigo === codigo)
-              if (match?.precoUnitario) {
-                itensComFallback[idx].precoFallbackSP = match.precoUnitario
-                itensComFallback[idx].usouFallbackSP = true
-              }
-            })
-          )
-        }
-
-        setItens([...itensComFallback])
+        setItens(itensComFallback)
         setTotal(resp.meta.total)
         setTotalPages(resp.meta.totalPages)
       } else {
@@ -330,44 +256,20 @@ export default function Sinapi() {
           limit: LIMIT,
         })
 
-        const itensComFallback: ItemTabela[] = []
-        const indicesSemPreco: number[] = []
+        const itensComFallback: ItemTabela[] = resp.data.map((comp: Composicao) => ({
+          id: comp.id,
+          codigo: comp.codigoSinapi,
+          descricao: comp.descricao,
+          unidade: comp.unidade,
+          classificacao: comp.classificacao,
+          precoUnitario: comp.precoUnitario,
+          precoFallbackSP: comp.precoFallbackSP ?? null,
+          usouFallbackSP: Boolean(comp.usouFallbackSP),
+          tipo: 'composicoes' as TipoBusca,
+          codigoOriginal: comp.codigoSinapi,
+        }))
 
-        resp.data.forEach((comp: Composicao, idx: number) => {
-          itensComFallback.push({
-            id: comp.id,
-            codigo: comp.codigoSinapi,
-            descricao: comp.descricao,
-            unidade: comp.unidade,
-            classificacao: comp.classificacao,
-            precoUnitario: comp.precoUnitario,
-            precoFallbackSP: null,
-            usouFallbackSP: false,
-            tipo: 'composicoes' as TipoBusca,
-            codigoOriginal: comp.codigoSinapi,
-          })
-          if (comp.precoUnitario === null) indicesSemPreco.push(idx)
-        })
-
-        if (indicesSemPreco.length > 0 && uf !== 'SP') {
-          await Promise.all(
-            indicesSemPreco.map(async (idx) => {
-              try {
-                const codigo = itensComFallback[idx].codigo
-                const dataSP = await sinapiApi.detalheComposicao(codigo, 'SP', desonerado)
-                const precoSP = dataSP.precoTotal ?? dataSP.precoUnitario
-                if (precoSP) {
-                  itensComFallback[idx].precoFallbackSP = String(precoSP)
-                  itensComFallback[idx].usouFallbackSP = true
-                }
-              } catch {
-                // composição sem preço em SP — ignora
-              }
-            })
-          )
-        }
-
-        setItens([...itensComFallback])
+        setItens(itensComFallback)
         setTotal(resp.meta.total)
         setTotalPages(resp.meta.totalPages)
       }

@@ -5,21 +5,23 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 
-// Rotas
+// Rotas e configuração dual
+const config              = require('./lib/config');
+const prisma              = require('./lib/prisma');
+const { seedProjetosPadrao } = require('./src/scripts/seedProjetosPadrao');
 const authRouter          = require('./routes/auth');
 const clientesRouter      = require('./routes/clientes');
 const insumosRouter       = require('./routes/insumos');
 const orcamentosRouter    = require('./routes/orcamentos');
 const cronogramaRouter    = require('./routes/cronograma');
 const bdiRouter           = require('./routes/bdi');
-const calculadorasRouter  = require('./routes/calculadoras');
-const matchingRouter      = require('./routes/matching');
 const cubRouter           = require('./routes/cub');
 const composicoesRouter   = require('./routes/composicoes');
 const sinapiRouter        = require('./routes/sinapi');
 const sinapiImportRouter  = require('./routes/sinapiImport');
 const dashboardRouter     = require('./routes/dashboard');
 const basePropiaRouter    = require('./routes/basePropria');
+const backupRouter        = require('./routes/backup');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -52,6 +54,26 @@ app.get('/health', (req, res) => {
   });
 });
 
+// ─── Configuração Pública do App (desktop | server) ───────
+app.get('/api/config', async (req, res) => {
+  try {
+    const desktop = config.isDesktopMode();
+    const empresa = desktop ? await authRouter.garantirEmpresaLocal() : null;
+    res.json({
+      appMode: config.getAppMode(),
+      dbProvider: config.getDbProvider(),
+      authEnabled: !desktop,
+      backupEnabled: desktop && config.isSqlite(),
+      empresa: empresa
+        ? { id: empresa.id, nome: empresa.nome, email: empresa.email, isAdmin: true }
+        : null,
+    });
+  } catch (err) {
+    console.error('[config GET /api/config]', err);
+    res.status(500).json({ error: 'Erro ao carregar configurações do aplicativo' });
+  }
+});
+
 // ─── Rotas da API ──────────────────────────────────────────
 app.use('/api/auth',         authRouter);
 app.use('/api/clientes',     clientesRouter);
@@ -59,14 +81,13 @@ app.use('/api/insumos',      insumosRouter);
 app.use('/api/orcamentos',   orcamentosRouter);
 app.use('/api/cronograma',   cronogramaRouter);
 app.use('/api/bdi',          bdiRouter);
-app.use('/api/calculadoras', calculadorasRouter);
-app.use('/api/matching',     matchingRouter);
 app.use('/api/cub',          cubRouter);
 app.use('/api/composicoes',  composicoesRouter);
 app.use('/api/sinapi',       sinapiRouter);
 app.use('/api/sinapi',       sinapiImportRouter);
 app.use('/api/dashboard',    dashboardRouter);
 app.use('/api/base-propria', basePropiaRouter);
+app.use('/api/backup',       backupRouter);
 
 // ─── Erro 404 ──────────────────────────────────────────────
 app.use((req, res) => {
@@ -83,10 +104,35 @@ app.use((err, req, res, next) => {
 });
 
 // ─── Start ─────────────────────────────────────────────────
-app.listen(PORT, () => {
-  console.log(`\n🚀 Servidor rodando em http://localhost:${PORT}`);
-  console.log(`📦 Ambiente: ${process.env.NODE_ENV}`);
-  console.log(`🗄️  Banco: PostgreSQL via Prisma\n`);
-});
+async function iniciarServidor() {
+  if (config.isSqlite()) {
+    await prisma.inicializarBanco();
+    if (config.isDesktopMode()) {
+      await authRouter.garantirEmpresaLocal();
+      const totalProjetosCub = await prisma.cubProjetoPadrao.count();
+      if (totalProjetosCub === 0) {
+        const total = await seedProjetosPadrao(prisma, { silencioso: true });
+        console.log(`[seed] ${total} projetos-padrão ABNT NBR 12721 inseridos no banco local.`);
+      }
+    }
+  }
+
+  const labelBanco = config.isSqlite()
+    ? `SQLite (${config.resolverSqliteDbPath()})`
+    : 'PostgreSQL via Prisma';
+
+  app.listen(PORT, () => {
+    console.log(`\n🚀 Servidor rodando em http://localhost:${PORT}`);
+    console.log(`⚙️  Modo: ${config.getAppMode().toUpperCase()} | Ambiente: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`🗄️  Banco: ${labelBanco}\n`);
+  });
+}
+
+if (require.main === module) {
+  iniciarServidor().catch((err) => {
+    console.error('[FATAL] Falha ao iniciar servidor:', err);
+    process.exit(1);
+  });
+}
 
 module.exports = app;

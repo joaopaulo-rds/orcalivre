@@ -11,6 +11,12 @@ import { orcamentosApi, sinapiApi } from '../lib/api';
 import type { Orcamento, OrcamentoDetalhe, OrcamentoItemNode, FonteInsumo } from '../lib/api';
 import type { VersaoSinapi } from '../types/sinapi';
 import { useRelatorioCache } from '../hooks/useRelatorioCache';
+import { decodificarJwt, obterToken } from '../lib/auth';
+import { obterEmpresaLocalCache } from '../lib/appConfig';
+
+function getNomeResponsavel(): string {
+  return decodificarJwt(obterToken())?.nome || obterEmpresaLocalCache()?.nome || 'Responsável Técnico';
+}
 
 // ─── Helpers ────────────────────────────────────────────────
 
@@ -217,6 +223,165 @@ function gerarExcel(orc: OrcamentoDetalhe, versaoSinapiStr: string): void {
   const fileName = `Orcamento_${numero}_${nomeSlug}.xlsx`;
 
   XLSX.writeFile(wb, fileName);
+}
+
+function gerarNomeArquivoExcel(prefixo: string, orc: OrcamentoDetalhe): string {
+  const nomeSlug = orc.nome
+    .replace(/[^a-zA-Z0-9À-ÿ\s]/g, '')
+    .trim()
+    .replace(/\s+/g, '_')
+    .slice(0, 30);
+  const numero = (orc.numeroOrcamento ?? 'SN').replace(/[^a-zA-Z0-9-]/g, '');
+  return `${prefixo}_${numero}_${nomeSlug}.xlsx`;
+}
+
+function gerarExcelResumoCapitulo(orc: OrcamentoDetalhe): void {
+  const wb = XLSX.utils.book_new();
+  const arvore = orc.arvore ?? [];
+  const totalSemBdi = Number(orc.totalSemBdi ?? 0);
+  const rows: (string | number)[][] = [
+    ['CAPÍTULO', 'DESCRIÇÃO', 'TOTAL SEM BDI (R$)', 'PARTICIPAÇÃO (%)'],
+  ];
+  arvore.forEach((cap, idx) => {
+    const subtotal = subtotalCapitulo(cap);
+    const perc = totalSemBdi > 0 ? (subtotal / totalSemBdi) * 100 : 0;
+    rows.push([
+      cap.codigo ?? String(idx + 1).padStart(2, '0'),
+      cap.descricao,
+      Math.round(subtotal * 100) / 100,
+      Math.round(perc * 100) / 100,
+    ]);
+  });
+  rows.push(['', 'TOTAL GERAL SEM BDI', Math.round(totalSemBdi * 100) / 100, 100]);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 12 }, { wch: 52 }, { wch: 22 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Resumo por Capítulo');
+  XLSX.writeFile(wb, gerarNomeArquivoExcel('Resumo_Capitulos', orc));
+}
+
+function gerarExcelCurvaAbc(
+  orc: OrcamentoDetalhe,
+  itens: Array<{ pos: number; codigo: string | null; descricao: string; unidade: string | null; quantidade: number | null; precoUnitario: number | null; totalCalc: number; perc: number; acumulado: number; classe: string }>,
+  totalBase: number,
+): void {
+  const wb = XLSX.utils.book_new();
+  const rows: (string | number)[][] = [
+    ['POS.', 'CÓDIGO', 'DESCRIÇÃO', 'UN', 'QTD', 'PREÇO UNIT. (R$)', 'TOTAL (R$)', '%', '% ACUM.', 'CLASSE'],
+  ];
+  for (const item of itens) {
+    rows.push([
+      item.pos,
+      item.codigo ?? '',
+      item.descricao ?? '',
+      item.unidade ?? '',
+      item.quantidade != null ? Number(item.quantidade) : '',
+      item.precoUnitario != null ? Math.round(Number(item.precoUnitario) * 100) / 100 : '',
+      Math.round(item.totalCalc * 100) / 100,
+      Math.round(item.perc * 100) / 100,
+      Math.round(item.acumulado * 100) / 100,
+      item.classe,
+    ]);
+  }
+  rows.push(['', '', 'TOTAL GERAL', '', '', '', Math.round(totalBase * 100) / 100, 100, 100, '']);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 7 }, { wch: 14 }, { wch: 55 }, { wch: 8 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 10 }, { wch: 12 }, { wch: 9 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Curva ABC');
+  XLSX.writeFile(wb, gerarNomeArquivoExcel('Curva_ABC', orc));
+}
+
+function gerarExcelCurvaAbcMateriais(orc: OrcamentoDetalhe, materiais: MaterialAgrupado[]): void {
+  const wb = XLSX.utils.book_new();
+  const rows: (string | number)[][] = [
+    ['POS.', 'CÓDIGO INSUMO', 'DESCRIÇÃO', 'UN', 'QTD TOTAL', 'PREÇO MÉDIO (R$)', 'TOTAL (R$)', '%', '% ACUM.', 'CLASSE'],
+  ];
+  materiais.forEach((m, i) => {
+    rows.push([
+      i + 1,
+      m.codigoInsumo,
+      m.descricao,
+      m.unidade,
+      Math.round(m.quantidadeTotal * 10000) / 10000,
+      Math.round(m.precoUnitarioMedio * 100) / 100,
+      Math.round(m.custoTotal * 100) / 100,
+      Math.round(m.percentual * 100) / 100,
+      Math.round(m.percentualAcumulado * 100) / 100,
+      m.classe,
+    ]);
+  });
+  const totalMat = materiais.reduce((s, m) => s + m.custoTotal, 0);
+  rows.push(['', '', 'TOTAL MATERIAIS', '', '', '', Math.round(totalMat * 100) / 100, 100, 100, '']);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 7 }, { wch: 16 }, { wch: 55 }, { wch: 8 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 10 }, { wch: 12 }, { wch: 9 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Curva ABC Materiais');
+  XLSX.writeFile(wb, gerarNomeArquivoExcel('Curva_ABC_Materiais', orc));
+}
+
+function gerarExcelMaterialMaoObra(orc: OrcamentoDetalhe, dados: DadosMmoCache): void {
+  const wb = XLSX.utils.book_new();
+  const rows: (string | number)[][] = [
+    ['CAPÍTULO', 'DESCRIÇÃO', 'MATERIAL (R$)', 'MÃO DE OBRA (R$)', 'EQUIPAMENTOS (R$)', 'NÃO CLASSIFICADO (R$)', 'TOTAL (R$)'],
+  ];
+  for (const cap of dados.capitulos) {
+    rows.push([
+      cap.numero,
+      cap.nome,
+      Math.round(cap.totalMaterial * 100) / 100,
+      Math.round(cap.totalMaoObra * 100) / 100,
+      Math.round(cap.totalEquipamento * 100) / 100,
+      Math.round(cap.totalNaoClassificado * 100) / 100,
+      Math.round(cap.total * 100) / 100,
+    ]);
+  }
+  rows.push([
+    '', 'TOTAL GERAL',
+    Math.round(dados.totalMaterial * 100) / 100,
+    Math.round(dados.totalMaoObra * 100) / 100,
+    Math.round(dados.totalEquipamento * 100) / 100,
+    Math.round(dados.totalNaoClassificado * 100) / 100,
+    Math.round(dados.totalGeral * 100) / 100,
+  ]);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 12 }, { wch: 48 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 22 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Material vs MO');
+  XLSX.writeFile(wb, gerarNomeArquivoExcel('Material_vs_MO', orc));
+}
+
+function gerarExcelComposicoesAbertas(orc: OrcamentoDetalhe, dados: DadosAbertasCache): void {
+  const wb = XLSX.utils.book_new();
+  const rows: (string | number)[][] = [
+    ['NÍVEL', 'TIPO', 'CÓDIGO', 'DESCRIÇÃO', 'UN', 'QTD / COEF.', 'R$/UN', 'TOTAL (R$)'],
+  ];
+  const appendNodos = (nodos: NodoHierarquia[], depth: number) => {
+    for (const nodo of nodos) {
+      rows.push([
+        '  '.repeat(depth + 2) + (nodo.tipo === 'COMPOSICAO' ? 'Subcomp.' : 'Insumo'),
+        nodo.tipoClassificado,
+        nodo.codigo,
+        nodo.descricao,
+        nodo.unidade,
+        Math.round(nodo.coeficiente * 1000000) / 1000000,
+        Math.round(nodo.precoUnitario * 100) / 100,
+        Math.round(nodo.custoTotal * 100) / 100,
+      ]);
+      if (nodo.filhos.length > 0) appendNodos(nodo.filhos, depth + 1);
+    }
+  };
+  for (const cap of dados.capitulos) {
+    rows.push(['Capítulo', '', cap.numero, cap.nome, '', '', '', Math.round(cap.totalOrcamento * 100) / 100]);
+    for (const item of cap.itens) {
+      rows.push([
+        '  Item', '', item.codigo, item.descricao, item.unidade,
+        Math.round(item.quantidade * 10000) / 10000,
+        Math.round(item.precoUnitario * 100) / 100,
+        Math.round(item.totalOrcamento * 100) / 100,
+      ]);
+      appendNodos(item.hierarquia, 0);
+    }
+  }
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 56 }, { wch: 8 }, { wch: 14 }, { wch: 16 }, { wch: 16 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Composições Abertas');
+  XLSX.writeFile(wb, gerarNomeArquivoExcel('Composicoes_Abertas', orc));
 }
 
 // ─── CSS da página ──────────────────────────────────────────
@@ -1644,41 +1809,40 @@ function RelatorioView({ orc, versaoSinapi, onVoltar, onExportarExcel, excelLoad
 
             </div>
 
-            {/* Coluna direita: BDI ocupando altura total */}
+            {/* Coluna direita: Resumo do BDI aplicado */}
             <div className="rpt-bdi-card">
-              <div className="rpt-bdi-titulo">Composição do BDI</div>
+              <div className="rpt-bdi-titulo">Resumo do BDI Aplicado</div>
               <table className="rpt-bdi-table">
                 <thead>
                   <tr>
-                    <th>Componente</th>
-                    <th>Sigla</th>
-                    <th className="right">%</th>
+                    <th>Descrição</th>
+                    <th className="right">Valor</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {[
-                    { componente: 'Administração Central', sigla: 'AC', perc: 4.00 },
-                    { componente: 'Seguro e Garantia',     sigla: 'SG', perc: 0.80 },
-                    { componente: 'Risco',                 sigla: 'R',  perc: 1.27 },
-                    { componente: 'Despesas Financeiras',  sigla: 'DF', perc: 1.23 },
-                    { componente: 'Lucro',                 sigla: 'L',  perc: 7.40 },
-                    { componente: 'PIS',                   sigla: '—',  perc: 0.65 },
-                    { componente: 'COFINS',                sigla: '—',  perc: 3.00 },
-                    { componente: 'ISS',                   sigla: '—',  perc: 3.00 },
-                  ].map(({ componente, sigla, perc }) => (
-                    <tr key={componente}>
-                      <td>{componente}</td>
-                      <td style={{ color: '#0588A6', fontWeight: 600 }}>{sigla}</td>
-                      <td className="right">{perc.toFixed(2).replace('.', ',')}%</td>
-                    </tr>
-                  ))}
+                  <tr>
+                    <td>Custo Direto (sem BDI)</td>
+                    <td className="right">{fmtBRL(totalSemBdi)}</td>
+                  </tr>
+                  <tr>
+                    <td>Percentual de BDI aplicado</td>
+                    <td className="right" style={{ color: '#0588A6', fontWeight: 600 }}>
+                      {bdi.toFixed(2).replace('.', ',')}%
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Valor do BDI</td>
+                    <td className="right">{fmtBRL(valorBdi)}</td>
+                  </tr>
                   <tr className="bdi-total">
-                    <td>BDI Total</td>
-                    <td>=</td>
-                    <td className="right">{bdi.toFixed(2).replace('.', ',')}%</td>
+                    <td>Total com BDI</td>
+                    <td className="right">{fmtBRL(totalComBdi)}</td>
                   </tr>
                 </tbody>
               </table>
+              <div style={{ fontSize: 10, color: '#64748b', marginTop: 10, lineHeight: 1.45 }}>
+                O percentual global acima reflete o BDI configurado neste orçamento (metodologia TCU). O detalhamento por parcela (AC, SG, R, DF, L e tributos) pode ser parametrizado futuramente.
+              </div>
             </div>
 
           </div>
@@ -1688,7 +1852,7 @@ function RelatorioView({ orc, versaoSinapi, onVoltar, onExportarExcel, excelLoad
             <div className="rpt-footer-box">
               <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
               <div className="rpt-assinatura-linha" />
-              <div className="rpt-assinatura-nome">Eng. Nakamura · Engenheiro Civil</div>
+              <div className="rpt-assinatura-nome">{getNomeResponsavel()}</div>
             </div>
           </div>
 
@@ -1765,7 +1929,7 @@ function ResumoPorCapituloView({ orc, versaoSinapi, onVoltar, onExportarExcel, e
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          onClick={onExportarExcel}
+          onClick={() => gerarExcelResumoCapitulo(orc)}
           disabled={excelLoading}
           style={{ padding: '4px 10px', opacity: excelLoading ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
         >
@@ -1970,7 +2134,7 @@ function ResumoPorCapituloView({ orc, versaoSinapi, onVoltar, onExportarExcel, e
               <div className="rpt-footer-box">
                 <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
                 <div className="rpt-assinatura-linha" />
-                <div className="rpt-assinatura-nome">Eng. Nakamura · Engenheiro Civil</div>
+                <div className="rpt-assinatura-nome">{getNomeResponsavel()}</div>
               </div>
             </div>
           </div>
@@ -2092,7 +2256,7 @@ function CurvaAbcView({
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          onClick={onExportarExcel}
+          onClick={() => gerarExcelCurvaAbc(orc, itensAbc, totalBase)}
           disabled={excelLoading}
           style={{ padding: '4px 10px', opacity: excelLoading ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
         >
@@ -2311,8 +2475,9 @@ function CurvaAbcView({
                   </tr>
                 )}
                 <tr className="cap-total">
-                  <td colSpan={7}>TOTAL GERAL</td>
+                  <td colSpan={6}>TOTAL GERAL</td>
                   <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>{fmtBRL(totalBase)}</td>
+                  <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>100,0%</td>
                   <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>100,0%</td>
                   <td />
                 </tr>
@@ -2364,7 +2529,7 @@ function CurvaAbcView({
               <div className="rpt-footer-box">
                 <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
                 <div className="rpt-assinatura-linha" />
-                <div className="rpt-assinatura-nome">Eng. Nakamura · Engenheiro Civil</div>
+                <div className="rpt-assinatura-nome">{getNomeResponsavel()}</div>
               </div>
             </div>
           </div>
@@ -2632,7 +2797,7 @@ function CurvaAbcMateriaisView({
         <div className="rpt-action-bar no-print">
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => { cancelRef.current = true; }}
+            onClick={() => { cancelRef.current = true; onVoltar(); }}
             style={{ padding: '4px 10px' }}
           >
             ← Cancelar
@@ -2707,9 +2872,9 @@ function CurvaAbcMateriaisView({
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          onClick={onExportarExcel}
-          disabled={excelLoading}
-          style={{ padding: '4px 10px', opacity: excelLoading ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
+          onClick={() => gerarExcelCurvaAbcMateriais(orc, materiais)}
+          disabled={excelLoading || materiais.length === 0}
+          style={{ padding: '4px 10px', opacity: excelLoading || materiais.length === 0 ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
         >
           {excelLoading ? '⏳ Gerando...' : '📊 Excel'}
         </button>
@@ -2954,7 +3119,7 @@ function CurvaAbcMateriaisView({
               <div className="rpt-footer-box">
                 <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
                 <div className="rpt-assinatura-linha" />
-                <div className="rpt-assinatura-nome">Eng. Nakamura · Engenheiro Civil</div>
+                <div className="rpt-assinatura-nome">{getNomeResponsavel()}</div>
               </div>
             </div>
           </div>
@@ -3150,7 +3315,7 @@ function MaterialVsMaoDeObraView({
         <div className="rpt-action-bar no-print">
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => { cancelRef.current = true; }}
+            onClick={() => { cancelRef.current = true; onVoltar(); }}
             style={{ padding: '4px 10px' }}
           >
             ← Cancelar
@@ -3226,9 +3391,9 @@ function MaterialVsMaoDeObraView({
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          onClick={onExportarExcel}
-          disabled={excelLoading}
-          style={{ padding: '4px 10px', opacity: excelLoading ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
+          onClick={() => { if (dados) gerarExcelMaterialMaoObra(orc, dados); }}
+          disabled={excelLoading || !dados}
+          style={{ padding: '4px 10px', opacity: excelLoading || !dados ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
         >
           {excelLoading ? '⏳ Gerando...' : '📊 Excel'}
         </button>
@@ -3533,7 +3698,7 @@ function MaterialVsMaoDeObraView({
               <div className="rpt-footer-box">
                 <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
                 <div className="rpt-assinatura-linha" />
-                <div className="rpt-assinatura-nome">Eng. Nakamura · Engenheiro Civil</div>
+                <div className="rpt-assinatura-nome">{getNomeResponsavel()}</div>
               </div>
             </div>
           </div>
@@ -3903,7 +4068,7 @@ function ComposicoesAbertasView({
         <div className="rpt-action-bar no-print">
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => { cancelRef.current = true; }}
+            onClick={() => { cancelRef.current = true; onVoltar(); }}
             style={{ padding: '4px 10px' }}
           >
             ← Cancelar
@@ -3958,9 +4123,9 @@ function ComposicoesAbertasView({
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          onClick={onExportarExcel}
-          disabled={excelLoading}
-          style={{ padding: '4px 10px', opacity: excelLoading ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
+          onClick={() => { if (dados) gerarExcelComposicoesAbertas(orc, dados); }}
+          disabled={excelLoading || !dados}
+          style={{ padding: '4px 10px', opacity: excelLoading || !dados ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
         >
           {excelLoading ? '⏳ Gerando...' : '📊 Excel'}
         </button>
@@ -4200,7 +4365,7 @@ export default function RelatoriosPage() {
   }, [buscaInput]);
 
   // ── Estado: lista vs relatório aberto ────────────────────
-  const [relatorioAberto, setRelatorioAberto] = useState<{ orcamento: Orcamento; tipo: string } | null>(null);
+  const [relatorioAberto, setRelatorioAberto] = useState<{ orcamento: Orcamento; tipo: string; autoPrint?: boolean } | null>(null);
   const [detalheRel, setDetalheRel]           = useState<OrcamentoDetalhe | null>(null);
   const [modalOutrosRels, setModalOutrosRels] = useState<Orcamento | null>(null);
   const [versaoSinapiRel, setVersaoSinapiRel] = useState<VersaoSinapi | null>(null);
@@ -4219,8 +4384,8 @@ export default function RelatoriosPage() {
   const orcamentos: Orcamento[] = data?.data ?? [];
 
   // ── Abrir relatório ───────────────────────────────────────
-  async function verRelatorio(orc: Orcamento, tipo = 'analitico') {
-    setRelatorioAberto({ orcamento: orc, tipo });
+  async function verRelatorio(orc: Orcamento, tipo = 'analitico', autoPrint = false) {
+    setRelatorioAberto({ orcamento: orc, tipo, autoPrint });
     setDetalheRel(null);
     setErroRel(null);
     setLoadingRel(true);
@@ -4237,6 +4402,14 @@ export default function RelatoriosPage() {
       setLoadingRel(false);
     }
   }
+
+  useEffect(() => {
+    if (relatorioAberto?.autoPrint && detalheRel && !loadingRel) {
+      setRelatorioAberto(prev => (prev ? { ...prev, autoPrint: false } : null));
+      const t = setTimeout(() => window.print(), 300);
+      return () => clearTimeout(t);
+    }
+  }, [relatorioAberto?.autoPrint, detalheRel, loadingRel]);
 
   function abrirRelatorio(orc: Orcamento, tipo: string) {
     setModalOutrosRels(null);
@@ -4364,6 +4537,7 @@ export default function RelatoriosPage() {
             onVoltar={voltarParaLista}
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
+            onRecalcular={() => verRelatorio(relatorioAberto.orcamento, relatorioAberto.tipo)}
           />
         </div>
       );
@@ -4380,6 +4554,7 @@ export default function RelatoriosPage() {
             onVoltar={voltarParaLista}
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
+            onRecalcular={() => verRelatorio(relatorioAberto.orcamento, relatorioAberto.tipo)}
           />
         </div>
       );
@@ -4652,7 +4827,7 @@ export default function RelatoriosPage() {
                         >
                           {excelLoading === orc.id ? '⏳ Gerando...' : '📊 Exportar Excel'}
                         </button>
-                        <button className="rel-btn-acao" onClick={() => verRelatorio(orc, 'analitico')}>
+                        <button className="rel-btn-acao" onClick={() => verRelatorio(orc, 'analitico', true)}>
                           📄 Exportar PDF
                         </button>
                         <button className="rel-btn-acao outros" onClick={() => setModalOutrosRels(orc)}>

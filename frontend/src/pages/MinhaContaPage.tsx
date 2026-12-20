@@ -1,30 +1,31 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
-import { obterToken, salvarToken } from '../lib/auth';
-
-function decodificarToken(token: string): { nome?: string; email?: string } {
-  try {
-    return JSON.parse(atob(token.split('.')[1])) as { nome?: string; email?: string };
-  } catch {
-    return {};
-  }
-}
+import { obterToken, salvarToken, decodificarJwt } from '../lib/auth';
+import { useAppConfig } from '../lib/appConfig';
 
 function carregarDadosIniciais() {
-  const token = obterToken();
-  if (!token) return { nome: '', email: '' };
-  const payload = decodificarToken(token);
-  return { nome: payload.nome ?? '', email: payload.email ?? '' };
+  const payload = decodificarJwt(obterToken());
+  return { nome: payload?.nome ?? '', email: payload?.email ?? '' };
 }
 
 export default function MinhaContaPage() {
+  const navigate = useNavigate();
+  const { config, recarregarConfig } = useAppConfig();
   const inicial = carregarDadosIniciais();
 
   // ── Seção 1: dados da conta ──
-  const [nome, setNome]   = useState(inicial.nome);
-  const [email, setEmail] = useState(inicial.email);
+  const [nome, setNome]   = useState(config.authEnabled ? inicial.nome : (config.empresa?.nome ?? ''));
+  const [email, setEmail] = useState(config.authEnabled ? inicial.email : (config.empresa?.email ?? ''));
   const [salvando, setSalvando]     = useState(false);
   const [msgDados, setMsgDados]     = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
+
+  useEffect(() => {
+    if (!config.authEnabled && config.empresa) {
+      setNome(config.empresa.nome);
+      setEmail(config.empresa.email);
+    }
+  }, [config.authEnabled, config.empresa]);
 
   // ── Seção 2: alterar senha ──
   const [senhaAtual, setSenhaAtual]         = useState('');
@@ -41,12 +42,15 @@ export default function MinhaContaPage() {
     setMsgDados(null);
     setSalvando(true);
     try {
-      const res = await api.put<{ token: string; empresa: { nome: string; email: string } }>(
+      const res = await api.put<{ token: string | null; empresa: { nome: string; email: string } }>(
         '/auth/me',
         { nome, email },
       );
-      salvarToken(res.data.token);
-      window.dispatchEvent(new Event('token-atualizado'));
+      if (res.data.token) {
+        salvarToken(res.data.token);
+        window.dispatchEvent(new Event('token-atualizado'));
+      }
+      await recarregarConfig();
       setMsgDados({ tipo: 'ok', texto: 'Dados atualizados com sucesso!' });
     } catch (err: unknown) {
       const msg = (err as Error).message ?? 'Erro ao salvar dados';
@@ -147,52 +151,73 @@ export default function MinhaContaPage() {
         </form>
       </div>
 
-      {/* ── Seção 2: Alterar senha ── */}
-      <div style={{
-        background: 'white', borderRadius: 16, border: '1px solid #e2e8f0',
-        padding: '24px', boxShadow: '0 1px 4px rgba(0,0,0,.04)',
-      }}>
-        <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1e293b', marginBottom: 20 }}>
-          Alterar senha
-        </h2>
+      {/* ── Seção 2: Alterar senha (apenas modo servidor) ou atalho de Backup (desktop) ── */}
+      {config.authEnabled ? (
+        <div style={{
+          background: 'white', borderRadius: 16, border: '1px solid #e2e8f0',
+          padding: '24px', boxShadow: '0 1px 4px rgba(0,0,0,.04)',
+        }}>
+          <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1e293b', marginBottom: 20 }}>
+            Alterar senha
+          </h2>
 
-        <form onSubmit={handleAlterarSenha} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div>
-            <label style={labelStyle}>Senha atual</label>
-            <SenhaInput
-              value={senhaAtual} onChange={setSenhaAtual}
-              placeholder="••••••••"
-              ver={verAtual} onToggle={() => setVerAtual(v => !v)}
-            />
-          </div>
+          <form onSubmit={handleAlterarSenha} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div>
+              <label style={labelStyle}>Senha atual</label>
+              <SenhaInput
+                value={senhaAtual} onChange={setSenhaAtual}
+                placeholder="••••••••"
+                ver={verAtual} onToggle={() => setVerAtual(v => !v)}
+              />
+            </div>
 
-          <div>
-            <label style={labelStyle}>Nova senha</label>
-            <SenhaInput
-              value={novaSenha} onChange={setNovaSenha}
-              placeholder="Mínimo 6 caracteres"
-              ver={verNova} onToggle={() => setVerNova(v => !v)}
-            />
-          </div>
+            <div>
+              <label style={labelStyle}>Nova senha</label>
+              <SenhaInput
+                value={novaSenha} onChange={setNovaSenha}
+                placeholder="Mínimo 6 caracteres"
+                ver={verNova} onToggle={() => setVerNova(v => !v)}
+              />
+            </div>
 
-          <div>
-            <label style={labelStyle}>Confirmar nova senha</label>
-            <SenhaInput
-              value={confirmarSenha} onChange={setConfirmarSenha}
-              placeholder="Repita a nova senha"
-              ver={verConfirmar} onToggle={() => setVerConfirmar(v => !v)}
-            />
-          </div>
+            <div>
+              <label style={labelStyle}>Confirmar nova senha</label>
+              <SenhaInput
+                value={confirmarSenha} onChange={setConfirmarSenha}
+                placeholder="Repita a nova senha"
+                ver={verConfirmar} onToggle={() => setVerConfirmar(v => !v)}
+              />
+            </div>
 
-          {msgSenha && <MsgFeedback msg={msgSenha} />}
+            {msgSenha && <MsgFeedback msg={msgSenha} />}
 
-          <div>
-            <button type="submit" disabled={alterando} style={btnPrimaryStyle(alterando)}>
-              {alterando ? 'Alterando…' : 'Alterar senha'}
-            </button>
-          </div>
-        </form>
-      </div>
+            <div>
+              <button type="submit" disabled={alterando} style={btnPrimaryStyle(alterando)}>
+                {alterando ? 'Alterando…' : 'Alterar senha'}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : config.backupEnabled ? (
+        <div style={{
+          background: 'white', borderRadius: 16, border: '1px solid #e2e8f0',
+          padding: '24px', boxShadow: '0 1px 4px rgba(0,0,0,.04)',
+        }}>
+          <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1e293b', marginBottom: 8 }}>
+            Modo Desktop Local
+          </h2>
+          <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.5, marginBottom: 16 }}>
+            Seus dados ficam armazenados exclusivamente neste computador. Não há necessidade de senha neste modo.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/backup')}
+            style={btnPrimaryStyle(false)}
+          >
+            💾 Gerenciar Backup Local
+          </button>
+        </div>
+      ) : null}
 
     </div>
   );

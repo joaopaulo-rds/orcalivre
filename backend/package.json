@@ -10,7 +10,10 @@
     "import:insumos": "node scripts/importarInsumos.js",
     "prisma:studio": "npx prisma studio",
     "prisma:migrate": "npx prisma migrate dev",
-    "prisma:generate": "npx prisma generate"
+    "prisma:generate": "node scripts/prismaDual.js generate-all",
+    "prisma:generate:postgres": "node scripts/prismaDual.js generate-postgres",
+    "prisma:generate:sqlite": "node scripts/prismaDual.js generate-sqlite",
+    "db:sqlite:push": "node scripts/prismaDual.js push-sqlite"
   },
   "dependencies": {
     "@prisma/client": "^5.14.0",

@@ -240,25 +240,25 @@ export default function EtapaResultado({
           <tbody>
             <LinhaComposicao
               label="Materiais"
-              valorM2={materiais / areaEquivalente}
+              valorM2={areaEquivalente > 0 ? materiais / areaEquivalente : 0}
               valorTotal={materiais}
               pct={pctMateriais}
             />
             <LinhaComposicao
               label="Mão de obra"
-              valorM2={maoDeObra / areaEquivalente}
+              valorM2={areaEquivalente > 0 ? maoDeObra / areaEquivalente : 0}
               valorTotal={maoDeObra}
               pct={pctMaoDeObra}
             />
             <LinhaComposicao
               label="Despesas adm."
-              valorM2={despesasAdm / areaEquivalente}
+              valorM2={areaEquivalente > 0 ? despesasAdm / areaEquivalente : 0}
               valorTotal={despesasAdm}
               pct={pctDespesasAdm}
             />
             <LinhaComposicao
               label="Equipamentos"
-              valorM2={equipamentos / areaEquivalente}
+              valorM2={areaEquivalente > 0 ? equipamentos / areaEquivalente : 0}
               valorTotal={equipamentos}
               pct={pctEquipamentos}
             />
@@ -300,7 +300,7 @@ export default function EtapaResultado({
           <div className="text-right">
             <p className="font-mono text-xl font-extrabold text-blue-700">{fmtBRL(total)}</p>
             <p className="text-xs text-blue-500 mt-0.5">
-              ≈ {fmtBRL(total / input.area)}/m²
+              ≈ {fmtBRL(input.area > 0 ? total / input.area : 0)}/m²
             </p>
           </div>
         </div>
@@ -373,18 +373,21 @@ export default function EtapaResultado({
           }
           fileName={nomeArquivoPDF}
           style={{ textDecoration: 'none' }}
+          className="inline-flex"
         >
           {({ loading: pdfLoading }) => (
-            <button
-              type="button"
-              disabled={pdfLoading}
-              className="flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:opacity-60 disabled:cursor-not-allowed"
+            <span
+              aria-disabled={pdfLoading}
+              className={[
+                'flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400',
+                pdfLoading ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'cursor-pointer',
+              ].join(' ')}
             >
               <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               {pdfLoading ? 'Gerando PDF…' : 'Baixar PDF'}
-            </button>
+            </span>
           )}
         </PDFDownloadLink>
 

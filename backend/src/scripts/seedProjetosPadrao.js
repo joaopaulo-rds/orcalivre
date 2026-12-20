@@ -13,8 +13,7 @@
  */
 
 require('dotenv').config();
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../../lib/prisma');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dados dos 19 projetos-padrão (ABNT NBR 12721:2006)
@@ -222,15 +221,14 @@ const PROJETOS = [
 // ─────────────────────────────────────────────────────────────────────────────
 // Execução principal
 // ─────────────────────────────────────────────────────────────────────────────
-async function main() {
-  console.log(`\n🏗  Seed — Projetos-padrão ABNT NBR 12721:2006`);
-  console.log(`   Total a processar: ${PROJETOS.length} projetos\n`);
-
-  let inseridos = 0;
-  let atualizados = 0;
+async function seedProjetosPadrao(prismaClient = prisma, { silencioso = false } = {}) {
+  if (!silencioso) {
+    console.log(`\n🏗  Seed — Projetos-padrão ABNT NBR 12721:2006`);
+    console.log(`   Total a processar: ${PROJETOS.length} projetos\n`);
+  }
 
   for (const p of PROJETOS) {
-    const resultado = await prisma.cubProjetoPadrao.upsert({
+    await prismaClient.cubProjetoPadrao.upsert({
       where:  { codigo: p.codigo },
       update: {
         nome:          p.nome,
@@ -251,25 +249,26 @@ async function main() {
       },
     });
 
-    // Verifica se o registro era novo: createdAt ≈ updatedAt indica criação
-    const isNovo = resultado.createdAt.getTime() === resultado.createdAt.getTime() &&
-                   Math.abs(Date.now() - resultado.createdAt.getTime()) < 5000;
-
-    // Estratégia mais simples: contar via existência prévia usando o id retornado
-    // (upsert não informa se criou ou atualizou — usamos timestamp aproximado)
-    console.log(`   [${p.codigo.padEnd(8)}] ${p.nome}`);
-    inseridos++;
+    if (!silencioso) {
+      console.log(`   [${p.codigo.padEnd(8)}] ${p.nome}`);
+    }
   }
 
-  // Totais reais via contagem no banco
-  const total = await prisma.cubProjetoPadrao.count();
-  console.log(`\n✅ Seed concluído!`);
-  console.log(`   Projetos-padrão na tabela: ${total}`);
+  const total = await prismaClient.cubProjetoPadrao.count();
+  if (!silencioso) {
+    console.log(`\n✅ Seed concluído!`);
+    console.log(`   Projetos-padrão na tabela: ${total}`);
+  }
+  return total;
 }
 
-main()
-  .catch(err => {
-    console.error('\n❌ Erro durante o seed:', err.message);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+if (require.main === module) {
+  seedProjetosPadrao(prisma)
+    .catch(err => {
+      console.error('\n❌ Erro durante o seed:', err.message);
+      process.exit(1);
+    })
+    .finally(() => prisma.disconnectPrisma());
+}
+
+module.exports = { PROJETOS, seedProjetosPadrao };

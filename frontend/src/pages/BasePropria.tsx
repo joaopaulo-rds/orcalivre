@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { basePropiaApi, sinapiApi } from '../lib/api';
@@ -559,7 +559,7 @@ function ModalImportarSinapi({ onClose, onImportado }: ModalImportarSinapiProps)
     if (!busca.trim()) return;
     setBuscando(true);
     try {
-      const res = await sinapiApi.buscarComposicoes({ busca, limit: 20, page: novaPagina });
+      const res = await sinapiApi.buscarComposicoes({ busca, uf, limit: 20, page: novaPagina });
       setResultados((res.data || []).map((c: { id: string; codigoSinapi: string; descricao: string; unidade: string; precoUnitario?: string | number | null }) => ({
         id: c.id,
         codigo: c.codigoSinapi,
@@ -688,11 +688,16 @@ export default function BasePropria() {
   const [modalImportar, setModalImportar] = useState(false);
   const [confirmarExclusao, setConfirmarExclusao] = useState<Composicao | null>(null);
 
-  const debounceRef = { t: 0 as unknown as ReturnType<typeof setTimeout> };
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
   function handleBuscaChange(v: string) {
     setBusca(v);
-    clearTimeout(debounceRef.t);
-    debounceRef.t = setTimeout(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
       setBuscaDebounced(v);
       setPage(1);
     }, 400);

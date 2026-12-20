@@ -5,7 +5,8 @@ const path    = require('path')
 const fs      = require('fs')
 const XLSX    = require('xlsx')
 const prisma  = require('../lib/prisma')
-const jwt     = require('jsonwebtoken')
+const { getBatchSize } = require('../lib/config')
+const { autenticar, exigirAdmin } = require('./auth')
 
 const router = express.Router()
 
@@ -32,7 +33,7 @@ const upload = multer({
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const UFS = ['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO']
-const BATCH_SIZE = 500
+const BATCH_SIZE = getBatchSize()
 
 function toFloat(val) {
   if (val === null || val === undefined || val === '' || val === '-') return null
@@ -75,7 +76,6 @@ async function importarInsumos(workbook, mes, ano, progresso) {
   const configs = [
     { aba: 'ISD', desonerado: false },
     { aba: 'ICD', desonerado: true  },
-    { aba: 'ISE', desonerado: null  },
   ]
 
   for (let ci = 0; ci < configs.length; ci++) {
@@ -108,15 +108,15 @@ async function importarInsumos(workbook, mes, ano, progresso) {
           const preco = toFloat(row[5 + j])
           if (preco === null) continue
           await prisma.insumoPreco.upsert({
-            where:  { insumoId_uf_desonerado: { insumoId, uf, desonerado: cfg.desonerado ?? false } },
+            where:  { insumoId_uf_desonerado: { insumoId, uf, desonerado: cfg.desonerado } },
             update: { precoUnitario: preco },
-            create: { insumoId, uf, desonerado: cfg.desonerado ?? false, precoUnitario: preco },
+            create: { insumoId, uf, desonerado: cfg.desonerado, precoUnitario: preco },
           })
         }
       }
 
-      // Progresso: cada aba = ~10% do total (0-30%)
-      const pct = Math.round(((ci * dados.length + Math.min(i + BATCH_SIZE, dados.length)) / (3 * dados.length)) * 30)
+      // Progresso: cada aba = ~15% do total (0-30%)
+      const pct = Math.round(((ci * dados.length + Math.min(i + BATCH_SIZE, dados.length)) / (configs.length * dados.length)) * 30)
       progresso(pct, `[${cfg.aba}] ${Math.min(i + BATCH_SIZE, dados.length)}/${dados.length} insumos...`)
     }
   }
@@ -129,7 +129,6 @@ async function importarComposicoes(workbook, mes, ano, progresso) {
   const configs = [
     { aba: 'CSD', desonerado: false },
     { aba: 'CCD', desonerado: true  },
-    { aba: 'CSE', desonerado: null  },
   ]
 
   for (let ci = 0; ci < configs.length; ci++) {
@@ -161,15 +160,15 @@ async function importarComposicoes(workbook, mes, ano, progresso) {
           const preco = toFloat(row[4 + (j * 2)])
           if (preco === null || preco === 0) continue
           await prisma.composicaoPreco.upsert({
-            where:  { composicaoId_uf_desonerado: { composicaoId, uf, desonerado: cfg.desonerado ?? false } },
+            where:  { composicaoId_uf_desonerado: { composicaoId, uf, desonerado: cfg.desonerado } },
             update: { precoUnitario: preco },
-            create: { composicaoId, uf, desonerado: cfg.desonerado ?? false, precoUnitario: preco },
+            create: { composicaoId, uf, desonerado: cfg.desonerado, precoUnitario: preco },
           })
         }
       }
 
       // Progresso: 30-70%
-      const pct = 30 + Math.round(((ci * dados.length + Math.min(i + BATCH_SIZE, dados.length)) / (3 * dados.length)) * 40)
+      const pct = 30 + Math.round(((ci * dados.length + Math.min(i + BATCH_SIZE, dados.length)) / (configs.length * dados.length)) * 40)
       progresso(pct, `[${cfg.aba}] ${Math.min(i + BATCH_SIZE, dados.length)}/${dados.length} composições...`)
     }
   }
@@ -208,7 +207,7 @@ async function importarAnalitico(workbook, progresso) {
     if (tipoItem && codigoItem && coeficiente !== null && composicaoAtualId) {
       buffer.push({ composicaoId: composicaoAtualId, itemCodigo: codigoItem, itemTipo: tipoItem, itemDescricao: descricao, unidade, coeficiente })
       if (buffer.length >= BATCH_SIZE) {
-        await prisma.composicaoInsumo.createMany({ data: buffer, skipDuplicates: true })
+        await prisma.composicaoInsumo.createMany({ data: buffer })
         itensInseridos += buffer.length
         buffer.length = 0
       }
@@ -221,7 +220,7 @@ async function importarAnalitico(workbook, progresso) {
   }
 
   if (buffer.length > 0) {
-    await prisma.composicaoInsumo.createMany({ data: buffer, skipDuplicates: true })
+    await prisma.composicaoInsumo.createMany({ data: buffer })
     itensInseridos += buffer.length
   }
 
@@ -229,23 +228,7 @@ async function importarAnalitico(workbook, progresso) {
 }
 
 // ─── POST /api/sinapi/importar ────────────────────────────────────────────────
-router.post('/importar', (req, res, next) => {
-  // Verifica admin antes de aceitar o upload
-  const authHeader = req.headers.authorization
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Token não fornecido' })
-  }
-  let payload
-  try {
-    payload = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET)
-  } catch {
-    return res.status(401).json({ error: 'Token inválido ou expirado' })
-  }
-  if (!payload.isAdmin) {
-    return res.status(403).json({ error: 'Acesso restrito a administradores' })
-  }
-  next()
-}, upload.single('arquivo'), async (req, res) => {
+router.post('/importar', autenticar, exigirAdmin, upload.single('arquivo'), async (req, res) => {
   const caminhoArquivo = req.file?.path
 
   // Configura SSE
@@ -292,10 +275,10 @@ router.post('/importar', (req, res, next) => {
       })
     }
 
-    enviar(res, 'progresso', { etapa: 'insumos', percentual: 2, mensagem: 'Importando insumos (ISD, ICD, ISE)...' })
+    enviar(res, 'progresso', { etapa: 'insumos', percentual: 2, mensagem: 'Importando insumos (ISD, ICD)...' })
     const totalInsumos = await importarInsumos(workbook, mes, ano, progresso)
 
-    enviar(res, 'progresso', { etapa: 'composicoes', percentual: 30, mensagem: 'Importando composições (CSD, CCD, CSE)...' })
+    enviar(res, 'progresso', { etapa: 'composicoes', percentual: 30, mensagem: 'Importando composições (CSD, CCD)...' })
     const totalComposicoes = await importarComposicoes(workbook, mes, ano, progresso)
 
     enviar(res, 'progresso', { etapa: 'analitico', percentual: 70, mensagem: 'Importando analítico...' })

@@ -20,9 +20,10 @@ function useDebounce(value: string, delay: number): string {
 interface Props {
   clienteSelecionado: Cliente | null;
   onSelect: (cliente: Cliente | null) => void; // null = pular
+  onClear?: () => void;
 }
 
-export default function EtapaCliente({ clienteSelecionado, onSelect }: Props) {
+export default function EtapaCliente({ clienteSelecionado, onSelect, onClear }: Props) {
   const [busca,      setBusca]      = useState('');
   const [resultados, setResultados] = useState<Cliente[]>([]);
   const [carregando, setCarregando] = useState(false);
@@ -60,6 +61,11 @@ export default function EtapaCliente({ clienteSelecionado, onSelect }: Props) {
     inputRef.current?.focus();
   }
 
+  function handleTrocar() {
+    handleLimpar();
+    onClear?.();
+  }
+
   return (
     <div className="space-y-5">
 
@@ -79,7 +85,7 @@ export default function EtapaCliente({ clienteSelecionado, onSelect }: Props) {
           </div>
           <button
             type="button"
-            onClick={handleLimpar}
+            onClick={handleTrocar}
             className="flex-shrink-0 rounded-lg border border-green-300 bg-white px-2.5 py-1 text-xs text-green-700 hover:bg-green-100 transition-colors"
           >
             Trocar

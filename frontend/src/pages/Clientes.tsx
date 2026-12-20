@@ -562,7 +562,10 @@ export default function PaginaClientes() {
                       {/* Qtd. Orçamentos */}
                       <div>
                         {cliente._count !== undefined && (
-                          <button className="flex items-center gap-1.5 text-sm text-slate-600 hover:text-blue-600 transition-colors">
+                          <button
+                            onClick={() => navigate(`/orcamentos?clienteId=${cliente.id}&clienteNome=${encodeURIComponent(cliente.nome)}`)}
+                            className="flex items-center gap-1.5 text-sm text-slate-600 hover:text-blue-600 transition-colors"
+                          >
                             <FileText size={14} />
                             <span>{cliente._count.orcamentos}</span>
                             <span className="text-xs text-slate-400">orçamento{cliente._count.orcamentos !== 1 ? 's' : ''}</span>

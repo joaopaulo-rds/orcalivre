@@ -1,0 +1,523 @@
+// ============================================================
+// ARQUIVO GERADO AUTOMATICAMENTE por scripts/prismaDual.js
+// NÃO edite manualmente — edite prisma/schema.prisma e rode:
+//   node scripts/prismaDual.js sync
+// ============================================================
+// ============================================================
+// SCHEMA PRISMA — App de Orçamentos de Obras
+// Gerado a partir do mapeamento Excel → PostgreSQL
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client-sqlite"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// CLIENTES
+// ─────────────────────────────────────────────
+model Cliente {
+  id        String   @id @default(uuid())
+  nome      String
+  endereco  String?
+  email     String?
+  telefone  String?
+  celular   String?
+  tipoObra  String   @default("NAO_DEFINIDO")
+  cnpjCpf   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  empresaId  String?
+  empresa    Empresa? @relation(fields: [empresaId], references: [id])
+  orcamentos Orcamento[]
+
+  @@map("clientes")
+}
+
+// ─────────────────────────────────────────────
+// CONTADOR DE ORÇAMENTOS (numeração automática por ano)
+// ─────────────────────────────────────────────
+model ContadorOrcamento {
+  id               String @id @default(uuid())
+  ano              Int    @unique
+  ultimoSequencial Int    @default(0)
+
+  @@map("contador_orcamentos")
+}
+
+// ─────────────────────────────────────────────
+// INSUMOS (base SINAPI / TCPO / Manual)
+// ─────────────────────────────────────────────
+model Insumo {
+  id                   String   @id @default(uuid())
+  codigo               String   @unique
+  descricao            String
+  unidade              String?
+  precoDesonerado      Decimal?
+  precoNaoDesonerado   Decimal?
+  fonte                String   @default("SINAPI")
+  estado               String?  // UF: SP, RJ, MG...
+  dataReferencia       DateTime?
+  categoria            String?  // ex: "SERVIÇOS PROFISSIONAIS", "MATERIAL"
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  mesReferencia  Int?
+  anoReferencia  Int?
+  classificacao  String?
+  origemPreco    String?
+  ativo          Boolean @default(true)
+
+  precos         InsumoPreco[]
+  orcamentoItens OrcamentoItem[]
+
+  @@index([codigo])
+  @@index([descricao])
+  @@map("insumos")
+}
+
+// ─────────────────────────────────────────────
+// ORÇAMENTOS (cabeçalho)
+// ─────────────────────────────────────────────
+model Orcamento {
+  id               String         @id @default(uuid())
+  clienteId        String?
+  nome             String
+  tipoObra         String         @default("NAO_DEFINIDO")
+  estado           String?
+  desonerado       Boolean        @default(true)
+  bdiPercentual    Decimal?
+  totalSemBdi      Decimal?
+  totalComBdi      Decimal?
+  status           String         @default("RASCUNHO")
+  observacoes      String?
+  enderecoObra     String?
+  areaM2           Decimal?
+  numeroOrcamento    String?        @unique
+  mesReferenceSinapi Int?          // mês da versão SINAPI vigente ao criar/atualizar o orçamento
+  anoReferenceSinapi Int?          // ano da versão SINAPI vigente ao criar/atualizar o orçamento
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  empresaId        String?
+  empresa          Empresa?       @relation(fields: [empresaId], references: [id])
+  cliente          Cliente?       @relation(fields: [clienteId], references: [id])
+  itens            OrcamentoItem[]
+  cronograma       CronogramaTarefa[]
+  parametrosCalculo ParametroCalculo?
+
+  @@map("orcamentos")
+}
+
+// ─────────────────────────────────────────────
+// ITENS DO ORÇAMENTO (hierárquico)
+// Nível 1 = Capítulo, 2 = Grupo, 3 = Item
+// ─────────────────────────────────────────────
+model OrcamentoItem {
+  id             String  @id @default(uuid())
+  orcamentoId    String
+  parentId       String?
+  nivel          Int     @default(3)
+  ordem          Int     @default(0)
+  codigo         String?
+  descricao      String
+  unidade        String?
+  quantidade     Decimal?
+  precoUnitario  Decimal?
+  total          Decimal?
+  insumoId       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  orcamento   Orcamento      @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+  parent      OrcamentoItem? @relation("ItemHierarquia", fields: [parentId], references: [id])
+  filhos      OrcamentoItem[] @relation("ItemHierarquia")
+  insumo      Insumo?        @relation(fields: [insumoId], references: [id])
+
+  // ─────────────────────────────────────────────
+  // CAMPOS DE MATCHING AUTOMÁTICO (Fase 2)
+  // ─────────────────────────────────────────────
+  confiancaMatch String?  // 'ALTA' (>70%), 'MEDIA' (50-70%), 'BAIXA' (30-50%), 'MANUAL' (<30%)
+  scoreMatch     Decimal? // Score de similaridade: 0.0000 a 1.0000
+  pareadoAuto    Boolean  @default(false)    // true se foi pareado automaticamente
+  origemWizard   Boolean  @default(false)    // true se veio de calculadora paramétrica
+
+  @@map("orcamento_itens")
+}
+
+// ─────────────────────────────────────────────
+// PARÂMETROS DE CÁLCULO (Calculadoras: Galpão, Casa, Reforma)
+// Guarda os inputs da calculadora paramétrica vinculados a um orçamento
+// ─────────────────────────────────────────────
+model ParametroCalculo {
+  id          String   @id @default(uuid())
+  orcamentoId String   @unique
+  tipoObra    String
+  // Campos comuns
+  areaTotal   Decimal?
+  // Galpão
+  peDirecto        Decimal?
+  tipoCobertura    String?
+  tipoPiso         String?
+  // Casa / Edifício
+  numPavimentos    Int?
+  padrao           String?  // 'SIMPLES' | 'NORMAL' | 'ALTO'
+  // Reforma
+  servicosSelecionados String? // JSON serializado: array de strings com serviços marcados
+  // Resultado estimado
+  custoEstimadoM2 Decimal?
+  jsonParams      String?  // JSON serializado: campo livre para parâmetros extras futuros
+  createdAt       DateTime @default(now())
+
+  orcamento Orcamento @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+
+  @@map("parametros_calculo")
+}
+
+// ─────────────────────────────────────────────
+// ENCARGOS SOCIAIS / LEIS SOCIAIS
+// Replica as 6 abas: ISD, ISE, ICD, CSD, CCD, CSE
+// ─────────────────────────────────────────────
+model EncargoSocial {
+  id          String      @id @default(uuid())
+  nome        String
+  percentual  Decimal
+  tipo        String
+  desonerado  Boolean     @default(true)
+  grupo       String?     // ex: "INSS", "FGTS", "RAT", "TERCEIROS"
+  createdAt   DateTime    @default(now())
+
+  @@map("encargos_sociais")
+}
+
+// ─────────────────────────────────────────────
+// BDI (Benefícios e Despesas Indiretas)
+// ─────────────────────────────────────────────
+model ConfigBDI {
+  id               String  @id @default(uuid())
+  nome             String  // ex: "BDI Obras Normais", "BDI Fornecimento"
+  administracaoCentral Decimal // AC
+  seguroRisco      Decimal // S + R
+  garantia         Decimal // G
+  despesasFinanceiras Decimal // DF
+  lucro            Decimal // L
+  bdiCalculado     Decimal // resultado: [(1+AC+S+R+G)/(1-DF-L)]-1
+  createdAt        DateTime @default(now())
+
+  @@map("config_bdi")
+}
+
+// ─────────────────────────────────────────────
+// CRONOGRAMA (replica MS Project da planilha)
+// ─────────────────────────────────────────────
+model CronogramaTarefa {
+  id               String   @id @default(uuid())
+  orcamentoId      String
+  ordem            Int      @default(0)
+  nivel            Int      @default(1)
+  parentId         String?
+  nome             String
+  codigoSinapi     String?
+  unidade          String?
+  quantidade       Float?
+  horasTotaisMO    Float?
+  jornadaHoras     Float?
+  duracaoDias      Float?
+  dataInicio       DateTime?
+  dataFim          DateTime?
+  percentConcluido Float    @default(0)
+  predecessoras    String?
+  equipe           String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  orcamento        Orcamento @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+
+  @@index([orcamentoId])
+  @@map("cronograma_tarefas")
+}
+
+// ─────────────────────────────────────────────
+// SINAPI — LOG DE ATUALIZAÇÕES
+// ─────────────────────────────────────────────
+model SinapiAtualizacao {
+  id             String   @id @default(uuid())
+  estado         String
+  dataReferencia DateTime
+  totalInsumos   Int?
+  status         String   // 'SUCESSO' | 'ERRO' | 'PROCESSANDO'
+  log            String?
+  executadoEm      DateTime @default(now())
+  mesReferencia    Int?
+  anoReferencia    Int?
+  ativa            Boolean  @default(false)
+  totalComposicoes Int?
+  observacoes      String?
+
+  @@map("sinapi_atualizacoes")
+}
+
+// ─────────────────────────────────────────────
+// CUB — PROJETOS-PADRÃO ABNT NBR 12721:2006
+// 19 projetos fixos usados como referência de custo
+// ex: R1-B, R8-N, PP-4A, GI, CSL-8...
+// ─────────────────────────────────────────────
+model CubProjetoPadrao {
+  id            String   @id @default(uuid())
+  codigo        String   @unique   // ex: "R1-B", "PP-8N", "GI", "CSL-16"
+  nome          String             // ex: "Residencial unifamiliar - Baixo padrão"
+  categoria     String             // ex: "RESIDENCIAL", "COMERCIAL", "GALPAO", "POPULAR"
+  padrao        String?            // "BAIXO" | "NORMAL" | "ALTO" — null p/ galpão/comercial
+  numPavimentos Int?               // 1, 4, 8, 16 — null p/ unifamiliar/galpão
+  areaProjeto   Decimal? // área equivalente de projeto da NBR (m²)
+  descricao     String?            // descrição textual da norma
+  ativo         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  cubValores            CubValor[]
+  calculadoraResultados CalculadoraResultado[]
+
+  @@map("cub_projetos_padrao")
+}
+
+// ─────────────────────────────────────────────
+// CUB — VALORES MENSAIS POR ESTADO (Relatório 5)
+// Armazena as 4 composições de custo por m²:
+//   Materiais | Mão de Obra | Desp. Admin. | Equipamentos
+// ─────────────────────────────────────────────
+model CubValor {
+  id                      String   @id @default(uuid())
+  estado                  String   // UF: "SP", "RJ", "MG", "SC"...
+  mesReferencia           DateTime // primeiro dia do mês: 2024-01-01T00:00:00Z
+  projetoPadraoId         String
+  desonerado              Boolean  // true = com desoneração, false = sem desoneração
+
+  // Quatro composições do Relatório 5 em R$/m²
+  materiais               Decimal
+  maoDeObra               Decimal
+  despesasAdministrativas Decimal
+  equipamentos            Decimal
+
+  // CUB total = soma das 4 composições
+  cubTotal                Decimal
+
+  fonte                   String   @default("CBIC") // Câmara Brasileira da Ind. da Construção
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  projetoPadrao CubProjetoPadrao @relation(fields: [projetoPadraoId], references: [id])
+
+  // Impede duplicidade: um valor por (estado + mês + projeto-padrão + modalidade)
+  @@unique([estado, mesReferencia, projetoPadraoId, desonerado])
+  @@map("cub_valores")
+}
+
+// ─────────────────────────────────────────────
+// HISTÓRICO DE ESTIMATIVAS CUB
+// Salva cada cálculo gerado pelo usuário na Calculadora CUB
+// ─────────────────────────────────────────────
+model CalculadoraResultado {
+  id              String   @id @default(uuid())
+
+  // Contexto da estimativa
+  clienteId       String?            // vínculo com o cliente (sem FK para não modificar model Cliente)
+  tipoObra        String
+  estado          String             // UF usada para busca do CUB
+  projetoPadraoId String?            // projeto-padrão ABNT selecionado (opcional)
+
+  // Dados do cálculo (R$/m²)
+  areaM2          Decimal                          // área total informada pelo usuário
+  cubUnitario     Decimal                          // CUB de referência (R$/m²)
+  fatorCorrecao   Decimal  @default(1)             // fator de correção (padrão = 1,0)
+  valorEstimado   Decimal                          // = areaM2 × cubUnitario × fatorCorrecao
+
+  // UUID do orçamento gerado a partir desta estimativa (sem FK Prisma
+  // para não modificar o model Orcamento existente)
+  orcamentoId     String?  @unique
+
+  // Parâmetros extras do wizard em JSON serializado
+  parametros      String?
+
+  createdAt       DateTime @default(now())
+
+  projetoPadrao CubProjetoPadrao? @relation(fields: [projetoPadraoId], references: [id])
+
+  @@map("calculadora_resultados")
+}
+
+// ─────────────────────────────────────────────
+// Valores de domínio (validados em runtime em backend/lib/config.js)
+//   TipoObra:        GALPAO | CASA | REFORMA | EDIFICIO | NAO_DEFINIDO
+//   StatusOrcamento: RASCUNHO | APROVADO | ENVIADO | ARQUIVADO
+//   FonteInsumo:     SINAPI | TCPO | MANUAL | COMPOSICAO
+//   TipoEncargo:     HORISTA | MENSALISTA | CONTRATADO
+// ─────────────────────────────────────────────
+
+// ─────────────────────────────────────────────
+// INSUMO PREÇOS — preço por UF e modalidade
+// ─────────────────────────────────────────────
+model InsumoPreco {
+  id            String   @id @default(uuid())
+  insumoId      String
+  uf            String
+  desonerado    Boolean
+  precoUnitario Decimal?
+
+  insumo        Insumo   @relation(fields: [insumoId], references: [id], onDelete: Cascade)
+
+  @@unique([insumoId, uf, desonerado])
+  @@index([insumoId, uf])
+  @@map("insumo_precos")
+}
+
+// ─────────────────────────────────────────────
+// COMPOSIÇÕES SINAPI
+// ─────────────────────────────────────────────
+model Composicao {
+  id             String   @id @default(uuid())
+  codigoSinapi   String
+  descricao      String
+  unidade        String
+  classificacao  String?
+  mesReferencia  Int
+  anoReferencia  Int
+  ativo          Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  precos         ComposicaoPreco[]
+  itens          ComposicaoInsumo[]
+
+  @@unique([codigoSinapi, mesReferencia, anoReferencia])
+  @@index([codigoSinapi])
+  @@index([descricao])
+  @@map("composicoes")
+}
+
+// ─────────────────────────────────────────────
+// COMPOSIÇÃO PREÇOS — preço por UF e modalidade
+// ─────────────────────────────────────────────
+model ComposicaoPreco {
+  id             String   @id @default(uuid())
+  composicaoId   String
+  uf             String
+  desonerado     Boolean
+  precoUnitario  Decimal?
+
+  composicao     Composicao @relation(fields: [composicaoId], references: [id], onDelete: Cascade)
+
+  @@unique([composicaoId, uf, desonerado])
+  @@index([composicaoId, uf])
+  @@map("composicao_precos")
+}
+
+// ─────────────────────────────────────────────
+// COMPOSIÇÃO INSUMOS — insumos que compõem cada composição
+// ─────────────────────────────────────────────
+model ComposicaoInsumo {
+  id              String   @id @default(uuid())
+  composicaoId    String
+  itemCodigo      String
+  itemTipo        String
+  itemDescricao   String
+  unidade         String
+  coeficiente     Decimal
+
+  composicao      Composicao @relation(fields: [composicaoId], references: [id], onDelete: Cascade)
+
+  @@index([composicaoId])
+  @@map("composicao_insumos")
+}
+
+// ─────────────────────────────────────────────
+// EMPRESA (multi-tenant — Fase 4)
+// Cada empresa é um tenant isolado com seus clientes e orçamentos
+// ─────────────────────────────────────────────
+model Empresa {
+  id           String   @id @default(uuid())
+  nome         String
+  email        String   @unique
+  passwordHash String
+  ativo        Boolean  @default(true)
+  isAdmin      Boolean  @default(false)
+  criadoEm    DateTime @default(now())
+
+  clientes              Cliente[]
+  orcamentos            Orcamento[]
+  composicoesProprias    BasePropiaComposicao[]
+  contadorBasePropria    ContadorBasePropria?
+
+  @@map("empresas")
+}
+
+// ─────────────────────────────────────────────
+// CONVITE (Fase 4 — convite de novos usuários)
+// Link de convite com token único e expiração
+// ─────────────────────────────────────────────
+model Convite {
+  id        String   @id @default(uuid())
+  email     String
+  token     String   @unique
+  usado     Boolean  @default(false)
+  expiresAt DateTime
+  criadoEm  DateTime @default(now())
+
+  @@map("convites")
+}
+
+// ─────────────────────────────────────────────
+// CONTADOR DE BASE PRÓPRIA (numeração automática por empresa)
+// ─────────────────────────────────────────────
+model ContadorBasePropria {
+  empresaId String  @id
+  contador  Int     @default(0)
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+
+  @@map("contador_base_propria")
+}
+
+// ─────────────────────────────────────────────
+// BASE PRÓPRIA DE COMPOSIÇÕES (por empresa)
+// Composições personalizadas criadas pela empresa
+// ─────────────────────────────────────────────
+model BasePropiaComposicao {
+  id             String   @id @default(cuid())
+  empresaId      String
+  codigo         String?
+  descricao      String
+  unidade        String
+  precoUnitario  Float    @default(0)
+  observacoes    String?
+  criadoEm       DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  empresa        Empresa  @relation(fields: [empresaId], references: [id])
+  insumos        BasePropriaInsumo[]
+
+  @@map("base_propria_composicoes")
+}
+
+// ─────────────────────────────────────────────
+// INSUMOS DA BASE PRÓPRIA
+// Componentes analíticos de cada composição própria
+// ─────────────────────────────────────────────
+model BasePropriaInsumo {
+  id              String   @id @default(cuid())
+  composicaoId    String
+  codigo          String?
+  descricao       String
+  unidade         String
+  coeficiente     Float    @default(1)
+  precoUnitario   Float    @default(0)
+  tipo            String   @default("MATERIAL")
+
+  composicao      BasePropiaComposicao @relation(fields: [composicaoId], references: [id], onDelete: Cascade)
+
+  @@map("base_propria_insumos")
+}

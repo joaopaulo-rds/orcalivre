@@ -7,7 +7,30 @@ const fs       = require('fs');
 const path     = require('path');
 const prisma   = require('../lib/prisma');
 const { parseCub } = require('../src/services/cubParser');
-const { autenticar } = require('./auth');
+const { autenticar, exigirAdmin } = require('./auth');
+const { TIPOS_OBRA } = require('../lib/config');
+
+const UFS_VALIDAS = new Set([
+  'AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT',
+  'PA','PB','PE','PI','PR','RJ','RN','RO','RR','SC','SE','SP','TO',
+]);
+
+const PASTA_DADOS_CUB = path.resolve(__dirname, '..', 'dados-cub');
+
+function validarUf(uf) {
+  if (!uf || typeof uf !== 'string') return null;
+  const upper = uf.trim().toUpperCase();
+  return UFS_VALIDAS.has(upper) ? upper : null;
+}
+
+function resolverCaminhoPdfSeguro(estadoUpper, nomeArquivo) {
+  const pastaEstado = path.resolve(PASTA_DADOS_CUB, estadoUpper);
+  const caminho = path.resolve(pastaEstado, nomeArquivo);
+  if (!caminho.startsWith(PASTA_DADOS_CUB + path.sep)) {
+    throw new Error('Caminho de arquivo inválido');
+  }
+  return { pastaEstado, caminho };
+}
 
 // multer: armazena o PDF em memória para processar antes de salvar no disco
 const upload = multer({
@@ -25,6 +48,27 @@ const router = express.Router();
 
 /** Converte Decimal Prisma → number */
 function toNum(d) { return parseFloat(String(d)); }
+
+/** Converte String JSON (SQLite/Postgres) ou objeto legado para objeto seguro */
+function parseJsonSeguro(val) {
+  if (!val) return {};
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof val === 'object' && !Array.isArray(val) ? val : {};
+}
+
+/** Serializa objeto para armazenamento como String JSON (compatível SQLite + Postgres) */
+function serializarJsonSeguro(obj) {
+  if (obj == null) return null;
+  if (typeof obj === 'string') return obj;
+  return JSON.stringify(obj);
+}
 
 /** Valida e constrói uma Date UTC para o 1º dia do mês */
 function mesAnoParaDate(mes, ano) {
@@ -278,10 +322,24 @@ router.post('/salvar-resultado', autenticar, async (req, res) => {
       });
     }
 
-    // Valida enum TipoObra
-    const tiposValidos = ['GALPAO', 'CASA', 'REFORMA', 'EDIFICIO', 'NAO_DEFINIDO'];
-    if (!tiposValidos.includes(tipoObra)) {
-      return res.status(400).json({ error: `tipoObra inválido. Use: ${tiposValidos.join(', ')}` });
+    const estadoValido = validarUf(estado);
+    if (!estadoValido) {
+      return res.status(400).json({ error: 'Estado (UF) inválido' });
+    }
+
+    // Valida tipoObra (valores permitidos em lib/config.js)
+    if (!TIPOS_OBRA.includes(tipoObra)) {
+      return res.status(400).json({ error: `tipoObra inválido. Use: ${TIPOS_OBRA.join(', ')}` });
+    }
+
+    const empresaId = req.empresa.empresaId;
+    if (clienteId) {
+      const clienteCheck = await prisma.cliente.findFirst({ where: { id: clienteId, empresaId } });
+      if (!clienteCheck) return res.status(403).json({ error: 'Acesso negado a este cliente' });
+    }
+    if (orcamentoId) {
+      const orcCheck = await prisma.orcamento.findFirst({ where: { id: orcamentoId, empresaId } });
+      if (!orcCheck) return res.status(403).json({ error: 'Acesso negado a este orçamento' });
     }
 
     let projetoPadraoId = null;
@@ -290,23 +348,27 @@ router.post('/salvar-resultado', autenticar, async (req, res) => {
       projetoPadraoId = projeto?.id ?? null;
     }
 
+    const parametrosBase = parseJsonSeguro(parametros);
+    const parametrosComEmpresa = { ...parametrosBase, empresaId };
+
     const resultado = await prisma.calculadoraResultado.create({
       data: {
         clienteId:       clienteId ?? null,
         tipoObra,
-        estado:          estado.toUpperCase(),
+        estado:          estadoValido,
         projetoPadraoId,
         areaM2:          parseFloat(areaM2),
         cubUnitario:     parseFloat(cubUnitario),
         fatorCorrecao:   fatorCorrecao != null ? parseFloat(fatorCorrecao) : 1,
         valorEstimado:   parseFloat(valorEstimado),
         orcamentoId:     orcamentoId ?? null,
-        parametros:      parametros ?? null,
+        parametros:      serializarJsonSeguro(parametrosComEmpresa),
       },
     });
 
     res.status(201).json({
       ...resultado,
+      parametros:    parametrosComEmpresa,
       areaM2:        toNum(resultado.areaM2),
       cubUnitario:   toNum(resultado.cubUnitario),
       fatorCorrecao: toNum(resultado.fatorCorrecao),
@@ -343,10 +405,9 @@ router.get('/estimativas', autenticar, async (req, res) => {
     });
 
     const resposta = registros.map(r => {
-      // parametros é JSON livre — extraímos com verificação de tipo
-      const p = (r.parametros && typeof r.parametros === 'object' && !Array.isArray(r.parametros))
-        ? r.parametros
-        : {};
+      // parametros é JSON serializado — fazemos parse seguro
+      const p = parseJsonSeguro(r.parametros);
+      const temParametros = Object.keys(p).length > 0;
 
       return {
         id:                 r.id,
@@ -365,7 +426,7 @@ router.get('/estimativas', autenticar, async (req, res) => {
         total:              toNum(r.valorEstimado),
         criadoEm:           r.createdAt,
         clienteId:          r.clienteId,
-        parametros:         r.parametros,
+        parametros:         temParametros ? p : null,
       };
     });
 
@@ -381,6 +442,26 @@ router.get('/estimativas', autenticar, async (req, res) => {
 router.delete('/estimativas/:id', autenticar, async (req, res) => {
   try {
     const { id } = req.params;
+    const empresaId = req.empresa.empresaId;
+
+    const estimativa = await prisma.calculadoraResultado.findUnique({ where: { id } });
+    if (!estimativa) {
+      return res.status(404).json({ error: 'Estimativa não encontrada' });
+    }
+
+    if (estimativa.clienteId) {
+      const clienteCheck = await prisma.cliente.findFirst({ where: { id: estimativa.clienteId, empresaId } });
+      if (!clienteCheck) return res.status(403).json({ error: 'Acesso negado a esta estimativa' });
+    } else if (estimativa.orcamentoId) {
+      const orcCheck = await prisma.orcamento.findFirst({ where: { id: estimativa.orcamentoId, empresaId } });
+      if (!orcCheck) return res.status(403).json({ error: 'Acesso negado a esta estimativa' });
+    } else {
+      const p = parseJsonSeguro(estimativa.parametros);
+      if (p.empresaId !== empresaId && !req.empresa.isAdmin) {
+        return res.status(403).json({ error: 'Acesso negado a esta estimativa' });
+      }
+    }
+
     await prisma.calculadoraResultado.delete({ where: { id } });
     res.json({ ok: true });
   } catch (err) {
@@ -396,7 +477,7 @@ router.delete('/estimativas/:id', autenticar, async (req, res) => {
 // Importa valores CUB a partir do texto do Relatório 5.
 // Body: { conteudo: string, estado?, mes?, ano?, desonerado? }
 // Os campos opcionais sobrescrevem o que o parser detectar no texto.
-router.post('/importar', async (req, res) => {
+router.post('/importar', autenticar, exigirAdmin, async (req, res) => {
   try {
     const { conteudo, estado: estadoOverride, mes, ano, desonerado: desoneradoOverride } = req.body;
 
@@ -407,7 +488,11 @@ router.post('/importar', async (req, res) => {
     const dados = parseCub(conteudo);
 
     // Overrides opcionais
-    if (estadoOverride) dados.estado = estadoOverride.toUpperCase();
+    if (estadoOverride) {
+      const ufValida = validarUf(estadoOverride);
+      if (!ufValida) return res.status(400).json({ error: 'Estado (UF) inválido' });
+      dados.estado = ufValida;
+    }
     if (mes && ano) {
       const d = mesAnoParaDate(mes, ano);
       if (!d) return res.status(400).json({ error: 'Mês ou ano inválidos' });
@@ -416,6 +501,9 @@ router.post('/importar', async (req, res) => {
     if (desoneradoOverride !== undefined) dados.desonerado = Boolean(desoneradoOverride);
 
     if (!dados.estado)        return res.status(422).json({ error: 'Estado (UF) não detectado no conteúdo' });
+    const ufFinal = validarUf(dados.estado);
+    if (!ufFinal)             return res.status(400).json({ error: 'Estado (UF) inválido' });
+    dados.estado = ufFinal;
     if (!dados.mesReferencia) return res.status(422).json({ error: 'Mês/ano de referência não detectado' });
     if (dados.registros.length === 0) return res.status(422).json({ error: 'Nenhum dado de projeto encontrado no conteúdo' });
 
@@ -481,13 +569,16 @@ router.post('/importar', async (req, res) => {
 // Recebe um arquivo PDF (Relatório 5), extrai o texto, faz upsert no banco
 // e salva o arquivo em dados-cub/ESTADO/.
 // Form-data: arquivo (PDF), estado, mes, ano, desonerado
-router.post('/upload-pdf', upload.single('arquivo'), async (req, res) => {
+router.post('/upload-pdf', autenticar, exigirAdmin, upload.single('arquivo'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Arquivo PDF é obrigatório (campo "arquivo")' });
     }
 
     const { estado: estadoOverride, mes, ano, desonerado: desoneradoStr } = req.body;
+    if (estadoOverride && !validarUf(estadoOverride)) {
+      return res.status(400).json({ error: 'Estado (UF) inválido' });
+    }
 
     // Extrai texto do buffer PDF
     const pdfData = await pdfParse(req.file.buffer);
@@ -533,7 +624,7 @@ router.post('/upload-pdf', upload.single('arquivo'), async (req, res) => {
     }
 
     // Overrides opcionais (mesmos do endpoint /importar)
-    if (estadoOverride) dados.estado = estadoOverride.toUpperCase();
+    if (estadoOverride) dados.estado = validarUf(estadoOverride);
     if (mes && ano) {
       const d = mesAnoParaDate(mes, ano);
       if (!d) return res.status(400).json({ error: 'Mês ou ano inválidos' });
@@ -542,6 +633,9 @@ router.post('/upload-pdf', upload.single('arquivo'), async (req, res) => {
     if (desoneradoStr !== undefined) dados.desonerado = desoneradoStr === 'true';
 
     if (!dados.estado)        return res.status(422).json({ error: 'Estado (UF) não detectado no PDF' });
+    const ufPdfValida = validarUf(dados.estado);
+    if (!ufPdfValida)         return res.status(400).json({ error: 'Estado (UF) inválido' });
+    dados.estado = ufPdfValida;
     if (!dados.mesReferencia) return res.status(422).json({ error: 'Mês/ano de referência não detectado no PDF' });
     if (dados.registros.length === 0) return res.status(422).json({ error: 'Nenhum dado de projeto encontrado no PDF' });
 
@@ -596,9 +690,8 @@ router.post('/upload-pdf', upload.single('arquivo'), async (req, res) => {
     const modalidade = dados.desonerado ? 'com-desoneracao' : 'sem-desoneracao';
     const nomeArquivo = `${anoNum}-${mesNum}-${dados.estado}-${modalidade}.pdf`;
 
-    const pastaBase = path.join(__dirname, '..', 'dados-cub', dados.estado);
+    const { pastaEstado: pastaBase, caminho: caminhoArquivo } = resolverCaminhoPdfSeguro(dados.estado, nomeArquivo);
     fs.mkdirSync(pastaBase, { recursive: true });
-    const caminhoArquivo = path.join(pastaBase, nomeArquivo);
     fs.writeFileSync(caminhoArquivo, req.file.buffer);
 
     res.status(200).json({
@@ -609,7 +702,7 @@ router.post('/upload-pdf', upload.single('arquivo'), async (req, res) => {
       atualizados,
       ignorados,
       detalhes,
-      arquivoSalvo:  caminhoArquivo,
+      arquivoSalvo:  nomeArquivo,
     });
   } catch (err) {
     console.error('[cub] upload-pdf:', err);
@@ -631,32 +724,44 @@ router.get('/arquivo-pdf', (req, res) => {
     return res.status(400).json({ error: 'Parâmetros obrigatórios: estado, mes, ano, desonerado' });
   }
 
-  const estadoUpper  = String(estado).toUpperCase();
-  const modalidade   = desonerado === 'true' ? 'com-desoneracao' : 'sem-desoneracao';
-  const mesNum       = parseInt(String(mes), 10);
-  const mesComZero   = String(mesNum).padStart(2, '0');
-  const mesSemZero   = String(mesNum);
-  const pastaEstado  = path.join(__dirname, '..', 'dados-cub', estadoUpper);
+  const estadoUpper = validarUf(String(estado));
+  if (!estadoUpper) {
+    return res.status(400).json({ error: 'Estado (UF) inválido' });
+  }
 
-  // Tenta as duas variações de formato do mês (com e sem zero à esquerda)
-  const candidatos = [
-    path.join(pastaEstado, `${ano}-${mesComZero}-${estadoUpper}-${modalidade}.pdf`),
-    path.join(pastaEstado, `${ano}-${mesSemZero}-${estadoUpper}-${modalidade}.pdf`),
-  ];
+  const mesRef = mesAnoParaDate(mes, ano);
+  if (!mesRef) {
+    return res.status(400).json({ error: 'Mês ou ano inválidos' });
+  }
 
-  console.log(`[cub] arquivo-pdf — procurando:\n  ${candidatos.join('\n  ')}`);
+  const desoneradoStr = String(desonerado);
+  if (desoneradoStr !== 'true' && desoneradoStr !== 'false') {
+    return res.status(400).json({ error: 'Parâmetro "desonerado" deve ser true ou false' });
+  }
+
+  const modalidade = desoneradoStr === 'true' ? 'com-desoneracao' : 'sem-desoneracao';
+  const anoNum     = mesRef.getUTCFullYear();
+  const mesNum     = mesRef.getUTCMonth() + 1;
+  const mesComZero = String(mesNum).padStart(2, '0');
+  const mesSemZero = String(mesNum);
+
+  let candidatos;
+  try {
+    // Tenta as duas variações de formato do mês (com e sem zero à esquerda)
+    candidatos = [
+      resolverCaminhoPdfSeguro(estadoUpper, `${anoNum}-${mesComZero}-${estadoUpper}-${modalidade}.pdf`).caminho,
+      resolverCaminhoPdfSeguro(estadoUpper, `${anoNum}-${mesSemZero}-${estadoUpper}-${modalidade}.pdf`).caminho,
+    ];
+  } catch {
+    return res.status(400).json({ error: 'Parâmetros de arquivo inválidos' });
+  }
 
   const encontrado = candidatos.find(c => fs.existsSync(c));
 
   if (!encontrado) {
-    console.log(`[cub] arquivo-pdf — não encontrado`);
-    return res.status(404).json({
-      error:              'Arquivo PDF não encontrado',
-      caminhosProcurados: candidatos,
-    });
+    return res.status(404).json({ error: 'Arquivo PDF não encontrado' });
   }
 
-  console.log(`[cub] arquivo-pdf — servindo: ${encontrado}`);
   const nomeArquivo = path.basename(encontrado);
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename="${nomeArquivo}"`);
@@ -671,7 +776,7 @@ router.get('/arquivo-pdf', (req, res) => {
 // ─── DELETE /api/cub/registros ───────────────────────────────
 // Deleta todos os CubValor de uma combinação estado+período+modalidade e o arquivo PDF.
 // Query: estado, mes, ano, desonerado (todos obrigatórios)
-router.delete('/registros', async (req, res) => {
+router.delete('/registros', autenticar, exigirAdmin, async (req, res) => {
   try {
     const { estado, mes, ano, desonerado } = req.query;
 
@@ -679,11 +784,17 @@ router.delete('/registros', async (req, res) => {
       return res.status(400).json({ error: 'Parâmetros obrigatórios: estado, mes, ano, desonerado' });
     }
 
+    const estadoUpper = validarUf(String(estado));
+    if (!estadoUpper) return res.status(400).json({ error: 'Estado (UF) inválido' });
+
     const mesRef = mesAnoParaDate(mes, ano);
     if (!mesRef) return res.status(400).json({ error: 'Mês ou ano inválidos' });
 
-    const estadoUpper    = String(estado).toUpperCase();
-    const desoneradoBool = desonerado === 'true';
+    const desoneradoStr = String(desonerado);
+    if (desoneradoStr !== 'true' && desoneradoStr !== 'false') {
+      return res.status(400).json({ error: 'Parâmetro "desonerado" deve ser true ou false' });
+    }
+    const desoneradoBool = desoneradoStr === 'true';
 
     // Remove registros do banco
     const resultado = await prisma.cubValor.deleteMany({
@@ -692,9 +803,10 @@ router.delete('/registros', async (req, res) => {
 
     // Remove arquivo PDF se existir
     const modalidade  = desoneradoBool ? 'com-desoneracao' : 'sem-desoneracao';
-    const mesStr      = String(parseInt(String(mes), 10)).padStart(2, '0');
-    const nomeArquivo = `${ano}-${mesStr}-${estadoUpper}-${modalidade}.pdf`;
-    const caminho     = path.join(__dirname, '..', 'dados-cub', estadoUpper, nomeArquivo);
+    const anoNum      = mesRef.getUTCFullYear();
+    const mesStr      = String(mesRef.getUTCMonth() + 1).padStart(2, '0');
+    const nomeArquivo = `${anoNum}-${mesStr}-${estadoUpper}-${modalidade}.pdf`;
+    const { caminho } = resolverCaminhoPdfSeguro(estadoUpper, nomeArquivo);
 
     let arquivoDeletado = false;
     if (fs.existsSync(caminho)) {

@@ -39,3 +39,13 @@ Thumbs.db
 
 # Uploads temporários
 uploads/temp/
+
+# Banco local SQLite (modo desktop)
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.pre-restore.bak
+backend/data/

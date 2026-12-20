@@ -99,7 +99,6 @@ async function importarInsumos(workbook, mes, ano) {
   const configs = [
     { aba: 'ISD', desonerado: false, label: 'SEM desoneração' },
     { aba: 'ICD', desonerado: true,  label: 'COM desoneração' },
-    { aba: 'ISE', desonerado: null,  label: 'SEM encargos' },
   ]
 
   for (const cfg of configs) {
@@ -167,11 +166,11 @@ async function importarInsumos(workbook, mes, ano) {
               insumoId_uf_desonerado: {
                 insumoId,
                 uf,
-                desonerado: cfg.desonerado ?? false,
+                desonerado: cfg.desonerado,
               }
             },
             update:  { precoUnitario: preco },
-            create:  { insumoId, uf, desonerado: cfg.desonerado ?? false, precoUnitario: preco },
+            create:  { insumoId, uf, desonerado: cfg.desonerado, precoUnitario: preco },
           })
           precosSalvos++
         }
@@ -201,7 +200,6 @@ async function importarComposicoes(workbook, mes, ano) {
   const configs = [
     { aba: 'CSD', desonerado: false, label: 'SEM desoneração' },
     { aba: 'CCD', desonerado: true,  label: 'COM desoneração' },
-    { aba: 'CSE', desonerado: null,  label: 'SEM encargos' },
   ]
 
   for (const cfg of configs) {
@@ -254,11 +252,11 @@ async function importarComposicoes(workbook, mes, ano) {
               composicaoId_uf_desonerado: {
                 composicaoId,
                 uf,
-                desonerado: cfg.desonerado ?? false,
+                desonerado: cfg.desonerado,
               }
             },
             update:  { precoUnitario: preco },
-            create:  { composicaoId, uf, desonerado: cfg.desonerado ?? false, precoUnitario: preco },
+            create:  { composicaoId, uf, desonerado: cfg.desonerado, precoUnitario: preco },
           })
           precosSalvos++
         }
@@ -336,7 +334,7 @@ async function importarAnalitico(workbook) {
 
       // Flush do buffer a cada BATCH_SIZE
       if (buffer.length >= BATCH_SIZE) {
-        await prisma.composicaoInsumo.createMany({ data: buffer, skipDuplicates: true })
+        await prisma.composicaoInsumo.createMany({ data: buffer })
         itensInseridos += buffer.length
         buffer.length = 0
         log(`  Analítico: ${itensInseridos} itens inseridos...`)
@@ -346,7 +344,7 @@ async function importarAnalitico(workbook) {
 
   // Flush final
   if (buffer.length > 0) {
-    await prisma.composicaoInsumo.createMany({ data: buffer, skipDuplicates: true })
+    await prisma.composicaoInsumo.createMany({ data: buffer })
     itensInseridos += buffer.length
   }
 

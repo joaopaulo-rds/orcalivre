@@ -277,6 +277,7 @@ export default function CalculadoraCubPage() {
               <EtapaCliente
                 clienteSelecionado={clienteSelecionado}
                 onSelect={handleSelecionarCliente}
+                onClear={() => setClienteSelecionado(null)}
               />
             )}
 

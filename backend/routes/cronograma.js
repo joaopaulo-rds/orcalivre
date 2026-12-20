@@ -1,134 +1,43 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const prisma = require('../lib/prisma');
+const { getBatchSize } = require('../lib/config');
+const { chunkArray } = require('../lib/busca');
+const { carregarArvoreSinapiEmLote, calcularHorasMOeEquipe } = require('../lib/sinapiResolver');
 const { autenticar } = require('./auth');
 
-// ─────────────────────────────────────────────
-// FUNÇÃO AUXILIAR — calcula horas de MO recursivamente
-// Entra na composição, soma MO direta + MO das subcomposições
-// coeficientePai = multiplicador acumulado dos níveis acima
-// visitados = Set para evitar loop infinito em composições circulares
-// ─────────────────────────────────────────────
-async function calcularHorasMO(codigoSinapi, quantidade, jornadaHoras, visitados = new Set()) {
-  if (visitados.has(codigoSinapi)) return 0;
-  visitados.add(codigoSinapi);
-
-  const composicao = await prisma.composicao.findFirst({
-    where: { codigoSinapi, ativo: true },
-    include: { itens: true }
-  });
-
-  if (!composicao) return 0;
-
-  let horasTotais = 0;
-
-  for (const item of composicao.itens) {
-    const coef = Number(item.coeficiente);
-
-    if (item.itemTipo === 'INSUMO') {
-      // Verifica se é mão de obra pela descrição
-      const desc = (item.itemDescricao || '').toUpperCase()
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // remove acentos
-
-      const naoEhPessoa = [
-        'EPI', 'FERRAMENTA', 'MATERIAL', 'CIMENTO', 'AREIA',
-        'BRITA', 'TINTA', 'TUBO', 'FIO', 'CABO', 'TIJOLO',
-        'BLOCO', 'TELHA', 'VERGALHAO', 'ACO', 'MADEIRA',
-        'COMPENSADO', 'PREGO', 'PARAFUSO', 'COLA', 'MASSA',
-        'ARGAMASSA', 'CONCRETO', 'IMPERMEABILIZANTE'
-      ].some(termo => desc.startsWith(termo));
-
-      const ehMO = !naoEhPessoa && [
-        'PEDREIRO', 'SERVENTE', 'AJUDANTE', 'CARPINTEIRO',
-        'ENCANADOR', 'ELETRICISTA', 'PINTOR', 'ARMADOR',
-        'OPERADOR', 'MESTRE', 'TECNICO', 'ENGENHEIRO',
-        'AUXILIAR', 'OFICIAL', 'MEIO OFICIAL', 'MAO DE OBRA',
-        'MONTADOR', 'SOLDADOR', 'IMPERMEABILIZADOR', 'AZULEJISTA',
-        'GESSEIRO', 'SERRALHEIRO', 'MARMORISTA', 'VIDRACEIRO',
-        'MOTORISTA', 'VIGIA', 'APONTADOR', 'TOPOGRAFO',
-        'BOMBEIRO', 'ENCARREGADO'
-      ].some(termo => desc.includes(termo));
-
-      if (ehMO) {
-        horasTotais += coef * quantidade;
-      }
-
-    } else if (item.itemTipo === 'COMPOSICAO') {
-      // Entra na subcomposição recursivamente
-      // A quantidade da subcomposição = coeficiente × quantidade do pai
-      const horasSubcomp = await calcularHorasMO(
-        item.itemCodigo,
-        coef * quantidade,
-        jornadaHoras,
-        new Set(visitados) // cópia do Set para não contaminar outros ramos
-      );
-      horasTotais += horasSubcomp;
+function extrairCamposPermitidos(body) {
+  const permitidos = [
+    'nome', 'nivel', 'parentId', 'ordem', 'codigoSinapi', 'unidade',
+    'quantidade', 'horasTotaisMO', 'jornadaHoras', 'duracaoDias',
+    'dataInicio', 'dataFim', 'percentConcluido', 'predecessoras', 'equipe',
+  ];
+  const dados = {};
+  for (const campo of permitidos) {
+    if (body[campo] !== undefined) {
+      dados[campo] = body[campo];
     }
   }
-
-  return horasTotais;
-}
-
-// ─────────────────────────────────────────────
-// FUNÇÃO AUXILIAR — monta equipe padrão a partir da composição
-// Retorna JSON com as funções de MO encontradas e quantidade 1 cada
-// ─────────────────────────────────────────────
-async function montarEquipePadrao(codigoSinapi, visitados = new Set()) {
-  if (visitados.has(codigoSinapi)) return [];
-  visitados.add(codigoSinapi);
-
-  const composicao = await prisma.composicao.findFirst({
-    where: { codigoSinapi, ativo: true },
-    include: { itens: true }
-  });
-
-  if (!composicao) return [];
-
-  const funcoes = new Map(); // chave = descrição normalizada, valor = { funcao, quantidade }
-
-  for (const item of composicao.itens) {
-    if (item.itemTipo === 'INSUMO') {
-      const desc = (item.itemDescricao || '').toUpperCase()
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-      const naoEhPessoa = [
-        'EPI', 'FERRAMENTA', 'MATERIAL', 'CIMENTO', 'AREIA',
-        'BRITA', 'TINTA', 'TUBO', 'FIO', 'CABO', 'TIJOLO',
-        'BLOCO', 'TELHA', 'VERGALHAO', 'ACO', 'MADEIRA',
-        'COMPENSADO', 'PREGO', 'PARAFUSO', 'COLA', 'MASSA',
-        'ARGAMASSA', 'CONCRETO', 'IMPERMEABILIZANTE'
-      ].some(termo => desc.startsWith(termo));
-
-      const ehMO = !naoEhPessoa && [
-        'PEDREIRO', 'SERVENTE', 'AJUDANTE', 'CARPINTEIRO',
-        'ENCANADOR', 'ELETRICISTA', 'PINTOR', 'ARMADOR',
-        'OPERADOR', 'MESTRE', 'TECNICO', 'ENGENHEIRO',
-        'AUXILIAR', 'OFICIAL', 'MEIO OFICIAL', 'MAO DE OBRA',
-        'MONTADOR', 'SOLDADOR', 'IMPERMEABILIZADOR', 'AZULEJISTA',
-        'GESSEIRO', 'SERRALHEIRO', 'MARMORISTA', 'VIDRACEIRO',
-        'MOTORISTA', 'VIGIA', 'APONTADOR', 'TOPOGRAFO',
-        'BOMBEIRO', 'ENCARREGADO'
-      ].some(termo => desc.includes(termo));
-
-      if (ehMO) {
-        const nomeFuncao = item.itemDescricao; // mantém original com acentos
-        if (!funcoes.has(desc)) {
-          funcoes.set(desc, { funcao: nomeFuncao, quantidade: 1 });
-        }
-      }
-
-    } else if (item.itemTipo === 'COMPOSICAO') {
-      const subFuncoes = await montarEquipePadrao(item.itemCodigo, new Set(visitados));
-      for (const sf of subFuncoes) {
-        const key = sf.funcao.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        if (!funcoes.has(key)) {
-          funcoes.set(key, sf);
-        }
-      }
+  if (dados.dataInicio !== undefined) {
+    if (!dados.dataInicio) {
+      dados.dataInicio = null;
+    } else if (typeof dados.dataInicio === 'string' && !dados.dataInicio.includes('T')) {
+      dados.dataInicio = new Date(dados.dataInicio + 'T00:00:00.000Z');
+    } else {
+      dados.dataInicio = new Date(dados.dataInicio);
     }
   }
-
-  return Array.from(funcoes.values());
+  if (dados.dataFim !== undefined) {
+    if (!dados.dataFim) {
+      dados.dataFim = null;
+    } else if (typeof dados.dataFim === 'string' && !dados.dataFim.includes('T')) {
+      dados.dataFim = new Date(dados.dataFim + 'T00:00:00.000Z');
+    } else {
+      dados.dataFim = new Date(dados.dataFim);
+    }
+  }
+  return dados;
 }
 
 // ─────────────────────────────────────────────
@@ -189,6 +98,10 @@ router.post('/gerar/:orcamentoId', autenticar, async (req, res) => {
     const capitulos = orcamento.itens.filter(i => i.nivel === 1);
     const itensNivel3 = orcamento.itens.filter(i => i.nivel === 3);
 
+    // Carrega toda a árvore SINAPI em lote (zero N+1) sem precisar de preços
+    const codigosRaiz = itensNivel3.map(i => i.codigo).filter(Boolean);
+    const sinapiCache = await carregarArvoreSinapiEmLote(codigosRaiz, { incluirPrecos: false });
+
     const tarefasParaSalvar = [];
     let dataAtualGrupo = new Date(dataInicio);
 
@@ -216,6 +129,7 @@ router.post('/gerar/:orcamentoId', autenticar, async (req, res) => {
 
       if (itensDoCapitulo.length === 0) continue;
 
+      const capNum = tarefasParaSalvar.length + 1;
       let duracaoTotalCapitulo = 0;
       const tarefasFilhas = [];
       let dataAtualItem = new Date(dataAtualGrupo);
@@ -224,16 +138,13 @@ router.post('/gerar/:orcamentoId', autenticar, async (req, res) => {
         const item = itensDoCapitulo[ii];
         const quantidade = Number(item.quantidade) || 1;
 
-        // Calcula horas de MO recursivamente (inclui subcomposições)
+        // Calcula horas de MO e equipe padrão em memória (inclui subcomposições)
         let horasTotaisMO = 0;
-        if (item.codigo) {
-          horasTotaisMO = await calcularHorasMO(item.codigo, quantidade, jornadaHoras);
-        }
-
-        // Monta equipe padrão com as funções encontradas
         let equipe = [];
         if (item.codigo) {
-          equipe = await montarEquipePadrao(item.codigo);
+          const calc = calcularHorasMOeEquipe(item.codigo, quantidade, sinapiCache);
+          horasTotaisMO = calc.horasTotaisMO;
+          equipe = calc.equipe;
         }
 
         // Fallback: se não encontrou MO nenhuma, usa 8h por unidade
@@ -250,7 +161,7 @@ router.post('/gerar/:orcamentoId', autenticar, async (req, res) => {
         dataFimItem.setDate(dataFimItem.getDate() + duracaoDias);
 
         // Predecessora: item anterior do mesmo capítulo (exceto o primeiro)
-        const predecessora = ii > 0 ? String(ii) : null; // índice relativo, resolvido no frontend
+        const predecessora = ii > 0 ? `${capNum}.${ii}TI` : null;
 
         tarefasFilhas.push({
           nome: item.descricao || 'Item sem nome',
@@ -280,13 +191,13 @@ router.post('/gerar/:orcamentoId', autenticar, async (req, res) => {
         grupo: {
           nome: capitulo.descricao || 'Capítulo',
           nivel: 1,
-          ordem: ci,
+          ordem: capNum - 1,
           duracaoDias: duracaoTotalCapitulo,
           dataInicio: new Date(dataAtualGrupo),
           dataFim: dataFimGrupo,
           percentConcluido: 0,
           jornadaHoras,
-          predecessoras: ci > 0 ? String(ci - 1) : null,
+          predecessoras: null,
           equipe: null,
           codigoSinapi: null,
           unidade: null,
@@ -299,23 +210,34 @@ router.post('/gerar/:orcamentoId', autenticar, async (req, res) => {
       dataAtualGrupo = new Date(dataFimGrupo);
     }
 
-    // Apaga cronograma anterior e salva o novo
-    await prisma.cronogramaTarefa.deleteMany({ where: { orcamentoId } });
-
+    // Apaga cronograma anterior e salva o novo em transação com lotes
+    const registrosGrupos = [];
+    const registrosFilhas = [];
     const tarefasCriadas = [];
+
     for (const bloco of tarefasParaSalvar) {
-      const grupo = await prisma.cronogramaTarefa.create({
-        data: { ...bloco.grupo, orcamentoId }
-      });
-      tarefasCriadas.push(grupo);
+      const grupoId = crypto.randomUUID();
+      const grupoRow = { id: grupoId, ...bloco.grupo, orcamentoId };
+      registrosGrupos.push(grupoRow);
+      tarefasCriadas.push(grupoRow);
 
       for (const filha of bloco.filhas) {
-        const tarefa = await prisma.cronogramaTarefa.create({
-          data: { ...filha, orcamentoId, parentId: grupo.id }
-        });
-        tarefasCriadas.push(tarefa);
+        const filhaRow = { id: crypto.randomUUID(), ...filha, orcamentoId, parentId: grupoId };
+        registrosFilhas.push(filhaRow);
+        tarefasCriadas.push(filhaRow);
       }
     }
+
+    const batchSize = getBatchSize();
+    await prisma.$transaction(async (tx) => {
+      await tx.cronogramaTarefa.deleteMany({ where: { orcamentoId } });
+      for (const chunk of chunkArray(registrosGrupos, batchSize)) {
+        await tx.cronogramaTarefa.createMany({ data: chunk });
+      }
+      for (const chunk of chunkArray(registrosFilhas, batchSize)) {
+        await tx.cronogramaTarefa.createMany({ data: chunk });
+      }
+    });
 
     res.json({ ok: true, total: tarefasCriadas.length, tarefas: tarefasCriadas });
   } catch (err) {
@@ -325,27 +247,94 @@ router.post('/gerar/:orcamentoId', autenticar, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
+// PUT /lote/:orcamentoId — salva múltiplas tarefas em uma única transação
+// Body: { tarefas: Array<{ id?: string, nome: string, ... }> }
+// ─────────────────────────────────────────────
+router.put('/lote/:orcamentoId', autenticar, async (req, res) => {
+  try {
+    const { orcamentoId } = req.params;
+    const empresaId = req.empresa.empresaId;
+    const orcamentoCheck = await prisma.orcamento.findFirst({
+      where: { id: orcamentoId, empresaId },
+      select: { id: true },
+    });
+    if (!orcamentoCheck) return res.status(403).json({ error: 'Acesso negado a este orçamento' });
+
+    const { tarefas } = req.body;
+    if (!Array.isArray(tarefas)) {
+      return res.status(400).json({ error: 'Campo "tarefas" deve ser um array' });
+    }
+
+    // Valida que todos os IDs informados pertencem a este orçamento
+    const idsExistentes = tarefas.map(t => t?.id).filter(Boolean);
+    if (idsExistentes.length > 0) {
+      const encontradas = await prisma.cronogramaTarefa.findMany({
+        where: { id: { in: idsExistentes }, orcamentoId },
+        select: { id: true },
+      });
+      const setEncontradas = new Set(encontradas.map(t => t.id));
+      for (const id of idsExistentes) {
+        if (!setEncontradas.has(id)) {
+          return res.status(403).json({ error: 'Uma ou mais tarefas não pertencem a este orçamento' });
+        }
+      }
+    }
+
+    const salvas = await prisma.$transaction(async (tx) => {
+      const resultados = [];
+      for (const item of tarefas) {
+        if (!item?.nome || !String(item.nome).trim()) {
+          throw new Error('Todas as tarefas precisam ter nome preenchido');
+        }
+        const dados = extrairCamposPermitidos(item);
+        if (item.id) {
+          const atualizada = await tx.cronogramaTarefa.update({
+            where: { id: item.id },
+            data: dados,
+          });
+          resultados.push(atualizada);
+        } else {
+          const criada = await tx.cronogramaTarefa.create({
+            data: { ...dados, orcamentoId, nome: String(item.nome) },
+          });
+          resultados.push(criada);
+        }
+      }
+      return resultados;
+    });
+
+    res.json(salvas);
+  } catch (err) {
+    console.error('[cronograma PUT /lote]', err);
+    res.status(400).json({ error: err.message || 'Erro ao salvar cronograma em lote' });
+  }
+});
+
+// ─────────────────────────────────────────────
 // POST / — cria tarefa manual
 // ─────────────────────────────────────────────
-router.post('/', async (req, res) => {
+router.post('/', autenticar, async (req, res) => {
   try {
-    const { orcamentoId, nome, ...resto } = req.body;
+    const { orcamentoId, nome } = req.body;
     if (!orcamentoId || !nome) return res.status(400).json({ error: 'orcamentoId e nome são obrigatórios' });
 
-    const dados = { ...resto };
-    if (dados.dataInicio && !dados.dataInicio.includes('T')) {
-      dados.dataInicio = new Date(dados.dataInicio + 'T00:00:00.000Z');
-    } else if (dados.dataInicio) {
-      dados.dataInicio = new Date(dados.dataInicio);
-    }
-    if (dados.dataFim && !dados.dataFim.includes('T')) {
-      dados.dataFim = new Date(dados.dataFim + 'T00:00:00.000Z');
-    } else if (dados.dataFim) {
-      dados.dataFim = new Date(dados.dataFim);
+    const orcamentoCheck = await prisma.orcamento.findFirst({
+      where: { id: orcamentoId, empresaId: req.empresa.empresaId },
+      select: { id: true },
+    });
+    if (!orcamentoCheck) return res.status(403).json({ error: 'Acesso negado a este orçamento' });
+
+    const dados = extrairCamposPermitidos(req.body);
+    if (dados.parentId) {
+      const parentCheck = await prisma.cronogramaTarefa.findFirst({
+        where: { id: dados.parentId, orcamentoId },
+        select: { id: true },
+      });
+      if (!parentCheck) return res.status(400).json({ error: 'Tarefa pai inválida para este orçamento' });
     }
 
     const tarefa = await prisma.cronogramaTarefa.create({
-      data: { orcamentoId, nome, ...dados }
+      data: { ...dados, orcamentoId, nome },
     });
     res.status(201).json(tarefa);
   } catch (err) {
@@ -356,25 +345,30 @@ router.post('/', async (req, res) => {
 // ─────────────────────────────────────────────
 // PUT /:id — atualiza tarefa
 // ─────────────────────────────────────────────
-router.put('/:id', async (req, res) => {
+router.put('/:id', autenticar, async (req, res) => {
   try {
     const { id } = req.params;
-    const dados = { ...req.body };
-
-    if (dados.dataInicio && !dados.dataInicio.includes('T')) {
-      dados.dataInicio = new Date(dados.dataInicio + 'T00:00:00.000Z');
-    } else if (dados.dataInicio) {
-      dados.dataInicio = new Date(dados.dataInicio);
+    const existente = await prisma.cronogramaTarefa.findUnique({
+      where: { id },
+      include: { orcamento: { select: { empresaId: true } } },
+    });
+    if (!existente) return res.status(404).json({ error: 'Tarefa não encontrada' });
+    if (existente.orcamento.empresaId !== req.empresa.empresaId) {
+      return res.status(403).json({ error: 'Acesso negado a esta tarefa' });
     }
-    if (dados.dataFim && !dados.dataFim.includes('T')) {
-      dados.dataFim = new Date(dados.dataFim + 'T00:00:00.000Z');
-    } else if (dados.dataFim) {
-      dados.dataFim = new Date(dados.dataFim);
+
+    const dados = extrairCamposPermitidos(req.body);
+    if (dados.parentId) {
+      const parentCheck = await prisma.cronogramaTarefa.findFirst({
+        where: { id: dados.parentId, orcamentoId: existente.orcamentoId },
+        select: { id: true },
+      });
+      if (!parentCheck) return res.status(400).json({ error: 'Tarefa pai inválida para este orçamento' });
     }
 
     const tarefa = await prisma.cronogramaTarefa.update({
       where: { id },
-      data: dados
+      data: dados,
     });
     res.json(tarefa);
   } catch (err) {
@@ -385,8 +379,17 @@ router.put('/:id', async (req, res) => {
 // ─────────────────────────────────────────────
 // DELETE /:id — exclui tarefa
 // ─────────────────────────────────────────────
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', autenticar, async (req, res) => {
   try {
+    const existente = await prisma.cronogramaTarefa.findUnique({
+      where: { id: req.params.id },
+      include: { orcamento: { select: { empresaId: true } } },
+    });
+    if (!existente) return res.status(404).json({ error: 'Tarefa não encontrada' });
+    if (existente.orcamento.empresaId !== req.empresa.empresaId) {
+      return res.status(403).json({ error: 'Acesso negado a esta tarefa' });
+    }
+
     await prisma.cronogramaTarefa.delete({ where: { id: req.params.id } });
     res.status(204).send();
   } catch (err) {

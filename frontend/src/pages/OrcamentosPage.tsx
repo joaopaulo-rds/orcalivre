@@ -339,7 +339,6 @@ function EditarOrcamentoModal({ orcamento, clientes, onClose, onSalvo }: EditarO
   const [areaM2, setAreaM2] = useState((orcamento as Orcamento & { areaM2?: number | null }).areaM2 ? String((orcamento as Orcamento & { areaM2?: number | null }).areaM2) : '');
   const [estado, setEstado] = useState(orcamento.estado || 'GO');
   const [desonerado, setDesonerado] = useState(orcamento.desonerado ?? false);
-  const [tipoPCI, setTipoPCI] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -433,44 +432,6 @@ function EditarOrcamentoModal({ orcamento, clientes, onClose, onSalvo }: EditarO
               placeholder="Ex: Rua das Flores, 123 — Goiânia/GO"
               style={{ marginTop: 6, width: '100%' }}
             />
-          </div>
-
-          {/* Tipo de Orçamento */}
-          <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              TIPO DE ORÇAMENTO
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 8 }}>
-              <button
-                type="button"
-                onClick={() => setTipoPCI(true)}
-                style={{
-                  padding: '14px 12px', borderRadius: 10, border: `2px solid ${tipoPCI ? '#0588A6' : '#e2e8f0'}`,
-                  background: tipoPCI ? '#e8f7fa' : '#fff', cursor: 'pointer', textAlign: 'left'
-                }}
-              >
-                <div style={{ fontSize: 20, marginBottom: 4 }}>🏦</div>
-                <div style={{ fontWeight: 700, color: tipoPCI ? '#0588A6' : '#1e293b', fontSize: 14 }}>PCI Caixa</div>
-                <div style={{ fontSize: 11, color: '#64748b' }}>20 capítulos fixos</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTipoPCI(false)}
-                style={{
-                  padding: '14px 12px', borderRadius: 10, border: `2px solid ${!tipoPCI ? '#0588A6' : '#e2e8f0'}`,
-                  background: !tipoPCI ? '#e8f7fa' : '#fff', cursor: 'pointer', textAlign: 'left'
-                }}
-              >
-                <div style={{ fontSize: 20, marginBottom: 4 }}>📋</div>
-                <div style={{ fontWeight: 700, color: !tipoPCI ? '#0588A6' : '#1e293b', fontSize: 14 }}>Livre</div>
-                <div style={{ fontSize: 11, color: '#64748b' }}>Capítulos personalizados</div>
-              </button>
-            </div>
-            {tipoPCI && (
-              <div style={{ marginTop: 8, padding: '8px 12px', background: '#f0fdf4', borderRadius: 8, fontSize: 12, color: '#16a34a' }}>
-                ℹ Os 20 capítulos da planilha PCI da Caixa serão mantidos.
-              </div>
-            )}
           </div>
 
           {/* Estado + Desonerado */}
@@ -921,104 +882,14 @@ export default function OrcamentosPage() {
 
   async function handleDuplicar(orc: Orcamento) {
     setProcessando(true);
-    addToast(`Duplicando "${orc.nome}"… aguarde`, 'info');
+    addToast(`Duplicando "${orc.nome}"…`, 'info');
     try {
-      // 1. Buscar orçamento original completo com todos os itens
-      const original = await orcamentosApi.buscarPorId(orc.id);
-
-      // 2. Criar novo orçamento com TODOS os campos relevantes
-      const novoOrc = await orcamentosApi.criar({
-        nome: (() => {
-          const nomeBase = orc.nome.replace(/ \(cópia(?: \d+)?\)$/, '');
-          const nomesExistentes = orcamentos.map(o => o.nome);
-          let candidato = `${nomeBase} (cópia)`;
-          let contador = 2;
-          while (nomesExistentes.includes(candidato)) {
-            candidato = `${nomeBase} (cópia ${contador})`;
-            contador++;
-          }
-          return candidato;
-        })(),
-        tipoObra: orc.tipoObra,
-        clienteId: orc.clienteId ?? null,
-        estado: orc.estado ?? null,
-        desonerado: orc.desonerado,
-        bdiPercentual: orc.bdiPercentual ?? null,
-        enderecoObra: (orc as Orcamento & { enderecoObra?: string | null }).enderecoObra ?? null,
-        areaM2: (orc as Orcamento & { areaM2?: string | null }).areaM2 ? Number((orc as Orcamento & { areaM2?: string | null }).areaM2) : null,
-      } as Parameters<typeof orcamentosApi.criar>[0] & { enderecoObra?: string | null; areaM2?: number | null });
-
-      // 3. Se não tem itens, termina aqui
-      if (!original.itens || original.itens.length === 0) {
-        addToast(`"${orc.nome}" duplicado com sucesso`, 'success');
-        qc.invalidateQueries({ queryKey: ['orcamentos'] });
-        qc.refetchQueries({ queryKey: ['orcamentos'] });
-        return;
-      }
-
-      // 4. Separar itens por nível
-      const itensOriginais = original.itens as Array<{
-        id: string; nivel: number; parentId: string | null;
-        ordem: number; codigo: string | null; descricao: string;
-        unidade: string | null; quantidade: number | null; precoUnitario: number | null;
-      }>;
-
-      const niveis1 = itensOriginais.filter(i => i.nivel === 1).sort((a, b) => a.ordem - b.ordem);
-      const niveis2 = itensOriginais.filter(i => i.nivel === 2).sort((a, b) => a.ordem - b.ordem);
-      const niveis3 = itensOriginais.filter(i => i.nivel === 3).sort((a, b) => a.ordem - b.ordem);
-
-      // 5. Mapa de IDs antigos → novos
-      const mapaIds: Record<string, string> = {};
-
-      // 6. Criar capítulos (nível 1)
-      for (const cap of niveis1) {
-        const novoItem = await orcamentosApi.adicionarItem(novoOrc.id, {
-          nivel: 1,
-          descricao: cap.descricao,
-          codigo: cap.codigo ?? undefined,
-          ordem: cap.ordem,
-        });
-        mapaIds[cap.id] = novoItem.id;
-      }
-
-      // 7. Criar grupos (nível 2)
-      for (const grp of niveis2) {
-        const novoParentId = grp.parentId ? mapaIds[grp.parentId] : undefined;
-        const novoItem = await orcamentosApi.adicionarItem(novoOrc.id, {
-          nivel: 2,
-          parentId: novoParentId,
-          descricao: grp.descricao,
-          codigo: grp.codigo ?? undefined,
-          ordem: grp.ordem,
-        });
-        mapaIds[grp.id] = novoItem.id;
-      }
-
-      // 8. Criar itens (nível 3)
-      for (const item of niveis3) {
-        const novoParentId = item.parentId ? mapaIds[item.parentId] : undefined;
-        await orcamentosApi.adicionarItem(novoOrc.id, {
-          nivel: 3,
-          parentId: novoParentId,
-          descricao: item.descricao,
-          codigo: item.codigo ?? undefined,
-          unidade: item.unidade ?? undefined,
-          quantidade: item.quantidade ?? undefined,
-          precoUnitario: item.precoUnitario ?? undefined,
-          ordem: item.ordem,
-        });
-      }
-
-      // 9. Sucesso — forçar reload da lista
-      addToast(`"${orc.nome}" duplicado com sucesso!`, 'success');
-      setTimeout(() => {
-        qc.invalidateQueries({ queryKey: ['orcamentos'] });
-        qc.refetchQueries({ queryKey: ['orcamentos'] });
-      }, 300);
-
+      const novoOrc = await orcamentosApi.duplicar(orc.id);
+      addToast(`"${novoOrc.nome}" criado com sucesso!`, 'success');
+      qc.invalidateQueries({ queryKey: ['orcamentos'] });
     } catch (err) {
       console.error('Erro ao duplicar:', err);
-      addToast('Erro ao duplicar orçamento', 'error');
+      addToast(err instanceof Error ? err.message : 'Erro ao duplicar orçamento', 'error');
     } finally {
       setProcessando(false);
     }

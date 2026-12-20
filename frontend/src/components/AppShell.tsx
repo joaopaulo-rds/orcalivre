@@ -7,7 +7,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { removerToken, obterToken } from '../lib/auth';
+import { removerToken, obterToken, decodificarJwt } from '../lib/auth';
+import { useAppConfig } from '../lib/appConfig';
 
 // ─── Itens de navegação ────────────────────────────────────
 
@@ -47,28 +48,40 @@ interface EmpresaLogada {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { config } = useAppConfig();
   const [empresa, setEmpresa] = useState<EmpresaLogada | null>(null);
 
   useEffect(() => {
-    function decodificarToken() {
-      const token = obterToken();
-      if (!token) return;
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1])) as { nome?: string; email?: string; isAdmin?: boolean };
+    if (!config.authEnabled) {
+      if (config.empresa) {
         setEmpresa({
-          nome:    payload.nome    ?? '',
-          email:   payload.email   ?? '',
-          isAdmin: payload.isAdmin ?? false,
+          nome: config.empresa.nome,
+          email: config.empresa.email,
+          isAdmin: true,
         });
-      } catch {
-        // token malformado — ignora
       }
+      return;
+    }
+
+    function decodificarToken() {
+      const payload = decodificarJwt(obterToken());
+      if (!payload) return;
+      setEmpresa({
+        nome:    payload.nome    ?? '',
+        email:   payload.email   ?? '',
+        isAdmin: payload.isAdmin ?? false,
+      });
     }
 
     decodificarToken();
     window.addEventListener('token-atualizado', decodificarToken);
     return () => window.removeEventListener('token-atualizado', decodificarToken);
-  }, []);
+  }, [config.authEnabled, config.empresa]);
+
+  const itensAdmin = [
+    ...NAV_ADMIN.filter(item => config.authEnabled || item.path !== '/admin/convites'),
+    ...(config.backupEnabled ? [{ path: '/backup', icon: '💾', label: 'Backup Local' }] : []),
+  ];
 
   const handleLogout = () => {
     removerToken();
@@ -117,10 +130,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             ))}
 
-            {empresa?.isAdmin && (
+            {(empresa?.isAdmin || !config.authEnabled) && (
               <>
                 <div className="sidebar-section" style={{ marginTop: 8 }}>Administração</div>
-                {NAV_ADMIN.map(item => (
+                {itensAdmin.map(item => (
                   <button
                     key={item.path}
                     className={`sidebar-item ${isActive(pathname, item.path) ? 'active' : ''}`}
@@ -154,17 +167,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
                 <div
                   className="sidebar-user-role"
-                  title={empresa?.email}
+                  title={config.authEnabled ? empresa?.email : 'Modo Desktop · Local'}
                   style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '110px' }}
                 >
-                  {empresa?.email ?? '...'}
+                  {config.authEnabled ? (empresa?.email ?? '...') : 'Modo Desktop · Local'}
                 </div>
               </div>
             </div>
-            <button className="sidebar-logout" onClick={handleLogout}>
-              <span style={{ fontSize: 13 }}>⇥</span>
-              Sair
-            </button>
+            {config.authEnabled && (
+              <button className="sidebar-logout" onClick={handleLogout}>
+                <span style={{ fontSize: 13 }}>⇥</span>
+                Sair
+              </button>
+            )}
           </div>
         </nav>
 

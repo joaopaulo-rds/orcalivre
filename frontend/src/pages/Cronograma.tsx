@@ -298,9 +298,12 @@ export default function CronogramaPage() {
   }
 
   function addTarefa() {
+    const capitulos = tarefas.filter(t => t.nivel === 1);
+    const ultimoCap = capitulos[capitulos.length - 1];
     const newTarefa: TarefaLocal = {
       _key:             nextKey(),
-      nivel:            1,
+      nivel:            2,
+      parentId:         ultimoCap?.id ?? null,
       ordem:            tarefas.length,
       nome:             '',
       dataInicio:       '',
@@ -311,7 +314,14 @@ export default function CronogramaPage() {
       equipe:           null,
       numeroDisplay:    '',
     };
-    setTarefas(prev => [...prev, newTarefa]);
+    if (ultimoCap?._key) {
+      setColapsadosTabela(prev => {
+        const next = new Set(prev);
+        next.delete(ultimoCap._key);
+        return next;
+      });
+    }
+    setTarefas(prev => calcularNumeros([...prev, newTarefa]));
     setTimeout(() => inputNomeRef.current?.focus(), 50);
   }
 
@@ -334,33 +344,25 @@ export default function CronogramaPage() {
     setSucessoSalvar(false);
 
     try {
-      const novas: TarefaLocal[] = [];
-      for (const t of lista) {
-        const payload = {
-          nome:             t.nome,
-          nivel:            t.nivel,
-          parentId:         t.parentId ?? null,
-          ordem:            t.ordem,
-          dataInicio:       t.dataInicio || null,
-          dataFim:          t.dataFim || null,
-          duracaoDias:      t.duracaoDias ? Number(t.duracaoDias) : null,
-          percentConcluido: t.percentConcluido ? Number(t.percentConcluido) : 0,
-          predecessoras:    t.predecessoras ?? null,
-          equipe:           t.equipe ?? null,
-          codigoSinapi:     t.codigoSinapi ?? null,
-          horasTotaisMO:    t.horasTotaisMO ?? null,
-          jornadaHoras:     t.jornadaHoras ?? null,
-        };
+      const payloads = lista.map(t => ({
+        ...(t.id ? { id: t.id } : {}),
+        nome:             t.nome,
+        nivel:            t.nivel,
+        parentId:         t.parentId ?? null,
+        ordem:            t.ordem,
+        dataInicio:       t.dataInicio || null,
+        dataFim:          t.dataFim || null,
+        duracaoDias:      t.duracaoDias ? Number(t.duracaoDias) : null,
+        percentConcluido: t.percentConcluido ? Number(t.percentConcluido) : 0,
+        predecessoras:    t.predecessoras ?? null,
+        equipe:           t.equipe ?? null,
+        codigoSinapi:     t.codigoSinapi ?? null,
+        horasTotaisMO:    t.horasTotaisMO ?? null,
+        jornadaHoras:     t.jornadaHoras ?? null,
+      }));
 
-        if (t.id) {
-          const atualizada = await cronogramaApi.atualizar(t.id, payload);
-          novas.push(fromApi(atualizada));
-        } else {
-          const criada = await cronogramaApi.criar({ ...payload, orcamentoId });
-          novas.push(fromApi(criada));
-        }
-      }
-      setTarefas(novas);
+      const salvas = await cronogramaApi.salvarLote(orcamentoId, payloads);
+      setTarefas(calcularNumeros(salvas.map(fromApi)));
       setSucessoSalvar(true);
       setTimeout(() => setSucessoSalvar(false), 3000);
     } catch (err) {
@@ -415,20 +417,10 @@ export default function CronogramaPage() {
     await salvar(tarefasAtualizadas);
   };
 
-  // ── Ajustar equipe de uma tarefa ─────────────────────────
+  // ── Ajustar equipe de uma tarefa (somente no rascunho do modal) ──
   function atualizarEquipeMembro(tarefaKey: string, index: number, delta: number) {
     const ajustar = (equipe: EquipeMembro[]) =>
       equipe.map((m, i) => i === index ? { ...m, quantidade: Math.max(1, m.quantidade + delta) } : m);
-
-    setTarefas(prev => prev.map(t => {
-      if (t._key !== tarefaKey) return t;
-      const equipe = ajustar(parseEquipe(t.equipe));
-      const totalFunc = equipe.reduce((acc, f) => acc + f.quantidade, 0);
-      const novasDuracaoDias: string = t.horasTotaisMO && t.jornadaHoras
-        ? String(Math.ceil(t.horasTotaisMO / (t.jornadaHoras * totalFunc)))
-        : t.duracaoDias;
-      return { ...t, equipe: JSON.stringify(equipe), duracaoDias: novasDuracaoDias };
-    }));
 
     setModalEquipe(prev => {
       if (!prev || prev._key !== tarefaKey) return prev;
@@ -1401,13 +1393,11 @@ export default function CronogramaPage() {
 
             {/* Duração recalculada */}
             {(() => {
-              const tarefa = tarefas.find(t => t._key === modalEquipe._key);
-              if (!tarefa) return null;
               const equipe = parseEquipe(modalEquipe.equipe);
               const totalFunc = equipe.reduce((acc, f) => acc + f.quantidade, 0) || 1;
-              const dias = tarefa.horasTotaisMO && tarefa.jornadaHoras
-                ? Math.ceil(tarefa.horasTotaisMO / (tarefa.jornadaHoras * totalFunc))
-                : tarefa.duracaoDias;
+              const dias = modalEquipe.horasTotaisMO && modalEquipe.jornadaHoras
+                ? Math.ceil(modalEquipe.horasTotaisMO / (modalEquipe.jornadaHoras * totalFunc))
+                : modalEquipe.duracaoDias;
               return (
                 <div style={{ background: '#e8f7fa', border: '1px solid #d0eef4', borderRadius: 8, padding: '10px 14px', marginBottom: 16 }}>
                   <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>Duração recalculada</div>

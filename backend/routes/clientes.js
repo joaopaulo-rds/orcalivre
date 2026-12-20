@@ -3,6 +3,8 @@ const express = require('express');
 const { body, param, validationResult } = require('express-validator');
 const prisma = require('../lib/prisma');
 const { autenticar } = require('./auth');
+const { TIPOS_OBRA } = require('../lib/config');
+const { correspondePalavras } = require('../lib/busca');
 
 const router = express.Router();
 
@@ -16,53 +18,50 @@ const validate = (req, res, next) => {
 router.get('/', autenticar, async (req, res) => {
   try {
     const { busca, tipoObra, page = 1, limit = 20 } = req.query;
-    const skip = (Number(page) - 1) * Number(limit);
+    const pageNum = Math.max(1, Number(page) || 1);
+    const limitNum = Math.max(1, Number(limit) || 20);
+    const skip = (pageNum - 1) * limitNum;
     const empresaId = req.empresa.empresaId;
 
     const where = {
       empresaId,
-      ...(busca && (() => {
-        const palavras = busca.trim().split(/\s+/).filter(p => p.length > 0);
-        if (palavras.length === 1) {
-          return {
-            OR: [
-              { nome:     { contains: palavras[0], mode: 'insensitive' } },
-              { email:    { contains: palavras[0], mode: 'insensitive' } },
-              { cnpjCpf:  { contains: palavras[0], mode: 'insensitive' } },
-            ],
-          };
-        }
-        return {
-          AND: palavras.map(palavra => ({
-            OR: [
-              { nome:    { contains: palavra, mode: 'insensitive' } },
-              { email:   { contains: palavra, mode: 'insensitive' } },
-              { cnpjCpf: { contains: palavra, mode: 'insensitive' } },
-            ],
-          })),
-        };
-      })()),
       ...(tipoObra && { tipoObra }),
     };
 
-    const [data, total] = await Promise.all([
-      prisma.cliente.findMany({
+    let data;
+    let total;
+
+    if (busca && String(busca).trim()) {
+      const todos = await prisma.cliente.findMany({
         where,
-        skip,
-        take: Number(limit),
         orderBy: { createdAt: 'desc' },
         include: { _count: { select: { orcamentos: true } } },
-      }),
-      prisma.cliente.count({ where }),
-    ]);
+      });
+      const filtrados = todos.filter(c =>
+        correspondePalavras([c.nome, c.email, c.cnpjCpf], busca)
+      );
+      total = filtrados.length;
+      data = filtrados.slice(skip, skip + limitNum);
+    } else {
+      [data, total] = await Promise.all([
+        prisma.cliente.findMany({
+          where,
+          skip,
+          take: limitNum,
+          orderBy: { createdAt: 'desc' },
+          include: { _count: { select: { orcamentos: true } } },
+        }),
+        prisma.cliente.count({ where }),
+      ]);
+    }
 
     res.json({
       data,
       meta: {
         total,
-        page: Number(page),
-        limit: Number(limit),
-        totalPages: Math.ceil(total / Number(limit)),
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.ceil(total / limitNum),
       },
     });
   } catch (err) {
@@ -93,7 +92,7 @@ router.get('/:id', autenticar, [param('id').isUUID()], validate, async (req, res
 router.post('/', autenticar, [
   body('nome').notEmpty().withMessage('Nome é obrigatório'),
   body('email').optional({ checkFalsy: true }).isEmail().withMessage('Email inválido'),
-  body('tipoObra').optional().isIn(['GALPAO', 'CASA', 'REFORMA', 'EDIFICIO', 'NAO_DEFINIDO']),
+  body('tipoObra').optional().isIn(TIPOS_OBRA),
 ], validate, async (req, res) => {
   try {
     const { nome, email, telefone, celular, endereco, cnpjCpf, tipoObra } = req.body;
@@ -117,7 +116,10 @@ router.post('/', autenticar, [
 });
 
 // ─── PUT /api/clientes/:id ─────────────────────────────────
-router.put('/:id', autenticar, [param('id').isUUID()], validate, async (req, res) => {
+router.put('/:id', autenticar, [
+  param('id').isUUID(),
+  body('tipoObra').optional().isIn(TIPOS_OBRA),
+], validate, async (req, res) => {
   try {
     // Verifica propriedade antes de atualizar
     const existente = await prisma.cliente.findFirst({
