@@ -13,7 +13,9 @@
     "prisma:generate": "node scripts/prismaDual.js generate-all",
     "prisma:generate:postgres": "node scripts/prismaDual.js generate-postgres",
     "prisma:generate:sqlite": "node scripts/prismaDual.js generate-sqlite",
-    "db:sqlite:push": "node scripts/prismaDual.js push-sqlite"
+    "db:sqlite:push": "node scripts/prismaDual.js push-sqlite",
+    "db:sqlite:sql": "node scripts/prismaDual.js export-sqlite-sql",
+    "db:sqlite:template": "node scripts/prismaDual.js create-template-sqlite"
   },
   "dependencies": {
     "@prisma/client": "^5.14.0",

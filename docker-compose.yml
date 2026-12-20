@@ -1,0 +1,69 @@
+# ObrasMais — Modo Servidor / Rede Interna (Docker Compose)
+#
+# Como usar:
+#   1. Copie .env.docker.example para .env e ajuste JWT_SECRET e POSTGRES_PASSWORD
+#   2. Execute: docker compose up -d --build
+#   3. Crie o primeiro administrador:
+#      docker compose exec backend node scripts/criarAdmin.js
+#   4. Acesse: http://localhost:${APP_PORT:-8080}
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: obrasmais-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-obrasmais}
+      POSTGRES_USER: ${POSTGRES_USER:-obrasmais}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-troque_esta_senha}
+    volumes:
+      - obrasmais_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-obrasmais} -d ${POSTGRES_DB:-obrasmais}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: obrasmais-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_MODE: server
+      NODE_ENV: production
+      PORT: 3001
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://${POSTGRES_USER:-obrasmais}:${POSTGRES_PASSWORD:-troque_esta_senha}@db:5432/${POSTGRES_DB:-obrasmais}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-troque_este_segredo_jwt_por_um_valor_aleatorio_longo}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      CUB_DATA_DIR: /data/dados-cub
+    volumes:
+      - obrasmais_cub_data:/data/dados-cub
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: obrasmais-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:80"
+
+volumes:
+  obrasmais_pgdata:
+  obrasmais_cub_data:

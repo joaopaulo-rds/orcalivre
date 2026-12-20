@@ -73,7 +73,7 @@ function fmtN(v: number, decimais = 2): string {
 
 const inputCls =
   'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 ' +
-  'focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 ' +
+  'focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 ' +
   'disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400';
 
 // ─── Componente principal ─────────────────────────────────────
@@ -175,11 +175,11 @@ export default function EtapaDimensoes({
     <div className="space-y-6">
 
       {/* Resumo do projeto selecionado */}
-      <div className="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
-        <span className="font-mono text-lg font-bold text-blue-700">
+      <div className="flex items-center gap-3 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3">
+        <span className="font-mono text-lg font-bold text-brand-700">
           {projetoSelecionado.codigo}
         </span>
-        <span className="text-sm text-blue-600">{projetoSelecionado.nome}</span>
+        <span className="text-sm text-brand-600">{projetoSelecionado.nome}</span>
       </div>
 
       {/* Grade de campos */}
@@ -296,7 +296,7 @@ export default function EtapaDimensoes({
               className={[
                 'rounded-md px-4 py-1.5 text-sm font-medium transition-all duration-150',
                 form.desonerado === op.value
-                  ? 'bg-white text-blue-700 shadow-sm border border-blue-200'
+                  ? 'bg-white text-brand-700 shadow-sm border border-brand-200'
                   : 'text-gray-500 hover:text-gray-700',
               ].join(' ')}
             >
@@ -314,10 +314,10 @@ export default function EtapaDimensoes({
           disabled={loading}
           className={[
             'flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white',
-            'transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2',
+            'transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2',
             loading
-              ? 'cursor-not-allowed bg-blue-300'
-              : 'bg-blue-600 hover:bg-blue-700 active:scale-95',
+              ? 'cursor-not-allowed bg-brand-300'
+              : 'bg-brand-600 hover:bg-brand-700 active:scale-95',
           ].join(' ')}
         >
           {loading ? (

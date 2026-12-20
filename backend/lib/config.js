@@ -1,6 +1,7 @@
 'use strict';
 // lib/config.js — Resolução de modo (APP_MODE) e configuração de banco dual (SQLite / PostgreSQL)
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 // ─── Enums validados em runtime (compatibilidade SQLite + PostgreSQL) ────────
@@ -75,6 +76,26 @@ function getBatchSize() {
   return isSqlite() ? 100 : 500;
 }
 
+/**
+ * Resolve o diretório gravável para armazenamento de PDFs do CUB.
+ */
+function resolverCubDataDir() {
+  if (process.env.CUB_DATA_DIR && process.env.CUB_DATA_DIR.trim() !== '') {
+    return path.resolve(process.env.CUB_DATA_DIR.trim());
+  }
+  return path.resolve(__dirname, '..', 'dados-cub');
+}
+
+/**
+ * Resolve o diretório temporário para uploads (evita escrita na pasta de recursos).
+ */
+function resolverUploadTempDir() {
+  if (process.env.UPLOAD_TEMP_DIR && process.env.UPLOAD_TEMP_DIR.trim() !== '') {
+    return path.resolve(process.env.UPLOAD_TEMP_DIR.trim());
+  }
+  return path.join(os.tmpdir(), 'obrasmais-uploads');
+}
+
 // Executa ao carregar o módulo para garantir DATABASE_URL antes do PrismaClient
 configurarAmbienteBanco();
 
@@ -88,6 +109,8 @@ module.exports = {
   isSqlite,
   getDbProvider,
   resolverSqliteDbPath,
+  resolverCubDataDir,
+  resolverUploadTempDir,
   configurarAmbienteBanco,
   getBatchSize,
 };

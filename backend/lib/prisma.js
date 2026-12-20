@@ -1,5 +1,6 @@
 // lib/prisma.js — Singleton dual do cliente Prisma (SQLite + PostgreSQL) com retry e reconnect
 'use strict';
+const fs = require('fs');
 const path = require('path');
 const config = require('./config');
 
@@ -87,8 +88,51 @@ async function aplicarPragmasSqlite(baseClient) {
   }
 }
 
+async function garantirSchemaSqlite(baseClient) {
+  if (!config.isSqlite()) return;
+  try {
+    const tabelas = await baseClient.$queryRawUnsafe(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='empresas';"
+    );
+    if (Array.isArray(tabelas) && tabelas.length > 0) {
+      return;
+    }
+
+    const sqlPath = path.resolve(__dirname, '..', 'prisma', 'schema.sqlite.sql');
+    if (!fs.existsSync(sqlPath)) {
+      console.warn('[prisma] schema.sqlite.sql não encontrado em', sqlPath);
+      return;
+    }
+
+    const conteudo = fs.readFileSync(sqlPath, 'utf8');
+    const statements = conteudo
+      .split(';')
+      .map((bloco) =>
+        bloco
+          .split(/\r?\n/)
+          .filter((linha) => !linha.trim().startsWith('--'))
+          .join('\n')
+          .trim()
+      )
+      .filter((stmt) => stmt.length > 0);
+
+    await baseClient.$queryRawUnsafe('PRAGMA foreign_keys = OFF;');
+    try {
+      for (const stmt of statements) {
+        await baseClient.$executeRawUnsafe(stmt);
+      }
+      console.log(`[prisma] Schema SQLite inicializado automaticamente (${statements.length} statements).`);
+    } finally {
+      await baseClient.$queryRawUnsafe('PRAGMA foreign_keys = ON;');
+    }
+  } catch (err) {
+    console.warn('[prisma] Aviso ao verificar/inicializar schema SQLite:', err.message);
+  }
+}
+
 async function inicializarBanco() {
   await aplicarPragmasSqlite(state.baseClient);
+  await garantirSchemaSqlite(state.baseClient);
 }
 
 async function disconnectPrisma() {

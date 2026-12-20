@@ -1,8 +1,12 @@
 // src/lib/api.ts
 import axios from 'axios';
 
+export const API_BASE_URL =
+  (import.meta.env.VITE_API_URL as string | undefined) ||
+  (import.meta.env.PROD ? '/api' : 'http://localhost:3001/api');
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3001/api',
+  baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -505,8 +509,7 @@ export const cubApi = {
 
   /** Monta a URL para servir o PDF de um relatório importado */
   cubPdfUrl: (estado: string, mes: number, ano: number, desonerado: boolean): string => {
-    const base = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
-    return `${base}/cub/arquivo-pdf?estado=${estado}&mes=${mes}&ano=${ano}&desonerado=${String(desonerado)}`;
+    return `${API_BASE_URL}/cub/arquivo-pdf?estado=${estado}&mes=${mes}&ano=${ano}&desonerado=${String(desonerado)}`;
   },
 
   /** Deleta todos os registros CUB de um estado+período+modalidade e o arquivo PDF */

@@ -87,15 +87,15 @@ function CardProjeto({ projeto, ativo, onSelect }: CardProps) {
   const areaReal = projeto.areaReal   ?? parseAreaReal(projeto.descricao);
 
   const bordaAtiva: Record<string, string> = {
-    BAIXO:  'border-blue-500 bg-blue-50 shadow-md',
+    BAIXO:  'border-brand-500 bg-brand-50 shadow-md',
     NORMAL: 'border-green-500 bg-green-50 shadow-md',
     ALTO:   'border-amber-500 bg-amber-50 shadow-md',
   };
 
-  const bordaInativa = 'border-gray-200 bg-white hover:border-blue-300 hover:bg-blue-50/30 hover:shadow-sm';
+  const bordaInativa = 'border-gray-200 bg-white hover:border-brand-300 hover:bg-brand-50/30 hover:shadow-sm';
 
   const bordaClasse = ativo
-    ? (projeto.padrao ? bordaAtiva[projeto.padrao] ?? 'border-blue-500 bg-blue-50 shadow-md' : 'border-blue-500 bg-blue-50 shadow-md')
+    ? (projeto.padrao ? bordaAtiva[projeto.padrao] ?? 'border-brand-500 bg-brand-50 shadow-md' : 'border-brand-500 bg-brand-50 shadow-md')
     : bordaInativa;
 
   return (

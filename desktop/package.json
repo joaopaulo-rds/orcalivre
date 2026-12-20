@@ -1,0 +1,19 @@
+{
+  "name": "obrasmais-desktop",
+  "version": "1.0.0",
+  "description": "ObrasMais — Orçamento e Gestão de Obras Civis (Desktop)",
+  "author": "ObrasMais Open Source",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "icons": "node scripts/generateIcons.js",
+    "prepare:bundle": "node scripts/prepare.js",
+    "dev": "electron .",
+    "pack": "node scripts/prepare.js && electron-builder --config electron-builder.yml --dir",
+    "dist:win": "node scripts/prepare.js && electron-builder --config electron-builder.yml --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  }
+}

@@ -1,6 +1,6 @@
 ﻿import React, { useState, useRef, useEffect } from 'react';
 import { obterToken } from '../lib/auth';
-import { sinapiApi } from '../lib/api';
+import { API_BASE_URL, sinapiApi } from '../lib/api';
 import type { VersaoSinapi, ImportarPacoteSinapiResultado } from '../types/sinapi';
 
 const ANO_ATUAL = new Date().getFullYear();
@@ -128,7 +128,7 @@ export default function AdminSinapiImport() {
       form.append('ano', String(ano));
     }
 
-    const baseUrl = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3001/api';
+    const baseUrl = API_BASE_URL;
     const token   = obterToken();
     const endpoint = modo === 'pacote'
       ? `${baseUrl}/sinapi/importar-pacote?stream=true`

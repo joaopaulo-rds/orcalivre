@@ -646,7 +646,7 @@ export default function CronogramaPage() {
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 12, margin: '16px 0 20px' }}>
                       {cards.map((c, idx) => (
                         <div key={c.label} style={{
-                          background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
+                          background: 'linear-gradient(135deg, #013a47 0%, #025a6e 100%)',
                           borderRadius: 10, padding: '14px 16px',
                           border: '1px solid #013a47', boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
                           position: 'relative'
@@ -789,7 +789,7 @@ export default function CronogramaPage() {
                                 <button
                                   onClick={() => abrirModalPred(t)}
                                   style={{
-                                    background:  t.predecessoras ? '#013a47' : '#1e1b4b',
+                                    background:  t.predecessoras ? '#013a47' : '#013a47',
                                     color:       t.predecessoras ? '#e2e8f0' : '#6b7280',
                                     border:      `1px solid ${t.predecessoras ? '#0588A6' : '#374151'}`,
                                     borderRadius: 5, padding: '2px 8px',
@@ -814,7 +814,7 @@ export default function CronogramaPage() {
                                 <div style={{ flex: 1, height: 6, background: isGrupo ? 'rgba(255,255,255,0.12)' : 'var(--slate-200)', borderRadius: 3, overflow: 'hidden', minWidth: 40 }}>
                                   <div style={{
                                     height: '100%', width: `${pct}%`,
-                                    background: pct >= 100 ? 'var(--green-600)' : 'var(--purple-500)',
+                                    background: pct >= 100 ? 'var(--green-600)' : 'var(--brand-500)',
                                     borderRadius: 3, transition: 'width .2s',
                                   }} />
                                 </div>
@@ -888,16 +888,16 @@ export default function CronogramaPage() {
                         : `R$ ${v.toFixed(0)}`;
                       return (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
-                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #013a47' }}>
+                          <div style={{ background: 'linear-gradient(135deg, #013a47 0%, #025a6e 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #013a47' }}>
                             <div style={{ color: '#36adc6', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Total do Orçamento</div>
                             <div style={{ color: '#fff', fontSize: 18, fontWeight: 700 }}>{fmt(total)}</div>
                           </div>
-                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #013a47' }}>
+                          <div style={{ background: 'linear-gradient(135deg, #013a47 0%, #025a6e 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #013a47' }}>
                             <div style={{ color: '#36adc6', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Planejado</div>
                             <div style={{ color: '#60a5fa', fontSize: 18, fontWeight: 700 }}>{ultima.pctPlanejado.toFixed(1)}%</div>
                             <div style={{ color: '#818cf8', fontSize: 12 }}>{fmt(ultima.planejado)}</div>
                           </div>
-                          <div style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #013a47' }}>
+                          <div style={{ background: 'linear-gradient(135deg, #013a47 0%, #025a6e 100%)', borderRadius: 10, padding: '14px 16px', border: '1px solid #013a47' }}>
                             <div style={{ color: '#36adc6', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Realizado</div>
                             <div style={{ color: '#34d399', fontSize: 18, fontWeight: 700 }}>{ultima.pctRealizado.toFixed(1)}%</div>
                             <div style={{ color: '#6ee7b7', fontSize: 12 }}>{fmt(ultima.realizado)}</div>
@@ -908,9 +908,9 @@ export default function CronogramaPage() {
 
                     {/* Gráfico */}
                     <div style={{
-                      background: 'linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)',
+                      background: 'linear-gradient(135deg, #013a47 0%, #0f172a 100%)',
                       borderRadius: 12, padding: '20px 16px 8px',
-                      border: '1px solid #312e81',
+                      border: '1px solid #025a6e',
                     }}>
                       <ResponsiveContainer width="100%" height={280}>
                         <LineChart
@@ -936,7 +936,7 @@ export default function CronogramaPage() {
                           />
                           <Tooltip
                             contentStyle={{
-                              background: '#1e1b4b', border: '1px solid #013a47',
+                              background: '#013a47', border: '1px solid #013a47',
                               borderRadius: 8, fontSize: 12, color: '#e0e7ff',
                             }}
                             labelFormatter={(label: string) => {
@@ -1005,8 +1005,8 @@ export default function CronogramaPage() {
                         if (!isG && colapsadosGantt.has(row.parentId ?? '')) return null;
 
                         const bar       = calcBar(row, minMs, totalMs);
-                        const barColor  = isG ? 'var(--slate-400)' : 'var(--purple-400)';
-                        const fillColor = isG ? 'var(--slate-600)' : 'var(--purple-600)';
+                        const barColor  = isG ? 'var(--slate-400)' : 'var(--brand-400)';
+                        const fillColor = isG ? 'var(--slate-600)' : 'var(--brand-600)';
                         return (
                           <div
                             key={row._key}
@@ -1089,7 +1089,7 @@ export default function CronogramaPage() {
                 <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
                   Reagendar Obra
                 </div>
-                <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 16 }}>
+                <div style={{ color: '#013a47', fontWeight: 700, fontSize: 16 }}>
                   Nova Data de Início
                 </div>
               </div>
@@ -1124,7 +1124,7 @@ export default function CronogramaPage() {
                 style={{
                   width: '100%', padding: '10px 12px', borderRadius: 8,
                   border: '1.5px solid #d1d5db', fontSize: 15,
-                  color: '#1e1b4b', boxSizing: 'border-box'
+                  color: '#013a47', boxSizing: 'border-box'
                 }}
               />
             </div>
@@ -1159,7 +1159,7 @@ export default function CronogramaPage() {
                   <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
                     Predecessoras — Tarefa {modalPred.numeroDisplay}
                   </div>
-                  <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 420 }}>
+                  <div style={{ color: '#013a47', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 420 }}>
                     {modalPred.nome}
                   </div>
                 </div>
@@ -1183,7 +1183,7 @@ export default function CronogramaPage() {
                 style={{
                   width: '100%', padding: '9px 12px', borderRadius: 8,
                   border: '1.5px solid #d1d5db', fontSize: 14, outline: 'none',
-                  boxSizing: 'border-box', color: '#1e1b4b',
+                  boxSizing: 'border-box', color: '#013a47',
                   fontFamily: 'inherit'
                 }}
               />
@@ -1283,7 +1283,7 @@ export default function CronogramaPage() {
                                   style={{
                                     width: 60, padding: '4px 8px', borderRadius: 6,
                                     border: '1.5px solid #d1d5db', fontSize: 13, textAlign: 'center',
-                                    color: '#1e1b4b'
+                                    color: '#013a47'
                                   }}
                                 />
                                 <span style={{ color: '#6b7280', fontSize: 12 }}>dias (negativo = antecipação)</span>
@@ -1350,7 +1350,7 @@ export default function CronogramaPage() {
                   <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
                     Equipe da Tarefa — {modalEquipe.numeroDisplay}
                   </div>
-                  <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 380 }}>
+                  <div style={{ color: '#013a47', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 380 }}>
                     {modalEquipe.nome}
                   </div>
                 </div>
@@ -1378,7 +1378,7 @@ export default function CronogramaPage() {
                         style={{ background: '#f3f4f6', color: '#374151', border: '1px solid #e5e7eb', borderRadius: 6,
                           width: 30, height: 30, cursor: 'pointer', fontSize: 18, display: 'flex',
                           alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>−</button>
-                      <span style={{ color: '#1e1b4b', fontWeight: 700, minWidth: 24, textAlign: 'center', fontSize: 16 }}>
+                      <span style={{ color: '#013a47', fontWeight: 700, minWidth: 24, textAlign: 'center', fontSize: 16 }}>
                         {membro.quantidade}
                       </span>
                       <button onClick={() => atualizarEquipeMembro(modalEquipe._key, idx, +1)}
@@ -1401,7 +1401,7 @@ export default function CronogramaPage() {
               return (
                 <div style={{ background: '#e8f7fa', border: '1px solid #d0eef4', borderRadius: 8, padding: '10px 14px', marginBottom: 16 }}>
                   <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>Duração recalculada</div>
-                  <div style={{ color: '#1e1b4b', fontWeight: 700, fontSize: 20 }}>{dias} dias</div>
+                  <div style={{ color: '#013a47', fontWeight: 700, fontSize: 20 }}>{dias} dias</div>
                 </div>
               );
             })()}
@@ -1581,13 +1581,13 @@ const PAGE_CSS = `
   }
 
   .crono-row-grupo {
-    background: linear-gradient(90deg, #1e1b4b 0%, #2d2a5e 100%) !important;
+    background: linear-gradient(90deg, #013a47 0%, #025a6e 100%) !important;
     border-left: 3px solid #0588A6 !important;
-    border-bottom: 1px solid #312e81 !important;
+    border-bottom: 1px solid #025a6e !important;
   }
 
   .crono-row-grupo:hover {
-    background: linear-gradient(90deg, #2d2a5e 0%, #3730a3 100%) !important;
+    background: linear-gradient(90deg, #025a6e 0%, #037a96 100%) !important;
   }
 
   .crono-row-tarefa {
@@ -1596,12 +1596,12 @@ const PAGE_CSS = `
   }
 
   .crono-row-tarefa:hover {
-    background: rgba(124, 58, 237, 0.08) !important;
+    background: rgba(5, 136, 166, 0.08) !important;
   }
 
   .crono-row-tarefa input:hover,
   .crono-row-tarefa input:focus {
-    border-color: var(--purple-300) !important;
+    border-color: var(--brand-300) !important;
     background: white !important;
   }
 
@@ -1614,8 +1614,8 @@ const PAGE_CSS = `
   .equipe-pill {
     display: inline-block;
     padding: 1px 7px;
-    background: var(--purple-50, #e8f7fa);
-    color: var(--purple-700, #037a96);
+    background: var(--brand-50, #e8f7fa);
+    color: var(--brand-700, #037a96);
     border-radius: 99px;
     font-size: 11px;
     font-weight: 500;

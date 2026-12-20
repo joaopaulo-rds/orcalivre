@@ -37,7 +37,7 @@ export default function LoginPage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #013a47 100%)',
+      background: 'linear-gradient(135deg, #012b36 0%, #025a6e 50%, #013a47 100%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -67,7 +67,7 @@ export default function LoginPage() {
           }}>
             🏗
           </div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: '#1e1b4b', letterSpacing: -0.5 }}>
+          <div style={{ fontSize: 26, fontWeight: 800, color: '#013a47', letterSpacing: -0.5 }}>
             ObrasMais
           </div>
           <div style={{ fontSize: 14, color: '#6b7280', marginTop: 4 }}>

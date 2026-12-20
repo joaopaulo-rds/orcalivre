@@ -8,7 +8,7 @@ const path     = require('path');
 const prisma   = require('../lib/prisma');
 const { parseCub } = require('../src/services/cubParser');
 const { autenticar, exigirAdmin } = require('./auth');
-const { TIPOS_OBRA } = require('../lib/config');
+const { TIPOS_OBRA, resolverCubDataDir } = require('../lib/config');
 const { descompactarEParsearJson, validarPacoteCub, round2 } = require('../lib/pacoteSchema');
 const { garantirProjetosPadrao, importarTabelasCub, exportarPacoteCub } = require('../lib/cubPacoteImporter');
 
@@ -17,7 +17,7 @@ const UFS_VALIDAS = new Set([
   'PA','PB','PE','PI','PR','RJ','RN','RO','RR','SC','SE','SP','TO',
 ]);
 
-const PASTA_DADOS_CUB = path.resolve(__dirname, '..', 'dados-cub');
+const PASTA_DADOS_CUB = resolverCubDataDir();
 
 function validarUf(uf) {
   if (!uf || typeof uf !== 'string') return null;

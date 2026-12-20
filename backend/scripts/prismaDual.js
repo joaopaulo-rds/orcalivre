@@ -8,6 +8,8 @@ const BACKEND_DIR = path.resolve(__dirname, '..');
 const PRISMA_DIR = path.join(BACKEND_DIR, 'prisma');
 const SCHEMA_PG = path.join(PRISMA_DIR, 'schema.prisma');
 const SCHEMA_SQLITE = path.join(PRISMA_DIR, 'schema.sqlite.prisma');
+const SCHEMA_SQLITE_SQL = path.join(PRISMA_DIR, 'schema.sqlite.sql');
+const TEMPLATE_SQLITE_DB = path.join(PRISMA_DIR, 'obrasmais-template.db');
 
 function gerarSchemaSqlite() {
   const original = fs.readFileSync(SCHEMA_PG, 'utf8');
@@ -59,6 +61,68 @@ function runPrisma(args) {
   execSync(cmd, { cwd: BACKEND_DIR, stdio: 'inherit' });
 }
 
+function exportarSqlSqlite() {
+  gerarSchemaSqlite();
+  console.log('[prismaDual] Exportando DDL SQLite para schema.sqlite.sql...');
+  const sql = execSync(
+    'npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.sqlite.prisma --script',
+    { cwd: BACKEND_DIR, encoding: 'utf8' }
+  );
+  fs.writeFileSync(SCHEMA_SQLITE_SQL, sql, 'utf8');
+  console.log(`[prismaDual] schema.sqlite.sql gerado em ${SCHEMA_SQLITE_SQL}`);
+}
+
+function criarTemplateSqlite() {
+  gerarSchemaSqlite();
+  const clientIndex = path.join(BACKEND_DIR, 'node_modules', '.prisma', 'client-sqlite', 'index.js');
+  if (!fs.existsSync(clientIndex) || process.env.PRISMA_FORCE_GENERATE === '1') {
+    runPrisma('generate --schema=prisma/schema.sqlite.prisma');
+  } else {
+    console.log('[prismaDual] client-sqlite já presente; reutilizando (use PRISMA_FORCE_GENERATE=1 para regerar).');
+  }
+  exportarSqlSqlite();
+
+  for (const sufixo of ['', '-wal', '-shm', '-journal']) {
+    const alvo = `${TEMPLATE_SQLITE_DB}${sufixo}`;
+    if (fs.existsSync(alvo)) fs.unlinkSync(alvo);
+  }
+
+  const dbUrl = `file:${TEMPLATE_SQLITE_DB.replace(/\\/g, '/')}`;
+  const env = {
+    ...process.env,
+    APP_MODE: 'desktop',
+    SQLITE_DB_PATH: TEMPLATE_SQLITE_DB,
+    DATABASE_URL: dbUrl,
+  };
+
+  console.log(`[prismaDual] Criando banco template SQLite em ${TEMPLATE_SQLITE_DB}...`);
+  execSync('npx prisma db push --schema=prisma/schema.sqlite.prisma --skip-generate', {
+    cwd: BACKEND_DIR,
+    stdio: 'inherit',
+    env,
+  });
+
+  console.log('[prismaDual] Populando projetos-padrão ABNT NBR 12721 no template...');
+  execSync('node src/scripts/seedProjetosPadrao.js', {
+    cwd: BACKEND_DIR,
+    stdio: 'inherit',
+    env,
+  });
+
+  // Consolida WAL em um único arquivo .db limpo
+  execSync(
+    'node -e "const p=require(\'./lib/prisma\'); (async()=>{ await p.$queryRawUnsafe(\'PRAGMA wal_checkpoint(TRUNCATE);\'); await p.$queryRawUnsafe(\'PRAGMA journal_mode = DELETE;\'); await p.disconnectPrisma(); })()"',
+    { cwd: BACKEND_DIR, stdio: 'inherit', env }
+  );
+
+  for (const sufixo of ['-wal', '-shm', '-journal']) {
+    const alvo = `${TEMPLATE_SQLITE_DB}${sufixo}`;
+    if (fs.existsSync(alvo)) fs.unlinkSync(alvo);
+  }
+
+  console.log(`[prismaDual] Template SQLite pronto: ${TEMPLATE_SQLITE_DB}`);
+}
+
 function main() {
   const acao = (process.argv[2] || 'generate-all').trim().toLowerCase();
 
@@ -77,6 +141,12 @@ function main() {
       gerarSchemaSqlite();
       runPrisma('generate --schema=prisma/schema.prisma');
       runPrisma('generate --schema=prisma/schema.sqlite.prisma');
+      break;
+    case 'export-sqlite-sql':
+      exportarSqlSqlite();
+      break;
+    case 'create-template-sqlite':
+      criarTemplateSqlite();
       break;
     case 'push-sqlite': {
       gerarSchemaSqlite();
@@ -97,7 +167,7 @@ function main() {
       break;
     }
     default:
-      console.error(`Ação desconhecida: "${acao}". Use: sync | generate-postgres | generate-sqlite | generate-all | push-sqlite`);
+      console.error(`Ação desconhecida: "${acao}". Use: sync | generate-postgres | generate-sqlite | generate-all | export-sqlite-sql | create-template-sqlite | push-sqlite`);
       process.exit(1);
   }
 }

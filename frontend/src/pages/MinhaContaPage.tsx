@@ -97,7 +97,7 @@ export default function MinhaContaPage() {
 
       {/* ── Cabeçalho ── */}
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: '#1e1b4b', margin: 0, letterSpacing: -0.5 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: '#013a47', margin: 0, letterSpacing: -0.5 }}>
           Minha Conta
         </h1>
         <p style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>

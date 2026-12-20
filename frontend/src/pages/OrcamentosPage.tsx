@@ -1208,23 +1208,23 @@ const PAGE_CSS = `
   .orc-content { padding:24px; }
 
   /* ── Tag de filtro por cliente (na topbar) ── */
-  .orc-filter-tag { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:20px; font-size:12px; background:var(--purple-100); color:var(--purple-700); border:1px solid var(--purple-300); white-space:nowrap; }
-  .orc-filter-clear { background:none; border:none; cursor:pointer; color:var(--purple-500); font-size:12px; padding:0 2px; line-height:1; border-radius:3px; }
-  .orc-filter-clear:hover { color:var(--purple-800); }
+  .orc-filter-tag { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:20px; font-size:12px; background:var(--brand-100); color:var(--brand-700); border:1px solid var(--brand-300); white-space:nowrap; }
+  .orc-filter-clear { background:none; border:none; cursor:pointer; color:var(--brand-500); font-size:12px; padding:0 2px; line-height:1; border-radius:3px; }
+  .orc-filter-clear:hover { color:var(--brand-800); }
 
   /* ── Tabela de orçamentos ── */
   .orc-table-wrap { background:white; border-radius:12px; border:1px solid var(--slate-200); overflow-x:auto; box-shadow:0 1px 4px rgba(15,23,42,.06); }
   .orc-table { width:100%; border-collapse:collapse; font-size:13px; }
   .orc-table thead { background:var(--slate-900); }
-  .orc-table th { padding:10px 16px; text-align:left; font-size:10px; font-weight:600; color:var(--slate-400); text-transform:uppercase; letter-spacing:.8px; white-space:nowrap; border-bottom:2px solid var(--purple-700); }
+  .orc-table th { padding:10px 16px; text-align:left; font-size:10px; font-weight:600; color:var(--slate-400); text-transform:uppercase; letter-spacing:.8px; white-space:nowrap; border-bottom:2px solid var(--brand-700); }
   .orc-table th.right { text-align:right; }
   .orc-row { border-bottom:1px solid var(--slate-100); cursor:pointer; transition:background .1s; }
-  .orc-row:hover { background:var(--purple-50); }
+  .orc-row:hover { background:var(--brand-50); }
   .orc-row:last-child { border-bottom:none; }
   .orc-td { padding:12px 16px; display:flex; align-items:center; gap:8px; }
   .orc-td.right { justify-content:flex-end; }
   .orc-nome { font-weight:600; color:var(--slate-800); }
-  .orc-itens-badge { font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; background:var(--purple-100); color:var(--purple-600); }
+  .orc-itens-badge { font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; background:var(--brand-100); color:var(--brand-600); }
   .orc-cliente { color:var(--slate-600); }
   .orc-tipo    { color:var(--slate-500); font-size:12px; }
   .orc-data    { color:var(--slate-500); font-family:'DM Mono',monospace; font-size:12px; }
@@ -1240,8 +1240,8 @@ const PAGE_CSS = `
   /* ── Modal ── */
   .modal-overlay { position:fixed; inset:0; z-index:200; background:rgba(15,23,42,.55); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:20px; }
   .modal-box { background:white; border-radius:16px; width:100%; max-width:460px; box-shadow:0 20px 60px rgba(0,0,0,.25); display:flex; flex-direction:column; overflow:hidden; }
-  .modal-header { background:linear-gradient(135deg,var(--purple-900),var(--purple-800)); padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between; }
-  .modal-supra  { font-size:10px; font-weight:600; color:var(--purple-300); letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
+  .modal-header { background:linear-gradient(135deg,var(--brand-900),var(--brand-800)); padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between; }
+  .modal-supra  { font-size:10px; font-weight:600; color:var(--brand-300); letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
   .modal-title  { font-size:18px; font-weight:700; color:white; }
   .modal-close-btn { width:30px; height:30px; border-radius:8px; border:none; background:rgba(255,255,255,.1); color:white; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:background .1s; flex-shrink:0; }
   .modal-close-btn:hover { background:rgba(255,255,255,.2); }
@@ -1251,7 +1251,7 @@ const PAGE_CSS = `
   .field-label  { font-size:12px; font-weight:600; color:var(--slate-600); text-transform:uppercase; letter-spacing:.5px; }
   .required-star { color:var(--red-600); }
   .field-input  { padding:9px 12px; border:1.5px solid var(--slate-200); border-radius:8px; font-size:13px; font-family:'DM Sans',sans-serif; outline:none; transition:border-color .15s; color:var(--slate-800); background:white; }
-  .field-input:focus { border-color:var(--purple-400); box-shadow:0 0 0 3px rgba(5,136,166,.1); }
+  .field-input:focus { border-color:var(--brand-400); box-shadow:0 0 0 3px rgba(5,136,166,.1); }
   .field-input-error { border-color:var(--red-600); }
   .field-input-error:focus { box-shadow:0 0 0 3px rgba(220,38,38,.1); }
   .field-error  { font-size:12px; color:var(--red-600); }
@@ -1263,8 +1263,8 @@ const PAGE_CSS = `
   .orc-menu-danger { color:var(--red-600); }
   .orc-menu-danger:hover { background:#fee2e2; }
   .orc-search-input { width:100%; max-width:480px; padding:9px 14px; border:1px solid var(--slate-200); border-radius:8px; font-size:13px; color:var(--slate-800); background:white; outline:none; font-family:'DM Sans',sans-serif; transition:border-color .15s, box-shadow .15s; }
-  .orc-search-input:focus { border-color:var(--purple-400); box-shadow:0 0 0 3px rgba(5,136,166,.1); }
-  .orc-numero { font-family:'DM Mono',monospace; font-size:12px; font-weight:600; color:var(--purple-700); background:var(--purple-50); padding:2px 7px; border-radius:5px; white-space:nowrap; letter-spacing:.02em; }
+  .orc-search-input:focus { border-color:var(--brand-400); box-shadow:0 0 0 3px rgba(5,136,166,.1); }
+  .orc-numero { font-family:'DM Mono',monospace; font-size:12px; font-weight:600; color:var(--brand-700); background:var(--brand-50); padding:2px 7px; border-radius:5px; white-space:nowrap; letter-spacing:.02em; }
   .toast-container { position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
   .toast { display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:10px; font-size:13px; font-weight:500; color:white; box-shadow:0 4px 16px rgba(0,0,0,.2); pointer-events:auto; animation:toast-in .2s ease; min-width:260px; max-width:380px; }
   .toast-success { background:#16a34a; }

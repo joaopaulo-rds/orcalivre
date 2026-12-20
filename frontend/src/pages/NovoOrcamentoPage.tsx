@@ -13,8 +13,8 @@ const ESTADOS = [
 
 const baseInput: React.CSSProperties = {
   width: '100%',
-  background: 'rgba(139,92,246,0.06)',
-  border: '1px solid rgba(139,92,246,0.2)',
+  background: 'rgba(5,136,166,0.06)',
+  border: '1px solid rgba(5,136,166,0.2)',
   borderRadius: 10,
   color: '#f3f4f6',
   padding: '12px 14px',
@@ -26,8 +26,8 @@ const baseInput: React.CSSProperties = {
 };
 
 const focusedExtra: React.CSSProperties = {
-  borderColor: 'rgba(139,92,246,0.7)',
-  boxShadow: '0 0 0 3px rgba(139,92,246,0.1)',
+  borderColor: 'rgba(5,136,166,0.7)',
+  boxShadow: '0 0 0 3px rgba(5,136,166,0.1)',
 };
 
 const selectExtra: React.CSSProperties = {
@@ -54,11 +54,11 @@ function FieldLabel({ children, required }: { children: React.ReactNode; require
 function SectionDivider({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '4px 0' }}>
-      <div style={{ flex: 1, height: 1, background: 'linear-gradient(to right, rgba(139,92,246,0.3), transparent)' }} />
+      <div style={{ flex: 1, height: 1, background: 'linear-gradient(to right, rgba(5,136,166,0.3), transparent)' }} />
       <span style={{ color: '#0598b8', fontSize: 10, fontWeight: 700, letterSpacing: '0.15em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
         {children}
       </span>
-      <div style={{ flex: 1, height: 1, background: 'linear-gradient(to left, rgba(139,92,246,0.3), transparent)' }} />
+      <div style={{ flex: 1, height: 1, background: 'linear-gradient(to left, rgba(5,136,166,0.3), transparent)' }} />
     </div>
   );
 }
@@ -156,19 +156,19 @@ export default function NovoOrcamentoPage() {
 
         <div style={{
           background: 'linear-gradient(160deg, #0f0a1a 0%, #0d0d18 100%)',
-          border: '1px solid rgba(139,92,246,0.2)', borderRadius: 20, overflow: 'hidden',
+          border: '1px solid rgba(5,136,166,0.2)', borderRadius: 20, overflow: 'hidden',
           boxShadow: '0 24px 80px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.05)',
         }}>
           <div style={{
             padding: '24px 28px 20px',
-            background: 'linear-gradient(180deg, rgba(139,92,246,0.08) 0%, transparent 100%)',
+            background: 'linear-gradient(180deg, rgba(5,136,166,0.08) 0%, transparent 100%)',
             borderBottom: '1px solid rgba(255,255,255,0.05)',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
               <div style={{
                 width: 40, height: 40,
-                background: 'linear-gradient(135deg, rgba(139,92,246,0.3), rgba(79,70,229,0.2))',
-                border: '1px solid rgba(139,92,246,0.3)', borderRadius: 12,
+                background: 'linear-gradient(135deg, rgba(5,136,166,0.3), rgba(3,122,150,0.2))',
+                border: '1px solid rgba(5,136,166,0.3)', borderRadius: 12,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
               }}>🏗</div>
               <div>
@@ -238,8 +238,8 @@ export default function NovoOrcamentoPage() {
                   onClick={() => setTipoPCI(opt.value)}
                   style={{
                     padding: '14px 16px', borderRadius: 12, cursor: 'pointer',
-                    border: `1.5px solid ${tipoPCI === opt.value ? 'rgba(139,92,246,0.6)' : 'rgba(255,255,255,0.08)'}`,
-                    background: tipoPCI === opt.value ? 'rgba(139,92,246,0.12)' : 'rgba(255,255,255,0.02)',
+                    border: `1.5px solid ${tipoPCI === opt.value ? 'rgba(5,136,166,0.6)' : 'rgba(255,255,255,0.08)'}`,
+                    background: tipoPCI === opt.value ? 'rgba(5,136,166,0.12)' : 'rgba(255,255,255,0.02)',
                     transition: 'all 0.2s',
                   }}
                 >
@@ -254,7 +254,7 @@ export default function NovoOrcamentoPage() {
 
             {tipoPCI && (
               <div style={{
-                background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.15)',
+                background: 'rgba(5,136,166,0.06)', border: '1px solid rgba(5,136,166,0.15)',
                 borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#7c6fa0', lineHeight: 1.5,
               }}>
                 ℹ Os 20 capítulos da planilha PCI da Caixa serão criados automaticamente no orçamento.
@@ -287,8 +287,8 @@ export default function NovoOrcamentoPage() {
                   style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     padding: '12px 14px', height: 46,
-                    background: desonerado ? 'rgba(139,92,246,0.12)' : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${desonerado ? 'rgba(139,92,246,0.45)' : 'rgba(255,255,255,0.08)'}`,
+                    background: desonerado ? 'rgba(5,136,166,0.12)' : 'rgba(255,255,255,0.03)',
+                    border: `1px solid ${desonerado ? 'rgba(5,136,166,0.45)' : 'rgba(255,255,255,0.08)'}`,
                     borderRadius: 10, cursor: 'pointer', transition: 'all 0.2s',
                     userSelect: 'none', outline: 'none',
                   }}
@@ -307,7 +307,7 @@ export default function NovoOrcamentoPage() {
                       width: 14, height: 14, borderRadius: '50%',
                       background: desonerado ? '#fff' : '#6b7280',
                       transition: 'left 0.2s',
-                      boxShadow: desonerado ? '0 0 6px rgba(139,92,246,0.8)' : 'none',
+                      boxShadow: desonerado ? '0 0 6px rgba(5,136,166,0.8)' : 'none',
                     }} />
                   </div>
                 </div>
@@ -333,11 +333,11 @@ export default function NovoOrcamentoPage() {
 
             <motion.button
               type="submit" disabled={!canSubmit}
-              whileHover={canSubmit ? { scale: 1.02, boxShadow: '0 8px 30px rgba(139,92,246,0.4)' } : {}}
+              whileHover={canSubmit ? { scale: 1.02, boxShadow: '0 8px 30px rgba(5,136,166,0.4)' } : {}}
               whileTap={canSubmit ? { scale: 0.98 } : {}}
               style={{
                 width: '100%', padding: '14px', marginTop: 4,
-                background: !canSubmit ? 'rgba(139,92,246,0.15)' : 'linear-gradient(135deg, #0588A6, #4f46e5)',
+                background: !canSubmit ? 'rgba(5,136,166,0.15)' : 'linear-gradient(135deg, #0588A6, #037a96)',
                 border: 'none', borderRadius: 12,
                 color: !canSubmit ? 'rgba(255,255,255,0.35)' : '#fff',
                 fontSize: 15, fontWeight: 700, letterSpacing: '0.03em',

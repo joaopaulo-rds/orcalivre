@@ -1,5 +1,7 @@
 // src/server.js
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -24,16 +26,26 @@ const basePropiaRouter    = require('./routes/basePropria');
 const backupRouter        = require('./routes/backup');
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const frontendDistDir = process.env.SERVE_FRONTEND_DIR
+  ? path.resolve(process.env.SERVE_FRONTEND_DIR)
+  : null;
+const servirFrontend = Boolean(
+  frontendDistDir &&
+  fs.existsSync(path.join(frontendDistDir, 'index.html'))
+);
 
 // ─── Middlewares ───────────────────────────────────────────
-app.use(helmet());
+app.use(
+  servirFrontend
+    ? helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false })
+    : helmet()
+);
 app.use(cors({
   origin: (origin, callback) => {
     // Sem origin = curl / health checks / mesmo servidor → permitir
     if (!origin) return callback(null, true);
-    // Qualquer localhost em qualquer porta → permitir em desenvolvimento
-    if (/^http:\/\/localhost(:\d+)?$/.test(origin)) return callback(null, true);
+    // Qualquer localhost ou 127.0.0.1 em qualquer porta → permitir em desenvolvimento/desktop
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return callback(null, true);
     // FRONTEND_URL explícito (produção)
     if (process.env.FRONTEND_URL && origin === process.env.FRONTEND_URL) return callback(null, true);
     console.warn(`[CORS] origem bloqueada: ${origin}`);
@@ -89,6 +101,15 @@ app.use('/api/dashboard',    dashboardRouter);
 app.use('/api/base-propria', basePropiaRouter);
 app.use('/api/backup',       backupRouter);
 
+// ─── Frontend estático (modo Electron / embarcado) ─────────
+if (servirFrontend) {
+  app.use(express.static(frontendDistDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/') || req.path === '/api') return next();
+    res.sendFile(path.join(frontendDistDir, 'index.html'));
+  });
+}
+
 // ─── Erro 404 ──────────────────────────────────────────────
 app.use((req, res) => {
   res.status(404).json({ error: 'Rota não encontrada' });
@@ -104,35 +125,85 @@ app.use((err, req, res, next) => {
 });
 
 // ─── Start ─────────────────────────────────────────────────
-async function iniciarServidor() {
+async function iniciarServidor(opcoes = {}) {
   if (config.isSqlite()) {
     await prisma.inicializarBanco();
-    if (config.isDesktopMode()) {
-      await authRouter.garantirEmpresaLocal();
-      const totalProjetosCub = await prisma.cubProjetoPadrao.count();
-      if (totalProjetosCub === 0) {
-        const total = await seedProjetosPadrao(prisma, { silencioso: true });
-        console.log(`[seed] ${total} projetos-padrão ABNT NBR 12721 inseridos no banco local.`);
-      }
-    }
+  }
+
+  if (config.isDesktopMode()) {
+    await authRouter.garantirEmpresaLocal();
+  }
+
+  // Garante os 19 projetos-padrão ABNT NBR 12721 no primeiro arranque (SQLite ou PostgreSQL)
+  const totalProjetosCub = await prisma.cubProjetoPadrao.count();
+  if (totalProjetosCub === 0) {
+    const total = await seedProjetosPadrao(prisma, { silencioso: true });
+    console.log(`[seed] ${total} projetos-padrão ABNT NBR 12721 inseridos no banco.`);
   }
 
   const labelBanco = config.isSqlite()
     ? `SQLite (${config.resolverSqliteDbPath()})`
     : 'PostgreSQL via Prisma';
 
-  app.listen(PORT, () => {
-    console.log(`\n🚀 Servidor rodando em http://localhost:${PORT}`);
-    console.log(`⚙️  Modo: ${config.getAppMode().toUpperCase()} | Ambiente: ${process.env.NODE_ENV || 'development'}`);
-    console.log(`🗄️  Banco: ${labelBanco}\n`);
+  const portDesejada = opcoes.port !== undefined
+    ? Number(opcoes.port)
+    : (process.env.PORT !== undefined && process.env.PORT !== '' ? Number(process.env.PORT) : 3001);
+  const host = opcoes.host
+    ?? process.env.HOST
+    ?? (config.isDesktopMode() ? '127.0.0.1' : '0.0.0.0');
+
+  const server = await new Promise((resolve, reject) => {
+    const srv = app.listen(portDesejada, host, () => resolve(srv));
+    srv.on('error', reject);
   });
+
+  const addr = server.address();
+  const port = typeof addr === 'object' && addr ? addr.port : portDesejada;
+
+  console.log(`\n🚀 Servidor rodando em http://${host}:${port}`);
+  console.log(`⚙️  Modo: ${config.getAppMode().toUpperCase()} | Ambiente: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`🗄️  Banco: ${labelBanco}`);
+  if (servirFrontend) {
+    console.log(`🖥️  Frontend estático: ${frontendDistDir}`);
+  }
+  console.log('');
+
+  let fechando = false;
+  async function close() {
+    if (fechando) return;
+    fechando = true;
+    await new Promise((resolve) => server.close(() => resolve()));
+    await prisma.disconnectPrisma().catch(() => null);
+  }
+
+  return { server, port, host, close };
 }
 
 if (require.main === module) {
-  iniciarServidor().catch((err) => {
-    console.error('[FATAL] Falha ao iniciar servidor:', err);
-    process.exit(1);
-  });
+  iniciarServidor()
+    .then(({ port, close }) => {
+      // Sinaliza porta livre escolhida pelo SO (usado pelo processo pai Electron)
+      process.stdout.write(`OBRASMAIS_READY_PORT=${port}\n`);
+      if (typeof process.send === 'function') {
+        process.send({ type: 'ready', port });
+      }
+
+      const encerrar = async (sinal) => {
+        console.log(`[server] Recebido ${sinal}, encerrando com segurança...`);
+        try {
+          await close();
+        } finally {
+          process.exit(0);
+        }
+      };
+      process.once('SIGINT', () => encerrar('SIGINT'));
+      process.once('SIGTERM', () => encerrar('SIGTERM'));
+    })
+    .catch((err) => {
+      console.error('[FATAL] Falha ao iniciar servidor:', err);
+      process.exit(1);
+    });
 }
 
+app.iniciarServidor = iniciarServidor;
 module.exports = app;

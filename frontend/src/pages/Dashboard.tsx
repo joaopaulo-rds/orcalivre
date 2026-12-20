@@ -266,7 +266,7 @@ const PAGE_CSS = `
   .rpt-resumo-table {
     width: 100%; border-collapse: collapse; font-size: 12px;
   }
-  .rpt-resumo-table thead tr { background: #1e1b4b; color: white; }
+  .rpt-resumo-table thead tr { background: #013a47; color: white; }
   .rpt-resumo-table thead th {
     padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 600;
     letter-spacing: .8px; text-transform: uppercase; white-space: nowrap;
@@ -302,7 +302,7 @@ const PAGE_CSS = `
   .rpt-ca-row-cap:hover { background: #d0eef4; }
   .rpt-ca-row-cap td {
     padding: 9px 12px; font-weight: 700; font-size: 12px; color: #013a47;
-    border-top: 2px solid #6cc4d6; border-bottom: 1px solid #ddd6fe; overflow: hidden;
+    border-top: 2px solid #6cc4d6; border-bottom: 1px solid #a3dce8; overflow: hidden;
   }
 
   /* Linha de item (nível 2) */

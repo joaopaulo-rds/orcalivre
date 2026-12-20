@@ -162,44 +162,44 @@ export default function EtapaResultado({
     <div className="space-y-6">
 
       {/* Cabeçalho — cliente + projeto + dados da estimativa */}
-      <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-4 space-y-3">
+      <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-4 space-y-3">
         {/* Bloco cliente */}
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-400 mb-0.5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand-400 mb-0.5">
               Cliente
             </p>
             {cliente ? (
               <>
-                <p className="text-sm font-bold text-blue-800">{cliente.nome}</p>
+                <p className="text-sm font-bold text-brand-800">{cliente.nome}</p>
                 {cliente.endereco && (
-                  <p className="text-xs text-blue-600 mt-0.5">{cliente.endereco}</p>
+                  <p className="text-xs text-brand-600 mt-0.5">{cliente.endereco}</p>
                 )}
               </>
             ) : (
-              <p className="text-sm text-blue-600 italic">Estimativa avulsa (sem cliente)</p>
+              <p className="text-sm text-brand-600 italic">Estimativa avulsa (sem cliente)</p>
             )}
           </div>
           <div className="text-right flex-shrink-0">
-            <p className="text-xs text-blue-400">Gerado em</p>
-            <p className="text-xs font-medium text-blue-600">{dataGeracao}</p>
+            <p className="text-xs text-brand-400">Gerado em</p>
+            <p className="text-xs font-medium text-brand-600">{dataGeracao}</p>
           </div>
         </div>
 
-        <div className="border-t border-blue-200" />
+        <div className="border-t border-brand-200" />
 
         {/* Bloco parâmetros */}
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-400 mb-1">
+          <p className="text-xs font-semibold uppercase tracking-wide text-brand-400 mb-1">
             Parâmetros
           </p>
           <div className="flex items-center gap-2 mb-1">
-            <span className="font-mono text-sm font-bold text-blue-700">
+            <span className="font-mono text-sm font-bold text-brand-700">
               {projetoSelecionado.codigo}
             </span>
-            <span className="text-sm text-blue-600">{projetoSelecionado.nome}</span>
+            <span className="text-sm text-brand-600">{projetoSelecionado.nome}</span>
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-blue-500">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-500">
             <span>
               Área construída: <strong>{fmtN(input.area)} m²</strong>
               {' → '}
@@ -292,14 +292,14 @@ export default function EtapaResultado({
         </div>
 
         {/* Total em destaque */}
-        <div className="border-t-2 border-blue-200 bg-blue-50 px-4 py-4 flex items-center justify-between">
+        <div className="border-t-2 border-brand-200 bg-brand-50 px-4 py-4 flex items-center justify-between">
           <div>
-            <p className="text-sm font-bold text-blue-800">Estimativa total com BDI</p>
-            <p className="text-xs text-blue-500 mt-0.5">Área: {fmtN(input.area)} m²</p>
+            <p className="text-sm font-bold text-brand-800">Estimativa total com BDI</p>
+            <p className="text-xs text-brand-500 mt-0.5">Área: {fmtN(input.area)} m²</p>
           </div>
           <div className="text-right">
-            <p className="font-mono text-xl font-extrabold text-blue-700">{fmtBRL(total)}</p>
-            <p className="text-xs text-blue-500 mt-0.5">
+            <p className="font-mono text-xl font-extrabold text-brand-700">{fmtBRL(total)}</p>
+            <p className="text-xs text-brand-500 mt-0.5">
               ≈ {fmtBRL(input.area > 0 ? total / input.area : 0)}/m²
             </p>
           </div>
@@ -328,12 +328,12 @@ export default function EtapaResultado({
           onClick={onSalvar}
           disabled={saving || savedId !== null}
           className={[
-            'flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400',
+            'flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400',
             savedId !== null
               ? 'bg-green-100 text-green-700 border border-green-300 cursor-default'
               : saving
-                ? 'bg-blue-300 text-white cursor-not-allowed'
-                : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95',
+                ? 'bg-brand-300 text-white cursor-not-allowed'
+                : 'bg-brand-600 text-white hover:bg-brand-700 active:scale-95',
           ].join(' ')}
         >
           {savedId !== null ? (
@@ -379,7 +379,7 @@ export default function EtapaResultado({
             <span
               aria-disabled={pdfLoading}
               className={[
-                'flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400',
+                'flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400',
                 pdfLoading ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'cursor-pointer',
               ].join(' ')}
             >
@@ -395,7 +395,7 @@ export default function EtapaResultado({
         <button
           type="button"
           onClick={onNovoCalculo}
-          className="flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          className="flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />

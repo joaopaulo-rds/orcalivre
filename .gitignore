@@ -49,3 +49,11 @@ uploads/temp/
 *.sqlite3
 *.pre-restore.bak
 backend/data/
+backend/prisma/obrasmais-template.db
+backend/prisma/schema.sqlite.sql
+
+# Empacotamento Electron (desktop)
+desktop/node_modules/
+desktop/dist/
+desktop/release/
+desktop/resources-staging/

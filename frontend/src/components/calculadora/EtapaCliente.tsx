@@ -115,7 +115,7 @@ export default function EtapaCliente({ clienteSelecionado, onSelect, onClear }: 
               placeholder="Buscar cliente pelo nome..."
               value={busca}
               onChange={e => setBusca(e.target.value)}
-              className="w-full rounded-xl border border-gray-300 bg-white py-2.5 pl-9 pr-10 text-sm text-gray-800 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-xl border border-gray-300 bg-white py-2.5 pl-9 pr-10 text-sm text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
             {busca && (
               <button
@@ -138,13 +138,13 @@ export default function EtapaCliente({ clienteSelecionado, onSelect, onClear }: 
                   <button
                     type="button"
                     onClick={() => handleSelecionarCliente(c)}
-                    className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-blue-50 transition-colors group"
+                    className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-brand-50 transition-colors group"
                   >
-                    <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-500 group-hover:bg-blue-100 group-hover:text-blue-600">
+                    <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-500 group-hover:bg-brand-100 group-hover:text-brand-600">
                       {c.nome.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-gray-800 group-hover:text-blue-700">
+                      <p className="truncate text-sm font-medium text-gray-800 group-hover:text-brand-700">
                         {c.nome}
                       </p>
                       {c.endereco && (
@@ -171,7 +171,7 @@ export default function EtapaCliente({ clienteSelecionado, onSelect, onClear }: 
           <button
             type="button"
             onClick={() => onSelect(clienteSelecionado)}
-            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 active:scale-95 transition-all focus:outline-none focus:ring-2 focus:ring-blue-400"
+            className="flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 active:scale-95 transition-all focus:outline-none focus:ring-2 focus:ring-brand-400"
           >
             Continuar com este cliente
             <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">

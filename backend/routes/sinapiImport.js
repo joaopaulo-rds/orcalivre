@@ -6,6 +6,7 @@ const path    = require('path')
 const fs      = require('fs')
 const XLSX    = require('xlsx')
 const prisma  = require('../lib/prisma')
+const config  = require('../lib/config')
 const { autenticar, exigirAdmin } = require('./auth')
 const { descompactarEParsearJson, validarPacoteSinapi } = require('../lib/pacoteSchema')
 const {
@@ -17,7 +18,7 @@ const {
 const router = express.Router()
 
 // ─── Pasta temporária para uploads ───────────────────────────────────────────
-const UPLOAD_DIR = path.join(__dirname, '..', 'uploads', 'temp')
+const UPLOAD_DIR = config.resolverUploadTempDir()
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true })
 
 const uploadXlsx = multer({

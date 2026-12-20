@@ -1,0 +1,35 @@
+appId: com.obrasmais.desktop
+productName: ObrasMais
+copyright: "ObrasMais Open Source"
+directories:
+  output: release
+files:
+  - main.js
+  - preload.js
+  - assets/**
+  - package.json
+extraResources:
+  - from: resources-staging/backend
+    to: backend
+    filter:
+      - "**/*"
+  - from: resources-staging/frontend-dist
+    to: frontend-dist
+    filter:
+      - "**/*"
+win:
+  target:
+    - nsis
+  icon: assets/icon.ico
+  artifactName: "ObrasMais-Setup-${version}.${ext}"
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ObrasMais
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  installerHeaderIcon: assets/icon.ico
+  deleteAppDataOnUninstall: false

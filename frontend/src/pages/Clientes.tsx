@@ -154,8 +154,8 @@ function ClienteModal({
             <input
               {...register('nome')}
               className={`w-full px-3 py-2.5 rounded-lg border text-sm transition-colors
-                ${errors.nome ? 'border-red-400 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-blue-500'}
-                focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
+                ${errors.nome ? 'border-red-400 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-brand-500'}
+                focus:outline-none focus:ring-2 focus:ring-brand-500/20`}
               placeholder="Nome completo ou razão social"
             />
             {errors.nome && <p className="mt-1 text-xs text-red-600">{errors.nome.message}</p>}
@@ -166,14 +166,14 @@ function ClienteModal({
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Email</label>
               <input {...register('email')} type="email"
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm transition-colors"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 text-sm transition-colors"
                 placeholder="email@exemplo.com" />
               {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">CPF / CNPJ</label>
               <input {...register('cnpjCpf')}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm transition-colors"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 text-sm transition-colors"
                 placeholder="000.000.000-00" />
             </div>
           </div>
@@ -182,13 +182,13 @@ function ClienteModal({
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Telefone</label>
               <input {...register('telefone')}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm transition-colors"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 text-sm transition-colors"
                 placeholder="(00) 0000-0000" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Celular</label>
               <input {...register('celular')}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm transition-colors"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 text-sm transition-colors"
                 placeholder="(00) 9 0000-0000" />
             </div>
           </div>
@@ -197,7 +197,7 @@ function ClienteModal({
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Endereço</label>
             <input {...register('endereco')}
-              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm transition-colors"
+              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 text-sm transition-colors"
               placeholder="Rua, número, bairro, cidade - UF" />
           </div>
 
@@ -205,7 +205,7 @@ function ClienteModal({
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Tipo de Obra Principal</label>
             <select {...register('tipoObra')}
-              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm transition-colors bg-white">
+              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 text-sm transition-colors bg-white">
               <option value="NAO_DEFINIDO">Não Definido</option>
               <option value="GALPAO">Galpão / Industrial</option>
               <option value="CASA">Casa / Residencial</option>

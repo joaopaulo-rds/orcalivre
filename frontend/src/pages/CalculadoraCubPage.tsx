@@ -70,9 +70,9 @@ function BarraProgresso({ etapaAtual }: { etapaAtual: number }) {
                 className={[
                   'flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold border-2 transition-all duration-200',
                   concluida
-                    ? 'bg-blue-600 border-blue-600 text-white'
+                    ? 'bg-brand-600 border-brand-600 text-white'
                     : ativa
-                      ? 'bg-white border-blue-600 text-blue-600'
+                      ? 'bg-white border-brand-600 text-brand-600'
                       : 'bg-white border-gray-200 text-gray-400',
                 ].join(' ')}
               >
@@ -87,7 +87,7 @@ function BarraProgresso({ etapaAtual }: { etapaAtual: number }) {
               <span
                 className={[
                   'text-[10px] text-center leading-tight font-medium',
-                  ativa ? 'text-blue-600' : concluida ? 'text-blue-500' : 'text-gray-400',
+                  ativa ? 'text-brand-600' : concluida ? 'text-brand-500' : 'text-gray-400',
                 ].join(' ')}
               >
                 {etapa.label}
@@ -99,7 +99,7 @@ function BarraProgresso({ etapaAtual }: { etapaAtual: number }) {
                 <div
                   className={[
                     'h-0.5 w-full transition-all duration-300',
-                    concluida ? 'bg-blue-600' : 'bg-gray-200',
+                    concluida ? 'bg-brand-600' : 'bg-gray-200',
                   ].join(' ')}
                 />
               </div>
@@ -249,7 +249,7 @@ export default function CalculadoraCubPage() {
           {/* Título da etapa + botão voltar */}
           <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
                 Etapa {etapa} de {ETAPAS.length}
               </p>
               <h2 className="text-base font-semibold text-gray-800">

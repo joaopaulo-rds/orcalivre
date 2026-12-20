@@ -70,15 +70,15 @@ export default function EtapaTipoObra({ selecionado, onSelect }: Props) {
               onClick={() => onSelect(opcao.tipo, opcao.siglas)}
               className={[
                 'flex flex-col items-start gap-1 rounded-xl border-2 p-4 text-left',
-                'transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400',
+                'transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400',
                 ativo
-                  ? 'border-blue-500 bg-blue-50 shadow-md'
-                  : 'border-gray-200 bg-white hover:border-blue-300 hover:bg-blue-50/40 hover:shadow-sm',
+                  ? 'border-brand-500 bg-brand-50 shadow-md'
+                  : 'border-gray-200 bg-white hover:border-brand-300 hover:bg-brand-50/40 hover:shadow-sm',
               ].join(' ')}
             >
               <span className="text-3xl leading-none">{opcao.emoji}</span>
 
-              <span className={`font-semibold text-sm mt-1 ${ativo ? 'text-blue-700' : 'text-gray-800'}`}>
+              <span className={`font-semibold text-sm mt-1 ${ativo ? 'text-brand-700' : 'text-gray-800'}`}>
                 {opcao.label}
               </span>
 
@@ -93,7 +93,7 @@ export default function EtapaTipoObra({ selecionado, onSelect }: Props) {
                     className={[
                       'rounded px-1.5 py-0.5 text-[10px] font-mono font-medium',
                       ativo
-                        ? 'bg-blue-100 text-blue-700'
+                        ? 'bg-brand-100 text-brand-700'
                         : 'bg-gray-100 text-gray-500',
                     ].join(' ')}
                   >

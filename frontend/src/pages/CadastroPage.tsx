@@ -19,7 +19,7 @@ export default function CadastroPage() {
     return (
       <div style={{
         minHeight: '100vh',
-        background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #013a47 100%)',
+        background: 'linear-gradient(135deg, #012b36 0%, #025a6e 50%, #013a47 100%)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontFamily: "'DM Sans', 'Inter', sans-serif",
       }}>
@@ -29,7 +29,7 @@ export default function CadastroPage() {
           boxShadow: '0 25px 60px rgba(0,0,0,0.35)',
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>🔗</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: '#1e1b4b', marginBottom: 8 }}>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#013a47', marginBottom: 8 }}>
             Link inválido
           </div>
           <div style={{ fontSize: 14, color: '#6b7280' }}>
@@ -82,7 +82,7 @@ export default function CadastroPage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #013a47 100%)',
+      background: 'linear-gradient(135deg, #012b36 0%, #025a6e 50%, #013a47 100%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -106,7 +106,7 @@ export default function CadastroPage() {
           }}>
             🏗
           </div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: '#1e1b4b', letterSpacing: -0.5 }}>
+          <div style={{ fontSize: 26, fontWeight: 800, color: '#013a47', letterSpacing: -0.5 }}>
             ObrasMais
           </div>
           <div style={{ fontSize: 14, color: '#6b7280', marginTop: 4 }}>

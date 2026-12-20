@@ -146,7 +146,7 @@ function ModalDetalhe({ codigo, uf, desonerado, onFechar }: ModalDetalheProps) {
                       <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50">
                         <td className="py-2 pr-3">
                           <span className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${
-                            item.itemTipo === 'INSUMO' ? 'bg-blue-50 text-blue-600' : 'bg-purple-50 text-purple-600'
+                            item.itemTipo === 'INSUMO' ? 'bg-blue-50 text-blue-600' : 'bg-brand-50 text-brand-700'
                           }`}>
                             {item.itemTipo === 'INSUMO' ? 'Insumo' : 'Composição'}
                           </span>
