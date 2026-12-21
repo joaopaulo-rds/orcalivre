@@ -5,9 +5,13 @@
 // ============================================================
 
 import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { orcamentosApi, cronogramaApi } from '../lib/api';
+import { orcamentosApi, cronogramaApi, sinapiApi } from '../lib/api';
 import type { Orcamento, CronogramaTarefa } from '../lib/api';
+import { useEmpresaPerfil } from '../hooks/useEmpresaPerfil';
+import CronogramaFisicoFinanceiroView from '../components/relatorios/CronogramaFisicoFinanceiroView';
+import { exportarCronogramaExcel } from '../components/relatorios/relatorioExcel';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend,
@@ -191,12 +195,17 @@ function resolverDatas(lista: TarefaLocal[]): TarefaLocal[] {
 
 export default function CronogramaPage() {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const { empresa: empresaPerfil } = useEmpresaPerfil();
 
-  const [orcamentoId,   setOrcamentoId]   = useState('');
+  const [orcamentoId,   setOrcamentoId]   = useState(() => searchParams.get('orcamentoId') ?? '');
   const [tarefas,       setTarefas]       = useState<TarefaLocal[]>([]);
   const [salvando,      setSalvando]      = useState(false);
   const [erroSalvar,    setErroSalvar]    = useState<string | null>(null);
   const [sucessoSalvar, setSucessoSalvar] = useState(false);
+  const [mostrarFisicoFinanceiro, setMostrarFisicoFinanceiro] = useState(false);
+  const [exportandoExcel, setExportandoExcel] = useState(false);
+  const [toastExport, setToastExport] = useState<{ msg: string; tipo: 'ok' | 'erro' } | null>(null);
 
   // Modal de geração automática
   const [modalGerar,    setModalGerar]    = useState(false);
@@ -245,6 +254,20 @@ export default function CronogramaPage() {
     staleTime: 30_000,
   });
 
+  // ── Detalhe do orçamento e versão SINAPI (para PDF/Excel) ─
+  const { data: orcamentoDetalhe, refetch: refetchOrcDetalhe } = useQuery({
+    queryKey: ['orcamento-detalhe-crono', orcamentoId],
+    queryFn:  () => orcamentosApi.buscarPorId(orcamentoId),
+    enabled:  !!orcamentoId,
+    staleTime: 30_000,
+  });
+
+  const { data: versaoSinapi } = useQuery({
+    queryKey: ['sinapi-versao-ativa-crono'],
+    queryFn:  () => sinapiApi.versaoAtiva().catch(() => null),
+    staleTime: 5 * 60_000,
+  });
+
   function reordenar(lista: CronogramaTarefa[]): CronogramaTarefa[] {
     const grupos = lista.filter(t => t.nivel === 1).sort((a, b) => a.ordem - b.ordem);
     const resultado: CronogramaTarefa[] = [];
@@ -271,7 +294,68 @@ export default function CronogramaPage() {
   useEffect(() => {
     setErroSalvar(null);
     setSucessoSalvar(false);
+    setMostrarFisicoFinanceiro(false);
   }, [orcamentoId]);
+
+  function mostrarToastExport(msg: string, tipo: 'ok' | 'erro') {
+    setToastExport({ msg, tipo });
+    setTimeout(() => setToastExport(null), 4000);
+  }
+
+  function tarefasLocaisParaApi(lista: TarefaLocal[], idOrc: string): CronogramaTarefa[] {
+    return lista.map(t => ({
+      id:               t.id ?? t._key,
+      orcamentoId:      idOrc,
+      nome:             t.nome,
+      nivel:            t.nivel,
+      parentId:         t.parentId ?? null,
+      ordem:            t.ordem,
+      codigoSinapi:     t.codigoSinapi ?? null,
+      unidade:          null,
+      quantidade:       null,
+      horasTotaisMO:    t.horasTotaisMO ?? null,
+      jornadaHoras:     t.jornadaHoras ?? null,
+      duracaoDias:      t.duracaoDias ? Number(t.duracaoDias) : null,
+      dataInicio:       t.dataInicio || null,
+      dataFim:          t.dataFim || null,
+      percentConcluido: Number(t.percentConcluido) || 0,
+      predecessoras:    t.predecessoras || null,
+      equipe:           t.equipe ?? null,
+    }));
+  }
+
+  async function abrirPdfFisicoFinanceiro() {
+    if (!orcamentoId || tarefas.length === 0) return;
+    if (!orcamentoDetalhe) {
+      const res = await refetchOrcDetalhe();
+      if (!res.data) {
+        mostrarToastExport('Não foi possível carregar os dados do orçamento.', 'erro');
+        return;
+      }
+    }
+    setMostrarFisicoFinanceiro(true);
+  }
+
+  async function handleExportarCronogramaExcel() {
+    if (!orcamentoId || tarefas.length === 0 || exportandoExcel) return;
+    setExportandoExcel(true);
+    try {
+      const detalhe = orcamentoDetalhe ?? (await refetchOrcDetalhe()).data;
+      if (!detalhe) {
+        mostrarToastExport('Não foi possível carregar os dados do orçamento.', 'erro');
+        return;
+      }
+      const sinapiStr = versaoSinapi
+        ? `${String(versaoSinapi.mesReferencia ?? 0).padStart(2, '0')}/${versaoSinapi.anoReferencia ?? 0}`
+        : '—';
+      exportarCronogramaExcel(detalhe, tarefasLocaisParaApi(tarefas, orcamentoId), sinapiStr, empresaPerfil);
+      mostrarToastExport('Excel "Cronograma Físico-Financeiro" gerado com sucesso!', 'ok');
+    } catch {
+      mostrarToastExport('Erro ao gerar o Excel do cronograma.', 'erro');
+    } finally {
+      setExportandoExcel(false);
+    }
+  }
 
   // Inicializa collapse com todos os capítulos fechados
   useEffect(() => {
@@ -494,12 +578,47 @@ export default function CronogramaPage() {
 
   const orcamentoSel = orcamentos.find(o => o.id === orcamentoId);
 
+  const versaoSinapiFmt = versaoSinapi
+    ? { mes: versaoSinapi.mesReferencia ?? 0, ano: versaoSinapi.anoReferencia ?? 0 }
+    : null;
+
+  const toastEl = toastExport ? (
+    <div style={{
+      position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)',
+      zIndex: 9999, padding: '10px 20px', borderRadius: 8,
+      background: toastExport.tipo === 'ok' ? '#16a34a' : '#dc2626',
+      color: 'white', fontSize: 13, fontWeight: 600,
+      fontFamily: "'DM Sans', sans-serif",
+      boxShadow: '0 4px 16px rgba(0,0,0,.2)',
+      pointerEvents: 'none',
+    }}>
+      {toastExport.tipo === 'ok' ? '✓ ' : '✕ '}{toastExport.msg}
+    </div>
+  ) : null;
+
+  // Pré-visualização clean A4 paisagem do Cronograma Físico-Financeiro
+  if (mostrarFisicoFinanceiro && orcamentoDetalhe) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+        {toastEl}
+        <CronogramaFisicoFinanceiroView
+          orc={orcamentoDetalhe}
+          tarefas={tarefasLocaisParaApi(tarefas, orcamentoId)}
+          versaoSinapi={versaoSinapiFmt}
+          empresa={empresaPerfil}
+          onVoltar={() => setMostrarFisicoFinanceiro(false)}
+          onNotificar={mostrarToastExport}
+        />
+      </div>
+    );
+  }
 
   // ── Render ────────────────────────────────────────────────
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
 
       <style>{PAGE_CSS}</style>
+      {toastEl}
 
       {/* ── Topbar ── */}
       <div className="topbar">
@@ -518,6 +637,22 @@ export default function CronogramaPage() {
           {sucessoSalvar && (
             <span style={{ fontSize: 12, color: 'var(--green-600)' }}>✓ Salvo com sucesso</span>
           )}
+          <button
+            className="btn btn-outline btn-sm"
+            onClick={abrirPdfFisicoFinanceiro}
+            disabled={!orcamentoId || tarefas.length === 0}
+            title="Visualizar e imprimir Cronograma Físico-Financeiro em A4 paisagem"
+          >
+            📄 PDF / Imprimir
+          </button>
+          <button
+            className="btn btn-outline btn-sm"
+            onClick={handleExportarCronogramaExcel}
+            disabled={!orcamentoId || tarefas.length === 0 || exportandoExcel}
+            title="Exportar Cronograma Físico-Financeiro e Tarefas Detalhadas (.xlsx)"
+          >
+            {exportandoExcel ? '⏳ Gerando...' : '📊 Excel (.xlsx)'}
+          </button>
           <button
             className="btn btn-primary btn-sm"
             onClick={() => salvar()}

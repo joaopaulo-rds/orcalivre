@@ -100,7 +100,7 @@ function renderNodos(
 }
 
 export default function ComposicoesAbertasView({
-  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading,
+  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading, onNotificar,
 }: ResumoPorCapituloProps) {
   const cache = useRelatorioCache<DadosAbertasCache>('composicoes-abertas-v3', orc.id, orc.updatedAt);
   const [status, setStatus]     = useState<'idle' | 'loading' | 'done'>('idle');
@@ -327,7 +327,15 @@ export default function ComposicoesAbertasView({
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          onClick={() => { if (dados) gerarExcelComposicoesAbertas(orc, dados); }}
+          onClick={() => {
+            if (!dados) return;
+            try {
+              gerarExcelComposicoesAbertas(orc, dados, sinapiStr, empresa);
+              onNotificar?.('Excel "Composições Abertas" gerado com sucesso!', 'ok');
+            } catch {
+              onNotificar?.('Erro ao gerar o Excel. Tente novamente.', 'erro');
+            }
+          }}
           disabled={excelLoading || !dados}
           style={{ padding: '4px 10px', opacity: excelLoading || !dados ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
         >

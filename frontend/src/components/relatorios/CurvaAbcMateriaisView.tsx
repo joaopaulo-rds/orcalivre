@@ -18,7 +18,7 @@ import { gerarExcelCurvaAbcMateriais } from './relatorioExcel';
 import { RELATORIO_CSS } from './relatorioStyles';
 
 export default function CurvaAbcMateriaisView({
-  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading,
+  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading, onNotificar,
 }: ResumoPorCapituloProps) {
   const cache = useRelatorioCache<MaterialAgrupado[]>('curva-abc-materiais-v5', orc.id, orc.updatedAt);
   const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle');
@@ -246,11 +246,19 @@ export default function CurvaAbcMateriaisView({
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          onClick={() => gerarExcelCurvaAbcMateriais(orc, materiais)}
+          onClick={() => {
+            try {
+              gerarExcelCurvaAbcMateriais(orc, materiais, sinapiStr, empresa);
+              onNotificar?.('Excel "Curva ABC dos Materiais + Planilha de Cotação" gerado com sucesso!', 'ok');
+            } catch {
+              onNotificar?.('Erro ao gerar o Excel. Tente novamente.', 'erro');
+            }
+          }}
           disabled={excelLoading || materiais.length === 0}
           style={{ padding: '4px 10px', opacity: excelLoading || materiais.length === 0 ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
+          title="Exportar Curva ABC dos Materiais + Planilha de Cotação (.xlsx)"
         >
-          {excelLoading ? '⏳ Gerando...' : '📊 Excel'}
+          {excelLoading ? '⏳ Gerando...' : '📊 Excel + Cotação'}
         </button>
         <button
           className="btn btn-primary btn-sm"

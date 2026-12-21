@@ -20,7 +20,7 @@ import { gerarExcelMaterialMaoObra } from './relatorioExcel';
 import { RELATORIO_CSS } from './relatorioStyles';
 
 export default function MaterialVsMaoDeObraView({
-  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading,
+  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading, onNotificar,
 }: ResumoPorCapituloProps) {
   const cache = useRelatorioCache<DadosMmoCache>('material-mao-obra-v8', orc.id, orc.updatedAt);
   const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle');
@@ -254,7 +254,15 @@ export default function MaterialVsMaoDeObraView({
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          onClick={() => { if (dados) gerarExcelMaterialMaoObra(orc, dados); }}
+          onClick={() => {
+            if (!dados) return;
+            try {
+              gerarExcelMaterialMaoObra(orc, dados, sinapiStr, empresa);
+              onNotificar?.('Excel "Material vs Mão de Obra" gerado com sucesso!', 'ok');
+            } catch {
+              onNotificar?.('Erro ao gerar o Excel. Tente novamente.', 'erro');
+            }
+          }}
           disabled={excelLoading || !dados}
           style={{ padding: '4px 10px', opacity: excelLoading || !dados ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
         >

@@ -7,8 +7,8 @@
 import { Fragment, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { orcamentosApi, sinapiApi } from '../lib/api';
-import type { Orcamento, OrcamentoDetalhe } from '../lib/api';
+import { orcamentosApi, sinapiApi, cronogramaApi } from '../lib/api';
+import type { Orcamento, OrcamentoDetalhe, CronogramaTarefa } from '../lib/api';
 import type { VersaoSinapi } from '../types/sinapi';
 import { useEmpresaPerfil, perfilProfissionalIncompleto } from '../hooks/useEmpresaPerfil';
 import { fmtBRL, fmtData } from '../components/relatorios/relatorioUtils';
@@ -20,6 +20,7 @@ import CurvaAbcView from '../components/relatorios/CurvaAbcView';
 import CurvaAbcMateriaisView from '../components/relatorios/CurvaAbcMateriaisView';
 import MaterialVsMaoDeObraView from '../components/relatorios/MaterialVsMaoDeObraView';
 import ComposicoesAbertasView from '../components/relatorios/ComposicoesAbertasView';
+import CronogramaFisicoFinanceiroView from '../components/relatorios/CronogramaFisicoFinanceiroView';
 
 // ─── Componente principal ───────────────────────────────────
 
@@ -41,6 +42,7 @@ export default function RelatoriosPage() {
   const [detalheRel, setDetalheRel]           = useState<OrcamentoDetalhe | null>(null);
   const [modalOutrosRels, setModalOutrosRels] = useState<Orcamento | null>(null);
   const [versaoSinapiRel, setVersaoSinapiRel] = useState<VersaoSinapi | null>(null);
+  const [tarefasCronoRel, setTarefasCronoRel] = useState<CronogramaTarefa[]>([]);
   const [loadingRel, setLoadingRel]           = useState(false);
   const [erroRel, setErroRel]                 = useState<string | null>(null);
   const [excelLoading, setExcelLoading]       = useState<string | null>(null); // id do orçamento sendo exportado
@@ -59,15 +61,20 @@ export default function RelatoriosPage() {
   async function verRelatorio(orc: Orcamento, tipo = 'analitico', autoPrint = false) {
     setRelatorioAberto({ orcamento: orc, tipo, autoPrint });
     setDetalheRel(null);
+    setTarefasCronoRel([]);
     setErroRel(null);
     setLoadingRel(true);
     try {
-      const [detalhe, versao] = await Promise.all([
+      const [detalhe, versao, tarefasCrono] = await Promise.all([
         orcamentosApi.buscarPorId(orc.id),
         sinapiApi.versaoAtiva().catch(() => null),
+        tipo === 'cronograma-fisico-financeiro'
+          ? cronogramaApi.listar(orc.id).catch(() => [] as CronogramaTarefa[])
+          : Promise.resolve([] as CronogramaTarefa[]),
       ]);
       setDetalheRel(detalhe);
       setVersaoSinapiRel(versao);
+      setTarefasCronoRel(tarefasCrono);
     } catch {
       setErroRel('Não foi possível carregar os dados do relatório.');
     } finally {
@@ -191,11 +198,12 @@ export default function RelatoriosPage() {
       : null;
 
     const tipoLabels: Record<string, string> = {
-      'resumo-capitulo':     'Resumo por Capítulo',
-      'curva-abc':           'Curva ABC do Orçamento',
-      'curva-abc-materiais': 'Curva ABC dos Materiais',
-      'material-mao-obra':   'Material vs Mão de Obra',
-      'composicoes-abertas': 'Composições Abertas',
+      'resumo-capitulo':                'Resumo por Capítulo',
+      'curva-abc':                      'Curva ABC do Orçamento',
+      'curva-abc-materiais':            'Curva ABC dos Materiais',
+      'material-mao-obra':              'Material vs Mão de Obra',
+      'composicoes-abertas':            'Composições Abertas',
+      'cronograma-fisico-financeiro':   'Cronograma Físico-Financeiro',
     };
 
     if (relatorioAberto.tipo === 'resumo-capitulo') {
@@ -211,6 +219,7 @@ export default function RelatoriosPage() {
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
             onRecalcular={() => verRelatorio(relatorioAberto.orcamento, relatorioAberto.tipo)}
+            onNotificar={mostrarToast}
           />
         </div>
       );
@@ -229,6 +238,7 @@ export default function RelatoriosPage() {
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
             onRecalcular={() => verRelatorio(relatorioAberto.orcamento, relatorioAberto.tipo)}
+            onNotificar={mostrarToast}
           />
         </div>
       );
@@ -246,6 +256,7 @@ export default function RelatoriosPage() {
             onVoltar={voltarParaLista}
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
+            onNotificar={mostrarToast}
           />
         </div>
       );
@@ -263,6 +274,7 @@ export default function RelatoriosPage() {
             onVoltar={voltarParaLista}
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
+            onNotificar={mostrarToast}
           />
         </div>
       );
@@ -280,6 +292,25 @@ export default function RelatoriosPage() {
             onVoltar={voltarParaLista}
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
+            onNotificar={mostrarToast}
+          />
+        </div>
+      );
+    }
+
+    if (relatorioAberto.tipo === 'cronograma-fisico-financeiro') {
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+          <style>{PAGE_CSS}</style>
+          {toastEl}
+          <CronogramaFisicoFinanceiroView
+            orc={detalheRel!}
+            tarefas={tarefasCronoRel}
+            versaoSinapi={versaoFormatada}
+            empresa={empresaPerfil}
+            onVoltar={voltarParaLista}
+            onIrParaCronograma={() => navigate(`/cronograma?orcamentoId=${detalheRel!.id}`)}
+            onNotificar={mostrarToast}
           />
         </div>
       );
@@ -356,7 +387,8 @@ export default function RelatoriosPage() {
                 { icon: '📊', nome: 'Curva ABC do Orçamento',   desc: 'Itens ordenados por valor com classificação A, B e C',            tipo: 'curva-abc' },
                 { icon: '📦', nome: 'Curva ABC dos Materiais',  desc: 'Ranking dos insumos de material por impacto no custo',            tipo: 'curva-abc-materiais' },
                 { icon: '⚖️', nome: 'Material vs Mão de Obra', desc: 'Separação de custos por categoria por capítulo',                  tipo: 'material-mao-obra' },
-                { icon: '🔍', nome: 'Composições Abertas',      desc: 'Detalhamento analítico completo de cada item',                    tipo: 'composicoes-abertas' },
+                { icon: '🔍', nome: 'Composições Abertas',          desc: 'Detalhamento analítico completo de cada item',                                     tipo: 'composicoes-abertas' },
+                { icon: '📅', nome: 'Cronograma Físico-Financeiro', desc: 'Desembolso mensal por capítulo, totais acumulados e Curva S (A4 paisagem)',        tipo: 'cronograma-fisico-financeiro' },
               ] as { icon: string; nome: string; desc: string; tipo: string }[]).map(rel => (
                 <div key={rel.tipo} className="modal-card">
                   <span className="modal-card-icon">{rel.icon}</span>

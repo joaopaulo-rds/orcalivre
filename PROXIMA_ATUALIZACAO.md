@@ -16,7 +16,7 @@
 - [x] **Etapa 1** — Identidade Visual: Nova Logo Oficial (Opção D), Ícone do Windows, Sidebar e Padronização Visual + Polimentos Iniciais
 - [x] **Etapa 2** — Banco de Dados Dual (`v1.1.0` + Auto-Migração SQLite), Perfil Profissional ("Minha Conta") e Relatórios White-Label Clean
 - [x] **Etapa 3** — Editor de Orçamento Pro: Calculadora BDI (TCU), Observações/Validade Editáveis, Reordenação (`↑/↓`) e Status do Orçamento
-- [ ] **Etapa 4** — Exportações Avançadas: Excel Dedicado por Relatório (com Planilha de Cotação) e Cronograma Físico-Financeiro (PDF e Excel)
+- [x] **Etapa 4** — Exportações Avançadas: Excel Dedicado por Relatório (com Planilha de Cotação) e Cronograma Físico-Financeiro (PDF e Excel)
 - [ ] **Etapa 5** — Compartilhamento de Orçamento Editável (Exportar e Importar arquivo `.orcalivre`)
 - [ ] **Etapa 6** — Automação SINAPI & CUB (Zero PowerShell: GitHub Releases, Upload `.zip` da Caixa e Exportação de Pacotes)
 - [ ] **Etapa 7** — Desktop Confiável (Backup Automático Rotativo + Aviso de Nova Versão), Atualização de CI/CD e Publicação da `v1.1.0`
@@ -263,7 +263,7 @@
 > **Objetivo:** Fazer o botão `Excel` de cada um dos 6 relatórios exportar seus dados reais (incluindo uma Planilha de Cotação de Materiais pronta para fornecedores) e adicionar exportação completa de **Cronograma Físico-Financeiro (PDF A4 paisagem e Excel)**.
 
 ### 4.1 Excel Dedicado para Cada Um dos 6 Relatórios (`frontend/src/components/relatorios/relatorioExcel.ts`)
-- [ ] Refatorar `relatorioExcel.ts` e conectar o botão `Excel` de cada view em `Relatorios.tsx` para gerar o arquivo específico daquele relatório (com larguras de coluna, cabeçalho com dados da empresa de *Minha Conta* e formatação numérica BRL/percentual):
+- [x] Refatorar `relatorioExcel.ts` e conectar o botão `Excel` de cada view em `Relatorios.tsx` para gerar o arquivo específico daquele relatório (com larguras de coluna, cabeçalho com dados da empresa de *Minha Conta* e formatação numérica BRL/percentual):
   1. **Orçamento Analítico:** abas `Resumo` + `Planilha Orçamentária` (já existente, enriquecida com empresa/CNPJ/CREA).
   2. **Resumo por Capítulo:** aba `Resumo por Capítulo` (Capítulo, Qtd. Itens, Total sem BDI, Total com BDI, `% Participação` + linha de Total Geral).
   3. **Curva ABC do Orçamento:** aba `Curva ABC Orçamento` (Posição, Código, Descrição, Unid., Qtd., Preço Unit., Total, `%`, `% Acumulado`, Classe `A/B/C`).
@@ -274,18 +274,18 @@
   6. **Composições Abertas:** aba `Composições Abertas` (hierarquia legível Capítulo → Serviço → Insumo/Subcomposição com tipo, unidade, coeficiente, consumo total, preço unitário e valor total).
 
 ### 4.2 Cronograma Físico-Financeiro (PDF A4 Paisagem e Excel)
-- [ ] **Utilitário de cálculo mensal (`frontend/src/components/relatorios/cronogramaFisicoFinanceiro.ts`):**
+- [x] **Utilitário de cálculo mensal (`frontend/src/components/relatorios/cronogramaFisicoFinanceiro.ts`):**
   - Recebe o orçamento + lista de tarefas do cronograma (`GET /api/cronograma/:orcamentoId`).
   - Identifica o intervalo de meses calendário (`Mês 1 — Jan/2027`, `Mês 2 — Fev/2027`, ...) entre a menor `dataInicio` e a maior `dataFim`.
   - Distribui o valor financeiro (com BDI) de cada tarefa nível 2 proporcionalmente aos dias de execução que caem em cada mês, consolidando por **Capítulo (nível 1)** → calcula `% físico` e `R$ financeiro` por mês, mais linha **Total Mensal (`%` e `R$`)** e linha **Total Acumulado (`%` e `R$`)**.
   - Trata casos de borda: cronograma vazio ou tarefas sem datas válidas exibem aviso amigável sem quebrar a tela.
-- [ ] **View imprimível em A4 paisagem (`frontend/src/components/relatorios/CronogramaFisicoFinanceiroView.tsx`):**
+- [x] **View imprimível em A4 paisagem (`frontend/src/components/relatorios/CronogramaFisicoFinanceiroView.tsx`):**
   - Usa `@page { size: A4 landscape; margin: 10mm; }` para caber vários meses lado a lado com legibilidade.
   - Utiliza os mesmos `RelatorioCabecalhoClean` e `RelatorioAssinaturas` (Etapa 2) em paleta 100% clean/neutra.
   - Exibe: (1) Tabela Físico-Financeira mês a mês por capítulo com totais mensais e acumulados; (2) Gráfico compacto da Curva S (planejado × realizado) e resumo de prazos (início, término previsto, duração total em dias/meses).
-- [ ] **Exportação Excel do Cronograma (`exportarCronogramaExcel`):**
+- [x] **Exportação Excel do Cronograma (`exportarCronogramaExcel`):**
   - Gera `.xlsx` com **2 abas**: `Físico-Financeiro` (matriz capítulos × meses com `%` e `R$`, totais mensais e acumulados) e `Tarefas Detalhadas` (WBS, Descrição, Início, Fim, Duração, Horas MO, Equipe, Predecessoras, `% Concluído`, Valor).
-- [ ] **Onde fica na interface (2 pontos de acesso):**
+- [x] **Onde fica na interface (2 pontos de acesso):**
   1. **Página `Cronograma` (`frontend/src/pages/Cronograma.tsx`):** adicionar botões **`PDF / Imprimir`** e **`Excel (.xlsx)`** na `.topbar` ao lado de `Gerar`, `Reagendar` e `Salvar` (desabilitados quando não há tarefas). Clicar em `PDF / Imprimir` abre a pré-visualização limpa do Cronograma Físico-Financeiro com botão de imprimir/voltar.
   2. **Central de Relatórios (`frontend/src/pages/Relatorios.tsx`):** adicionar o **7º card de relatório (`Cronograma Físico-Financeiro`)**, exibindo aviso amigável caso o orçamento selecionado ainda não tenha cronograma gerado (com atalho para `/cronograma`).
 

@@ -15,7 +15,7 @@ import {
 import { gerarExcelResumoCapitulo } from './relatorioExcel';
 import { RELATORIO_CSS } from './relatorioStyles';
 
-export default function ResumoPorCapituloView({ orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading, onRecalcular }: ResumoPorCapituloProps) {
+export default function ResumoPorCapituloView({ orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading, onRecalcular, onNotificar }: ResumoPorCapituloProps) {
   const cache = useRelatorioCache<{ ok: true }>('resumo-capitulo', orc.id, orc.updatedAt);
   const [cacheInfo, setCacheInfo] = useState<{ geradoEm: string } | null>(null);
 
@@ -66,7 +66,14 @@ export default function ResumoPorCapituloView({ orc, versaoSinapi, empresa, onVo
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          onClick={() => gerarExcelResumoCapitulo(orc)}
+          onClick={() => {
+            try {
+              gerarExcelResumoCapitulo(orc, sinapiStr, empresa);
+              onNotificar?.('Excel "Resumo por Capítulo" gerado com sucesso!', 'ok');
+            } catch {
+              onNotificar?.('Erro ao gerar o Excel. Tente novamente.', 'erro');
+            }
+          }}
           disabled={excelLoading}
           style={{ padding: '4px 10px', opacity: excelLoading ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
         >

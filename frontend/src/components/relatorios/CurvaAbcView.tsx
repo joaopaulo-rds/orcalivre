@@ -15,7 +15,7 @@ import { gerarExcelCurvaAbc } from './relatorioExcel';
 import { RELATORIO_CSS } from './relatorioStyles';
 
 export default function CurvaAbcView({
-  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading, onRecalcular,
+  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading, onRecalcular, onNotificar,
   tituloSecao = 'Curva ABC do Orçamento',
   subtituloSecao,
   observacaoEspecifica,
@@ -111,7 +111,14 @@ export default function CurvaAbcView({
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          onClick={() => gerarExcelCurvaAbc(orc, itensAbc, totalBase)}
+          onClick={() => {
+            try {
+              gerarExcelCurvaAbc(orc, itensAbc, totalBase, sinapiStr, empresa);
+              onNotificar?.('Excel "Curva ABC do Orçamento" gerado com sucesso!', 'ok');
+            } catch {
+              onNotificar?.('Erro ao gerar o Excel. Tente novamente.', 'erro');
+            }
+          }}
           disabled={excelLoading}
           style={{ padding: '4px 10px', opacity: excelLoading ? 0.6 : 1, cursor: excelLoading ? 'wait' : 'pointer' }}
         >

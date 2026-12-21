@@ -17,6 +17,7 @@ export interface RelatorioProps {
   onVoltar: () => void;
   onExportarExcel: () => void;
   excelLoading: boolean;
+  onNotificar?: (msg: string, tipo: 'ok' | 'erro') => void;
 }
 
 export interface ResumoPorCapituloProps {
@@ -27,6 +28,7 @@ export interface ResumoPorCapituloProps {
   onExportarExcel: () => void;
   excelLoading: boolean;
   onRecalcular?: () => void;
+  onNotificar?: (msg: string, tipo: 'ok' | 'erro') => void;
 }
 
 export interface CurvaAbcProps extends ResumoPorCapituloProps {
