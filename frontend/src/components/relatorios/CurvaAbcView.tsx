@@ -1,6 +1,7 @@
 // src/components/relatorios/CurvaAbcView.tsx
 import { useState, useEffect } from 'react';
 import { useRelatorioCache } from '../../hooks/useRelatorioCache';
+import OrcaLivreLogo from '../OrcaLivreLogo';
 import {
   getNomeResponsavel,
   fmtBRL,
@@ -141,7 +142,7 @@ export default function CurvaAbcView({
           {/* Cabeçalho roxo */}
           <div className="rpt-header">
             <div className="rpt-logo-row">
-              <div className="rpt-logo-icon">🏗</div>
+              <OrcaLivreLogo size={38} />
               <div>
                 <div className="rpt-logo-text">OrçaLivre · Sistema de Orçamento de Obras</div>
                 <div className="rpt-logo-sub">Documento gerado automaticamente</div>

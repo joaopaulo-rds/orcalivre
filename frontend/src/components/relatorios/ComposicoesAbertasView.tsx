@@ -1,5 +1,6 @@
 // src/components/relatorios/ComposicoesAbertasView.tsx
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useRef } from 'react';
+import OrcaLivreLogo from '../OrcaLivreLogo';
 import { useRelatorioCache } from '../../hooks/useRelatorioCache';
 import {
   getNomeResponsavel,
@@ -357,7 +358,7 @@ export default function ComposicoesAbertasView({
           {/* Cabeçalho roxo */}
           <div className="rpt-header">
             <div className="rpt-logo-row">
-              <div className="rpt-logo-icon">🏗</div>
+              <OrcaLivreLogo size={38} />
               <div>
                 <div className="rpt-logo-text">OrçaLivre · Sistema de Orçamento de Obras</div>
                 <div className="rpt-logo-sub">Documento gerado automaticamente</div>
@@ -463,10 +464,9 @@ export default function ComposicoesAbertasView({
                 {capitulos.map(cap => {
                   const capAberto = capitulosAbertos.has(cap.numero);
                   return (
-                    <>
+                    <Fragment key={`cap-${cap.numero}`}>
                       {/* ── Linha de capítulo (nível 1) ── */}
                       <tr
-                        key={`cap-${cap.numero}`}
                         className="rpt-ca-row-cap"
                         onClick={() => toggleCapitulo(cap.numero)}
                       >
@@ -485,9 +485,8 @@ export default function ComposicoesAbertasView({
                       {cap.itens.map(item => {
                         const itemAberto = itensAbertos.has(item.itemId);
                         return (
-                          <>
+                          <Fragment key={`item-${item.itemId}`}>
                             <tr
-                              key={`item-${item.itemId}`}
                               className="rpt-ca-row-item"
                               style={{ display: capAberto ? 'table-row' : 'none' }}
                               onClick={() => toggleItem(item.itemId)}
@@ -534,10 +533,10 @@ export default function ComposicoesAbertasView({
                                 toggleSubComp,
                               )
                             )}
-                          </>
+                          </Fragment>
                         );
                       })}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>

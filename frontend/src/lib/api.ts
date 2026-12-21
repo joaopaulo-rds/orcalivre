@@ -701,8 +701,9 @@ export const sinapiApi = {
     return data
   },
 
-  async versaoAtiva(): Promise<VersaoSinapi> {
-    const { data } = await api.get<VersaoSinapi>('/sinapi/versao/ativa')
+  async versaoAtiva(): Promise<VersaoSinapi | null> {
+    const { data } = await api.get<VersaoSinapi | { ativa: null }>('/sinapi/versao/ativa')
+    if (!data || !('id' in data) || !data.id) return null
     return data
   },
 

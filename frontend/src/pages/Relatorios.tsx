@@ -4,7 +4,7 @@
 // Lista orçamentos com busca e exibe os 6 relatórios modulares.
 // ============================================================
 
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { orcamentosApi, sinapiApi } from '../lib/api';
 import type { Orcamento, OrcamentoDetalhe } from '../lib/api';
@@ -455,9 +455,9 @@ export default function RelatoriosPage() {
             </thead>
             <tbody>
               {orcamentos.map(orc => (
-                <>
+                <Fragment key={orc.id}>
                   {/* Linha de dados */}
-                  <tr key={`row-${orc.id}`} style={{ borderBottom: '1px solid var(--slate-100)' }}>
+                  <tr style={{ borderBottom: '1px solid var(--slate-100)' }}>
                     <td style={{ padding: '11px 12px' }}>
                       <span className="rel-numero">{orc.numeroOrcamento ?? '—'}</span>
                     </td>
@@ -480,7 +480,7 @@ export default function RelatoriosPage() {
                   </tr>
 
                   {/* Faixa de ações */}
-                  <tr key={`acoes-${orc.id}`}>
+                  <tr>
                     <td colSpan={5} style={{ padding: 0 }}>
                       <div className="rel-acoes-faixa">
                         <button className="rel-btn-acao" onClick={() => verRelatorio(orc, 'analitico')}>
@@ -503,7 +503,7 @@ export default function RelatoriosPage() {
                       </div>
                     </td>
                   </tr>
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>

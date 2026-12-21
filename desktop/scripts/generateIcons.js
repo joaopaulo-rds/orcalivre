@@ -1,5 +1,5 @@
 'use strict';
-// desktop/scripts/generateIcons.js — Gera assets/icon.svg, icon.png (256x256) e icon.ico sem deps nativas
+// desktop/scripts/generateIcons.js — Gera assets/icon.svg, icon.png (256x256) e icon.ico (multi-res) sem deps nativas
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -7,19 +7,21 @@ const zlib = require('zlib');
 const ASSETS_DIR = path.resolve(__dirname, '..', 'assets');
 fs.mkdirSync(ASSETS_DIR, { recursive: true });
 
-// ── 1. SVG vetorial ──────────────────────────────────────────────────────────
+// ── 1. SVG vetorial oficial (Opção D — Casa + Selo $) ────────────────────────
 const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
   <defs>
-    <linearGradient id="om-bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#025a6e" />
-      <stop offset="100%" stop-color="#0588A6" />
+    <linearGradient id="ol-bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#024d5e"/>
+      <stop offset="100%" stop-color="#0588A6"/>
     </linearGradient>
   </defs>
-  <rect width="256" height="256" rx="56" fill="url(#om-bg)" />
-  <path d="M64 192V96L128 56L192 96V192" stroke="#ffffff" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" />
-  <path d="M96 192V136H160V192" stroke="#a3dce8" stroke-width="14" stroke-linejoin="round" />
-  <path d="M48 192H208" stroke="#ffffff" stroke-width="16" stroke-linecap="round" />
-  <rect x="112" y="92" width="32" height="24" rx="6" fill="#ffffff" />
+  <rect width="256" height="256" rx="56" fill="url(#ol-bg)"/>
+  <!-- Casa branca sólida deslocada levemente para cima-esquerda -->
+  <path d="M112 52L42 110C38.5 113 40.5 118.5 45 118.5H60V182C60 188.6 65.4 194 72 194H152C158.6 194 164 188.6 164 182V118.5H179C183.5 118.5 185.5 113 182 110L112 52Z" fill="#ffffff"/>
+  <rect x="97" y="138" width="30" height="56" rx="6" fill="#036980"/>
+  <!-- Selo circular verde-esmeralda com $ no canto inferior direito -->
+  <circle cx="176" cy="176" r="52" fill="#10b981" stroke="#036980" stroke-width="10"/>
+  <text x="176" y="199" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-weight="900" font-size="68">$</text>
 </svg>
 `;
 fs.writeFileSync(path.join(ASSETS_DIR, 'icon.svg'), svgContent, 'utf8');
@@ -52,6 +54,13 @@ function pngChunk(type, data) {
   return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
 }
 
+// ── 3. Primitivas geométricas no espaço [0, 256] ─────────────────────────────
+function sdRoundedBox(px, py, cx, cy, hw, hh, r) {
+  const qx = Math.abs(px - cx) - (hw - r);
+  const qy = Math.abs(py - cy) - (hh - r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
+
 function distSegmento(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1;
   const dy = y2 - y1;
@@ -62,75 +71,129 @@ function distSegmento(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
-function blendPixel(pixels, width, x, y, r, g, b, a) {
-  if (a <= 0) return;
-  const idx = (y * width + x) * 4;
-  const srcA = Math.min(1, a);
-  const dstA = pixels[idx + 3] / 255;
-  const outA = srcA + dstA * (1 - srcA);
-  if (outA <= 0) return;
-  pixels[idx]     = Math.round((r * srcA + pixels[idx] * dstA * (1 - srcA)) / outA);
-  pixels[idx + 1] = Math.round((g * srcA + pixels[idx + 1] * dstA * (1 - srcA)) / outA);
-  pixels[idx + 2] = Math.round((b * srcA + pixels[idx + 2] * dstA * (1 - srcA)) / outA);
-  pixels[idx + 3] = Math.round(outA * 255);
+function dentroDoTriangulo(px, py, ax, ay, bx, by, cx, cy) {
+  const s1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);
+  const s2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy);
+  const s3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay);
+  const hasNeg = (s1 < 0) || (s2 < 0) || (s3 < 0);
+  const hasPos = (s1 > 0) || (s2 > 0) || (s3 > 0);
+  return !(hasNeg && hasPos);
+}
+
+// Pré-computa polilinha densa do "S" do cifrão para rasterização suave sem depender de fontes
+const S_POINTS = [];
+function addArcPoints(cx, cy, rx, ry, aStartDeg, aEndDeg, steps) {
+  for (let i = 0; i <= steps; i++) {
+    const a = ((aStartDeg + (aEndDeg - aStartDeg) * (i / steps)) * Math.PI) / 180;
+    S_POINTS.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+  }
+}
+// Arco superior: de ~35° (direita-acima) passando por -90° (topo) e -180° (esquerda) até -270° (meio)
+addArcPoints(176, 163.5, 14.5, 11.5, -22, -268, 28);
+// Arco inferior: de -90° (meio) passando por 0° (direita) e 90° (base) até 158° (esquerda-abaixo)
+addArcPoints(176, 187.5, 15.2, 12.0, -88, 160, 28);
+
+function distS(px, py) {
+  let minD = Infinity;
+  for (let i = 0; i < S_POINTS.length - 1; i++) {
+    const d = distSegmento(px, py, S_POINTS[i][0], S_POINTS[i][1], S_POINTS[i + 1][0], S_POINTS[i + 1][1]);
+    if (d < minD) minD = d;
+  }
+  return minD;
+}
+
+function dentroDaCasa(sx, sy) {
+  // Corpo: x in [60, 164], y in [114, 194], cantos inferiores arredondados r=12
+  if (sx >= 60 && sx <= 164 && sy >= 114 && sy <= 194) {
+    if (sy > 182 && sx < 72) {
+      if (Math.hypot(sx - 72, sy - 182) <= 12) return true;
+    } else if (sy > 182 && sx > 152) {
+      if (Math.hypot(sx - 152, sy - 182) <= 12) return true;
+    } else {
+      return true;
+    }
+  }
+  // Telhado principal + beirais arredondados (ápice 112,52 até y=118.5)
+  if (sy >= 47 && sy <= 118.5) {
+    const dRoofLeft = distSegmento(sx, sy, 112, 52, 44.5, 114);
+    const dRoofRight = distSegmento(sx, sy, 112, 52, 179.5, 114);
+    if (dRoofLeft <= 4.5 || dRoofRight <= 4.5) return true;
+    if (dentroDoTriangulo(sx, sy, 112, 52, 40.5, 114.5, 183.5, 114.5)) return true;
+    // Base reta dos beirais
+    if (sx >= 44.5 && sx <= 179.5 && sy >= 110 && sy <= 118.5) return true;
+  }
+  return false;
+}
+
+function sampleColor(sx, sy) {
+  // 1. Fundo rounded rect com gradiente #024d5e -> #0588A6
+  const dBg = sdRoundedBox(sx, sy, 128, 128, 128, 128, 56);
+  if (dBg > 0) return [0, 0, 0, 0];
+
+  const t = Math.max(0, Math.min(1, (sx + sy) / 512));
+  let r = 2 + (5 - 2) * t;
+  let g = 77 + (136 - 77) * t;
+  let b = 94 + (166 - 94) * t;
+
+  // 2. Casa branca sólida
+  if (dentroDaCasa(sx, sy)) {
+    r = 255; g = 255; b = 255;
+
+    // 3. Porta (#036980)
+    const dDoor = sdRoundedBox(sx, sy, 112, 166, 15, 28, 6);
+    if (dDoor <= 0 && sy <= 194) {
+      r = 3; g = 105; b = 128;
+    }
+  }
+
+  // 4. Selo circular verde-esmeralda com borda #036980 no canto inferior direito
+  const dBadge = Math.hypot(sx - 176, sy - 176);
+  if (dBadge <= 57) {
+    if (dBadge > 47) {
+      r = 3; g = 105; b = 128; // #036980
+    } else {
+      r = 16; g = 185; b = 129; // #10b981
+      // 5. Símbolo $ vetorial branco
+      const dBar = distSegmento(sx, sy, 176, 143, 176, 209);
+      const dCurve = distS(sx, sy);
+      if (dBar <= 3.8 || dCurve <= 4.8) {
+        r = 255; g = 255; b = 255;
+      }
+    }
+  }
+
+  return [r, g, b, 255];
 }
 
 function gerarPngIcone(size = 256) {
+  const ss = size <= 64 ? 6 : 4; // supersampling extra para tamanhos pequenos (16/24/32/48/64)
   const pixels = Buffer.alloc(size * size * 4, 0);
-  const rx = 56 * (size / 256);
+  const invCount = 1 / (ss * ss);
 
-  // Fundo rounded rect com gradiente #025a6e -> #0588A6
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const cx = Math.max(rx, Math.min(size - 1 - rx, x));
-      const cy = Math.max(rx, Math.min(size - 1 - rx, y));
-      const dist = Math.hypot(x - cx, y - cy);
-      if (dist <= rx + 0.7) {
-        const alpha = dist <= rx - 0.5 ? 1 : Math.max(0, Math.min(1, (rx + 0.7 - dist) / 1.2));
-        const t = (x + y) / (2 * (size - 1));
-        const r = Math.round(2 + (5 - 2) * t);
-        const g = Math.round(90 + (136 - 90) * t);
-        const b = Math.round(110 + (166 - 110) * t);
-        blendPixel(pixels, size, x, y, r, g, b, alpha);
-      }
-
-      // Desenho do telhado/estrutura (coordenadas escaladas de 256x256)
-      const sx = (x / size) * 256;
-      const sy = (y / size) * 256;
-
-      // Porta interna (#a3dce8)
-      const dDoor = Math.min(
-        distSegmento(sx, sy, 96, 192, 96, 136),
-        distSegmento(sx, sy, 96, 136, 160, 136),
-        distSegmento(sx, sy, 160, 136, 160, 192)
-      );
-      if (dDoor <= 7.8) {
-        const a = dDoor <= 6.2 ? 1 : Math.max(0, (7.8 - dDoor) / 1.6);
-        blendPixel(pixels, size, x, y, 163, 220, 232, a);
-      }
-
-      // Estrutura externa + base (#ffffff)
-      const dMain = Math.min(
-        distSegmento(sx, sy, 64, 192, 64, 96),
-        distSegmento(sx, sy, 64, 96, 128, 56),
-        distSegmento(sx, sy, 128, 56, 192, 96),
-        distSegmento(sx, sy, 192, 96, 192, 192),
-        distSegmento(sx, sy, 48, 192, 208, 192)
-      );
-      if (dMain <= 8.8) {
-        const a = dMain <= 7.2 ? 1 : Math.max(0, (8.8 - dMain) / 1.6);
-        blendPixel(pixels, size, x, y, 255, 255, 255, a);
-      }
-
-      // Janela superior (#ffffff)
-      if (sx >= 111 && sx <= 145 && sy >= 91 && sy <= 117) {
-        const jcx = Math.max(117, Math.min(139, sx));
-        const jcy = Math.max(97, Math.min(111, sy));
-        const dj = Math.hypot(sx - jcx, sy - jcy);
-        if (dj <= 6.8) {
-          const a = dj <= 5.2 ? 1 : Math.max(0, (6.8 - dj) / 1.6);
-          blendPixel(pixels, size, x, y, 255, 255, 255, a);
+      let accR = 0, accG = 0, accB = 0, accA = 0;
+      for (let syi = 0; syi < ss; syi++) {
+        const py = ((y + (syi + 0.5) / ss) / size) * 256;
+        for (let sxi = 0; sxi < ss; sxi++) {
+          const px = ((x + (sxi + 0.5) / ss) / size) * 256;
+          const [r, g, b, a] = sampleColor(px, py);
+          if (a > 0) {
+            const af = a / 255;
+            accR += r * af;
+            accG += g * af;
+            accB += b * af;
+            accA += af;
+          }
         }
+      }
+      const idx = (y * size + x) * 4;
+      const outA = accA * invCount;
+      if (outA > 0) {
+        pixels[idx]     = Math.round(accR / accA);
+        pixels[idx + 1] = Math.round(accG / accA);
+        pixels[idx + 2] = Math.round(accB / accA);
+        pixels[idx + 3] = Math.round(outA * 255);
       }
     }
   }
@@ -162,28 +225,40 @@ function gerarPngIcone(size = 256) {
   ]);
 }
 
-// ── 3. Container ICO válido envolvendo PNG 256x256 ───────────────────────────
-function gerarIcoAPartirPng(pngBuf) {
+// ── 4. Container ICO multi-resolução contendo PNGs 16..256 ───────────────────
+function gerarIcoMultiRes(frames) {
   const header = Buffer.alloc(6);
   header.writeUInt16LE(0, 0); // reserved
   header.writeUInt16LE(1, 2); // type = 1 (icon)
-  header.writeUInt16LE(1, 4); // count = 1
+  header.writeUInt16LE(frames.length, 4);
 
-  const entry = Buffer.alloc(16);
-  entry[0] = 0; // 0 = 256px width
-  entry[1] = 0; // 0 = 256px height
-  entry[2] = 0; // palette count
-  entry[3] = 0; // reserved
-  entry.writeUInt16LE(1, 4); // color planes
-  entry.writeUInt16LE(32, 6); // bpp
-  entry.writeUInt32LE(pngBuf.length, 8);
-  entry.writeUInt32LE(22, 12); // offset = 6 + 16
+  const entries = [];
+  let offset = 6 + frames.length * 16;
 
-  return Buffer.concat([header, entry, pngBuf]);
+  for (const frame of frames) {
+    const entry = Buffer.alloc(16);
+    entry[0] = frame.size >= 256 ? 0 : frame.size;
+    entry[1] = frame.size >= 256 ? 0 : frame.size;
+    entry[2] = 0; // palette count
+    entry[3] = 0; // reserved
+    entry.writeUInt16LE(1, 4); // color planes
+    entry.writeUInt16LE(32, 6); // bpp
+    entry.writeUInt32LE(frame.png.length, 8);
+    entry.writeUInt32LE(offset, 12);
+    entries.push(entry);
+    offset += frame.png.length;
+  }
+
+  return Buffer.concat([header, ...entries, ...frames.map((f) => f.png)]);
 }
 
-const pngBuf = gerarPngIcone(256);
-const icoBuf = gerarIcoAPartirPng(pngBuf);
-fs.writeFileSync(path.join(ASSETS_DIR, 'icon.png'), pngBuf);
+const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
+const frames = ICO_SIZES.map((size) => ({ size, png: gerarPngIcone(size) }));
+const png256 = frames.find((f) => f.size === 256).png;
+const icoBuf = gerarIcoMultiRes(frames);
+
+fs.writeFileSync(path.join(ASSETS_DIR, 'icon.png'), png256);
 fs.writeFileSync(path.join(ASSETS_DIR, 'icon.ico'), icoBuf);
-console.log(`[icons] Gerados em ${ASSETS_DIR}: icon.svg, icon.png (${pngBuf.length} B), icon.ico (${icoBuf.length} B)`);
+console.log(
+  `[icons] Gerados em ${ASSETS_DIR}: icon.svg, icon.png (${png256.length} B), icon.ico (${icoBuf.length} B, ${frames.length} tamanhos: ${ICO_SIZES.join(', ')})`
+);

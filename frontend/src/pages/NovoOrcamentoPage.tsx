@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
+import OrcaLivreLogo from '../components/OrcaLivreLogo';
 import { orcamentosApi, clientesApi } from '../lib/api';
 
 const ESTADOS = [
@@ -165,12 +166,7 @@ export default function NovoOrcamentoPage() {
             borderBottom: '1px solid rgba(255,255,255,0.05)',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-              <div style={{
-                width: 40, height: 40,
-                background: 'linear-gradient(135deg, rgba(5,136,166,0.3), rgba(3,122,150,0.2))',
-                border: '1px solid rgba(5,136,166,0.3)', borderRadius: 12,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-              }}>🏗</div>
+              <OrcaLivreLogo size={40} style={{ borderRadius: 10 }} />
               <div>
                 <div style={{ color: '#6b7280', fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 3 }}>
                   NOVO ORÇAMENTO

@@ -171,7 +171,7 @@ router.get('/versao/ativa', async (req, res) => {
       where:   { ativa: true },
       orderBy: { executadoEm: 'desc' },
     })
-    if (!versao) return res.status(404).json({ error: 'Nenhuma versão SINAPI ativa' })
+    if (!versao) return res.json({ ativa: null })
     res.json(versao)
   } catch (err) {
     console.error('[insumos GET /versao/ativa]', err)

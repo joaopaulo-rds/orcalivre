@@ -282,6 +282,16 @@ describe('OrçaLivre API Core (SQLite / modo desktop + SPA)', () => {
     expect(magic).toBe('SQLite format 3\0');
   });
 
+  test('GET /api/sinapi/versao/ativa e /api/insumos/versao/ativa retornam 200 sem erro quando vazio', async () => {
+    const sinapiVersao = await requestApp(instancia.server, { urlPath: '/api/sinapi/versao/ativa' });
+    expect(sinapiVersao.status).toBe(200);
+    expect(sinapiVersao.json).toEqual({ ativa: null });
+
+    const insumosVersao = await requestApp(instancia.server, { urlPath: '/api/insumos/versao/ativa' });
+    expect(insumosVersao.status).toBe(200);
+    expect(insumosVersao.json).toEqual({ ativa: null });
+  });
+
   test('SPA estático serve index.html em rotas de tela e mantém 404 JSON em /api/*', async () => {
     const spa = await requestApp(instancia.server, { urlPath: '/orcamentos' });
     expect(spa.status).toBe(200);

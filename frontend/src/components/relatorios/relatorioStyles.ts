@@ -90,8 +90,9 @@ export const PAGE_CSS = `
     box-shadow: 0 20px 60px rgba(0,0,0,.25);
   }
   .modal-header {
-    padding: 20px 24px 16px;
-    border-bottom: 1px solid var(--slate-100);
+    padding: 18px 24px;
+    background: linear-gradient(135deg, #025a6e 0%, #0588A6 100%);
+    color: white;
     display: flex;
     align-items: flex-start;
     gap: 12px;
@@ -100,21 +101,25 @@ export const PAGE_CSS = `
   .modal-header-titulo {
     font-size: 16px;
     font-weight: 700;
-    color: var(--slate-900);
-    margin-bottom: 6px;
+    color: white;
+    margin-bottom: 4px;
   }
   .modal-header-nome {
     font-size: 13px;
-    color: var(--slate-600);
+    color: rgba(255,255,255,0.85);
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+  .modal-header .rel-numero {
+    background: rgba(255,255,255,0.18);
+    color: white;
   }
   .modal-close {
     background: none;
     border: none;
     font-size: 18px;
-    color: var(--slate-400);
+    color: rgba(255,255,255,0.8);
     cursor: pointer;
     padding: 2px 6px;
     border-radius: 6px;
@@ -122,7 +127,7 @@ export const PAGE_CSS = `
     flex-shrink: 0;
     transition: color .12s, background .12s;
   }
-  .modal-close:hover { color: var(--slate-700); background: var(--slate-100); }
+  .modal-close:hover { color: white; background: rgba(255,255,255,0.15); }
   .modal-body {
     flex: 1;
     overflow-y: auto;

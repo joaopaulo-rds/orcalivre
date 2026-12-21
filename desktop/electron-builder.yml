@@ -1,6 +1,7 @@
 appId: com.orcalivre.desktop
 productName: OrçaLivre
 copyright: "OrçaLivre Open Source"
+forceCodeSigning: false
 directories:
   output: release
 files:
@@ -22,7 +23,6 @@ win:
     - nsis
   icon: assets/icon.ico
   artifactName: "OrcaLivre-Setup-${version}.${ext}"
-  signAndEditExecutable: false
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

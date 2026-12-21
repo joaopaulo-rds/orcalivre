@@ -6,6 +6,9 @@ const fs = require('fs');
 const path = require('path');
 
 app.setName('OrcaLivre');
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.orcalivre.desktop');
+}
 
 let mainWindow = null;
 let backendProcess = null;
@@ -63,9 +66,9 @@ function criarTelaSplash() {
     }
     .box { text-align: center; }
     .logo {
-      width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 16px;
-      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25);
-      display: flex; align-items: center; justify-content: center; font-size: 30px;
+      width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.28);
     }
     h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; margin-bottom: 6px; }
     p { font-size: 13px; color: #d0eef4; margin-bottom: 20px; }
@@ -79,7 +82,21 @@ function criarTelaSplash() {
 </head>
 <body>
   <div class="box">
-    <div class="logo">🏗</div>
+    <div class="logo">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="72" height="72" fill="none">
+        <defs>
+          <linearGradient id="ol-bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#024d5e"/>
+            <stop offset="100%" stop-color="#0588A6"/>
+          </linearGradient>
+        </defs>
+        <rect width="256" height="256" rx="56" fill="url(#ol-bg)"/>
+        <path d="M112 52L42 110C38.5 113 40.5 118.5 45 118.5H60V182C60 188.6 65.4 194 72 194H152C158.6 194 164 188.6 164 182V118.5H179C183.5 118.5 185.5 113 182 110L112 52Z" fill="#ffffff"/>
+        <rect x="97" y="138" width="30" height="56" rx="6" fill="#036980"/>
+        <circle cx="176" cy="176" r="52" fill="#10b981" stroke="#036980" stroke-width="10"/>
+        <text x="176" y="199" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-weight="900" font-size="68">$</text>
+      </svg>
+    </div>
     <h1>OrçaLivre</h1>
     <p>Iniciando banco de dados local…</p>
     <div class="spinner"></div>
@@ -268,7 +285,12 @@ function montarMenu(userDataDir) {
 }
 
 function criarJanela(userDataDir) {
-  const iconPath = path.join(__dirname, 'assets', 'icon.png');
+  const icoPath = path.join(__dirname, 'assets', 'icon.ico');
+  const pngPath = path.join(__dirname, 'assets', 'icon.png');
+  const iconPath =
+    process.platform === 'win32'
+      ? (fs.existsSync(icoPath) ? icoPath : pngPath)
+      : pngPath;
   mainWindow = new BrowserWindow({
     width: 1366,
     height: 860,

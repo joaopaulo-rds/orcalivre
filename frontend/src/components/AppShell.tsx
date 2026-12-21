@@ -9,27 +9,28 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { removerToken, obterToken, decodificarJwt } from '../lib/auth';
 import { useAppConfig } from '../lib/appConfig';
+import OrcaLivreLogo from './OrcaLivreLogo';
 
 // ─── Itens de navegação ────────────────────────────────────
 
 const NAV_PRINCIPAL = [
-  { path: '/dashboard',  icon: '◎', label: 'Dashboard'  },
-  { path: '/orcamentos', icon: '◆', label: 'Orçamentos' },
-  { path: '/clientes',   icon: '◈', label: 'Clientes'   },
-  { path: '/cronograma', icon: '◉', label: 'Cronograma' },
+  { path: '/dashboard',  label: 'Dashboard'  },
+  { path: '/orcamentos', label: 'Orçamentos' },
+  { path: '/clientes',   label: 'Clientes'   },
+  { path: '/cronograma', label: 'Cronograma' },
 ];
 
 const NAV_FERRAMENTAS = [
-  { path: '/calculadora',  icon: '⬢', label: 'Orç. Paramétrico' },
-  { path: '/sinapi',       icon: '⬡', label: 'Base SINAPI' },
-  { path: '/base-propria', icon: '🧱', label: 'Base Própria' },
-  { path: '/relatorios',   icon: '◻', label: 'Relatórios'  },
+  { path: '/calculadora',  label: 'Orç. Paramétrico' },
+  { path: '/sinapi',       label: 'Base SINAPI' },
+  { path: '/base-propria', label: 'Base Própria' },
+  { path: '/relatorios',   label: 'Relatórios'  },
 ];
 
 const NAV_ADMIN = [
-  { path: '/admin/cub',           icon: '⚙', label: 'Admin CUB'      },
-  { path: '/admin/convites',      icon: '✉', label: 'Convites'        },
-  { path: '/admin/sinapi-import', icon: '⬆', label: 'Importar SINAPI' },
+  { path: '/admin/cub',           label: 'Admin CUB'       },
+  { path: '/admin/convites',      label: 'Convites'        },
+  { path: '/admin/sinapi-import', label: 'Importar SINAPI' },
 ];
 
 function isActive(pathname: string, path: string): boolean {
@@ -80,7 +81,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const itensAdmin = [
     ...NAV_ADMIN.filter(item => config.authEnabled || item.path !== '/admin/convites'),
-    ...(config.backupEnabled ? [{ path: '/backup', icon: '💾', label: 'Backup Local' }] : []),
+    ...(config.backupEnabled ? [{ path: '/backup', label: 'Backup Local' }] : []),
   ];
 
   const handleLogout = () => {
@@ -96,10 +97,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* ── Sidebar ── */}
         <nav className="sidebar">
           <div className="sidebar-logo">
-            <div className="sidebar-logo-icon">🏗</div>
+            <div className="sidebar-logo-icon">
+              <OrcaLivreLogo size={36} />
+            </div>
             <div>
               <div className="sidebar-logo-text">OrçaLivre</div>
-              <div className="sidebar-logo-sub">{config.authEnabled ? 'v1.0 · Servidor' : 'v1.0 · Desktop'}</div>
+              <div className="sidebar-logo-sub">
+                {`v${__APP_VERSION__} · ${config.authEnabled ? 'Servidor' : 'Desktop'}`}
+              </div>
             </div>
           </div>
 
@@ -112,8 +117,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => navigate(item.path)}
               >
                 <div className="sidebar-dot" />
-                <span style={{ fontSize: 12 }}>{item.icon}</span>
-                {item.label}
+                <span className="sidebar-item-label">{item.label}</span>
               </button>
             ))}
 
@@ -125,8 +129,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => navigate(item.path)}
               >
                 <div className="sidebar-dot" />
-                <span style={{ fontSize: 12 }}>{item.icon}</span>
-                {item.label}
+                <span className="sidebar-item-label">{item.label}</span>
               </button>
             ))}
 
@@ -140,8 +143,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     onClick={() => navigate(item.path)}
                   >
                     <div className="sidebar-dot" />
-                    <span style={{ fontSize: 12 }}>{item.icon}</span>
-                    {item.label}
+                    <span className="sidebar-item-label">{item.label}</span>
                   </button>
                 ))}
               </>
@@ -218,17 +220,18 @@ const CSS = `
   /* ── Sidebar ─────────────────────────────────────────── */
   .sidebar { width:var(--sidebar-w); background:linear-gradient(170deg,var(--brand-900) 0%,var(--brand-800) 60%,var(--brand-700) 100%); display:flex; flex-direction:column; flex-shrink:0; position:relative; overflow:hidden; }
   .sidebar::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 80% 10%,rgba(54,173,198,.15) 0%,transparent 60%); pointer-events:none; }
-  .sidebar-logo { padding:20px 20px 16px; display:flex; align-items:center; gap:10px; border-bottom:1px solid rgba(255,255,255,.08); }
-  .sidebar-logo-icon { width:36px; height:36px; background:linear-gradient(135deg,var(--brand-400),var(--brand-600)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; box-shadow:0 4px 12px rgba(5,136,166,.4); }
+  .sidebar-logo { padding:20px 18px 16px; display:flex; align-items:center; gap:10px; border-bottom:1px solid rgba(255,255,255,.08); }
+  .sidebar-logo-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 4px 12px rgba(2,77,94,.45); }
   .sidebar-logo-text { font-size:15px; font-weight:700; color:white; letter-spacing:-.3px; }
   .sidebar-logo-sub  { font-size:10px; color:var(--brand-300); }
-  .sidebar-section { padding:16px 12px 8px; font-size:10px; font-weight:600; color:var(--brand-400); letter-spacing:1px; text-transform:uppercase; }
-  .sidebar-nav { flex:1; overflow-y:auto; padding:4px 8px; }
-  .sidebar-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; font-size:13px; font-weight:500; color:rgba(255,255,255,.65); cursor:pointer; transition:all .15s; margin-bottom:2px; background:none; border:none; width:100%; text-align:left; font-family:inherit; }
+  .sidebar-section { padding:16px 12px 6px; font-size:10px; font-weight:600; color:var(--brand-400); letter-spacing:1px; text-transform:uppercase; }
+  .sidebar-nav { flex:1; overflow-y:auto; padding:4px 7px; }
+  .sidebar-item { display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:8px; font-size:14px; font-weight:500; letter-spacing:-0.1px; color:rgba(255,255,255,.72); cursor:pointer; transition:all .15s; margin-bottom:2px; background:none; border:none; width:100%; text-align:left; font-family:inherit; white-space:nowrap; }
+  .sidebar-item-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
   .sidebar-item:hover { background:rgba(255,255,255,.07); color:white; }
   .sidebar-item.active { background:rgba(54,173,198,.2); color:white; }
   .sidebar-item.active .sidebar-dot { background:var(--brand-400); box-shadow:0 0 8px var(--brand-400); }
-  .sidebar-dot { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.25); flex-shrink:0; }
+  .sidebar-dot { width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.28); flex-shrink:0; }
   .sidebar-footer { padding:12px 12px 16px; border-top:1px solid rgba(255,255,255,.08); }
   .sidebar-user { display:flex; align-items:center; gap:10px; padding:8px; border-radius:8px; cursor:pointer; transition:background .15s; }
   .sidebar-user:hover { background:rgba(255,255,255,.06); }
@@ -266,7 +269,7 @@ const CSS = `
   .status-badge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600; }
   .status-rascunho  { background:var(--amber-100); color:var(--amber-600); }
   .status-aprovado  { background:var(--green-100);  color:var(--green-600);  }
-  .status-enviado   { background:var(--blue-100);   color:var(--blue-600);   }
+  .status-enviado   { background:var(--brand-100);  color:var(--brand-800);  }
   .status-arquivado { background:var(--slate-100);  color:var(--slate-500);  }
   .status-dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
 

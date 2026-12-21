@@ -73,8 +73,8 @@ function ClienteAvatar({ nome }: { nome: string }) {
     .toUpperCase();
 
   const colors = [
-    'bg-blue-600', 'bg-emerald-600', 'bg-cyan-600',
-    'bg-rose-600', 'bg-amber-600', 'bg-cyan-600',
+    'bg-brand-600', 'bg-emerald-600', 'bg-cyan-600',
+    'bg-rose-600', 'bg-amber-600', 'bg-teal-600',
   ];
   const color = colors[nome.charCodeAt(0) % colors.length];
 
@@ -128,19 +128,22 @@ function ClienteModal({
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onFechar} />
       <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
         {/* Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div
+          className="text-white px-6 py-4 flex items-center justify-between"
+          style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-yellow-400 rounded-lg flex items-center justify-center">
-              <User size={16} className="text-slate-900" />
+            <div className="w-8 h-8 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center">
+              <User size={16} className="text-white" />
             </div>
             <div>
-              <h2 className="font-bold text-sm">
+              <h2 className="font-bold text-sm text-white">
                 {cliente ? 'Editar Cliente' : 'Novo Cliente'}
               </h2>
-              <p className="text-slate-400 text-xs">Preencha os dados do cliente</p>
+              <p className="text-white/80 text-xs">Preencha os dados do cliente</p>
             </div>
           </div>
-          <button onClick={onFechar} className="text-slate-400 hover:text-white transition-colors">
+          <button onClick={onFechar} className="text-white/80 hover:text-white transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -221,7 +224,7 @@ function ClienteModal({
               Cancelar
             </button>
             <button type="submit" disabled={isSubmitting}
-              className="flex-1 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+              className="flex-1 px-4 py-2.5 rounded-lg bg-[#0588A6] text-white text-sm font-medium hover:bg-[#025a6e] transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
               {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
               {cliente ? 'Salvar Alterações' : 'Criar Cliente'}
             </button>
@@ -399,40 +402,34 @@ export default function PaginaClientes() {
 
   return (
     <div className="bg-slate-50 font-sans flex flex-col min-h-full">
-      {/* ─── Breadcrumb + Título ─────────────────────────── */}
-      <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs text-slate-400 mb-1">Sistema / Cadastros</p>
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <User size={18} className="text-slate-600" />
-                Clientes
-                {meta && (
-                  <span className="text-xs font-normal text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                    {meta.total} cadastros
-                  </span>
-                )}
-              </h2>
-            </div>
-            <div className="flex items-center gap-3">
-              <button onClick={() => refetch()}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 transition-colors">
-                <RefreshCw size={15} />
-                Atualizar
-              </button>
-              <button onClick={abrirNovoCliente}
-                className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800 transition-colors">
-                <Plus size={16} />
-                Novo Cliente
-              </button>
-            </div>
+      {/* ─── Topbar padrão ───────────────────────────────── */}
+      <div className="topbar">
+        <div className="topbar-left">
+          <div className="topbar-breadcrumb">
+            <span>Principal</span>
+            <span>›</span>
           </div>
+          <div className="topbar-title">Clientes</div>
+          {meta && (
+            <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap">
+              {meta.total} {meta.total === 1 ? 'cadastro' : 'cadastros'}
+            </span>
+          )}
+        </div>
+        <div className="topbar-actions">
+          <button onClick={() => refetch()} className="btn btn-ghost btn-sm">
+            <RefreshCw size={14} />
+            Atualizar
+          </button>
+          <button onClick={abrirNovoCliente} className="btn btn-primary btn-sm">
+            <Plus size={15} />
+            Novo Cliente
+          </button>
         </div>
       </div>
 
       {/* ─── Conteúdo Principal ──────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-6 py-6">
+      <div className="w-full max-w-7xl mx-auto px-6 py-6">
 
         {/* Barra de Busca */}
         <form onSubmit={handleBusca} className="flex gap-3 mb-6">
@@ -442,7 +439,7 @@ export default function PaginaClientes() {
               value={busca}
               onChange={e => setBusca(e.target.value)}
               placeholder="Buscar por nome, email ou telefone..."
-              className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all"
+              className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
             />
             {busca && (
               <button type="button" onClick={() => { setBusca(''); setBuscaAtiva(''); setPage(1); }}
@@ -452,7 +449,7 @@ export default function PaginaClientes() {
             )}
           </div>
           <button type="submit"
-            className="px-4 py-2.5 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800 transition-colors">
+            className="px-4 py-2.5 bg-[#0588A6] text-white rounded-lg text-sm font-medium hover:bg-[#025a6e] transition-colors">
             Buscar
           </button>
         </form>
@@ -474,7 +471,7 @@ export default function PaginaClientes() {
               <p className="text-slate-700 font-medium mb-1">Erro ao carregar clientes</p>
               <p className="text-slate-500 text-sm mb-4">Verifique a conexão com o servidor</p>
               <button onClick={() => refetch()}
-                className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm">
+                className="px-4 py-2 bg-[#0588A6] hover:bg-[#025a6e] text-white rounded-lg text-sm font-medium transition-colors">
                 Tentar novamente
               </button>
             </div>
@@ -499,7 +496,7 @@ export default function PaginaClientes() {
                 </p>
                 {!buscaAtiva && (
                   <button onClick={abrirNovoCliente}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium">
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#0588A6] hover:bg-[#025a6e] text-white rounded-lg text-sm font-medium transition-colors">
                     <Plus size={16} /> Adicionar Primeiro Cliente
                   </button>
                 )}
@@ -564,7 +561,7 @@ export default function PaginaClientes() {
                         {cliente._count !== undefined && (
                           <button
                             onClick={() => navigate(`/orcamentos?clienteId=${cliente.id}&clienteNome=${encodeURIComponent(cliente.nome)}`)}
-                            className="flex items-center gap-1.5 text-sm text-slate-600 hover:text-blue-600 transition-colors"
+                            className="flex items-center gap-1.5 text-sm text-slate-600 hover:text-[#0588A6] transition-colors"
                           >
                             <FileText size={14} />
                             <span>{cliente._count.orcamentos}</span>
@@ -618,7 +615,7 @@ export default function PaginaClientes() {
                         return (
                           <button key={p} onClick={() => setPage(p)}
                             className={`w-8 h-8 rounded-lg text-sm transition-colors
-                              ${p === page ? 'bg-slate-900 text-white' : 'border border-slate-200 text-slate-600 hover:bg-slate-100'}`}>
+                              ${p === page ? 'bg-[#0588A6] text-white' : 'border border-slate-200 text-slate-600 hover:bg-slate-100'}`}>
                             {p}
                           </button>
                         );

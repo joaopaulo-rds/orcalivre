@@ -1,5 +1,7 @@
 // src/components/relatorios/RelatorioAnaliticoView.tsx
 import { useState } from 'react';
+import { Fragment } from 'react';
+import OrcaLivreLogo from '../OrcaLivreLogo';
 import {
   getNomeResponsavel,
   fmtBRL,
@@ -75,7 +77,7 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, on
           {/* ── Cabeçalho roxo ── */}
           <div className="rpt-header">
             <div className="rpt-logo-row">
-              <div className="rpt-logo-icon">🏗</div>
+              <OrcaLivreLogo size={38} />
               <div>
                 <div className="rpt-logo-text">OrçaLivre · Sistema de Orçamento de Obras</div>
                 <div className="rpt-logo-sub">Documento gerado automaticamente</div>
@@ -180,9 +182,9 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, on
                   const percCap  = totalSemBdi > 0 ? (subtotal / totalSemBdi * 100) : 0;
 
                   return (
-                    <>
+                    <Fragment key={`cap-${cap.id}`}>
                       {/* Linha do capítulo */}
-                      <tr key={`cap-${cap.id}`} className="rpt-row-cap">
+                      <tr className="rpt-row-cap">
                         <td colSpan={6}>
                           <div className="rpt-cap-nome">
                             <span className="rpt-cap-badge" />
@@ -234,7 +236,7 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, on
                           </tr>
                         ))
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>

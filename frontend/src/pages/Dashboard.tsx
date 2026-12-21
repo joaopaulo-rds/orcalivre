@@ -8,7 +8,7 @@
 //     com resolverHierarquia, renderNodos e estados Set<string>
 // ============================================================
 
-import { useState, useRef, useEffect } from 'react';
+import { Fragment, useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { orcamentosApi, dashboardApi } from '../lib/api';
 import type {
@@ -228,16 +228,17 @@ const PAGE_CSS = `
     box-shadow: 0 20px 60px rgba(0,0,0,.25);
   }
   .dash-modal-header {
-    padding: 20px 24px 16px; border-bottom: 1px solid #f1f5f9;
+    padding: 18px 24px;
+    background: linear-gradient(135deg, #025a6e 0%, #0588A6 100%);
     display: flex; align-items: center; gap: 10px;
   }
-  .dash-modal-titulo { flex: 1; font-size: 16px; font-weight: 700; color: #1e293b; }
+  .dash-modal-titulo { flex: 1; font-size: 16px; font-weight: 700; color: white; }
   .dash-modal-close {
-    background: none; border: none; font-size: 18px; color: #94a3b8;
+    background: none; border: none; font-size: 18px; color: rgba(255,255,255,0.8);
     cursor: pointer; padding: 4px 8px; border-radius: 6px; line-height: 1;
     transition: color .12s, background .12s;
   }
-  .dash-modal-close:hover { color: #475569; background: #f1f5f9; }
+  .dash-modal-close:hover { color: white; background: rgba(255,255,255,0.15); }
   .dash-modal-search {
     width: 100%; box-sizing: border-box; padding: 9px 14px;
     border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px;
@@ -1010,8 +1011,8 @@ export default function DashboardPage() {
                               const badgeColor = it.classe === 'A' ? '#dc2626' : it.classe === 'B' ? '#d97706' : '#16a34a';
                               const sepBorder  = '2px solid #e5e7eb';
                               return (
-                                <>
-                                  <tr key={`${idx}-a`} style={{ background: 'white' }}>
+                                <Fragment key={`${it.codigo}-${idx}`}>
+                                  <tr style={{ background: 'white' }}>
                                     <td rowSpan={2} style={{
                                       textAlign: 'center', verticalAlign: 'middle',
                                       width: '1%', whiteSpace: 'nowrap',
@@ -1032,7 +1033,7 @@ export default function DashboardPage() {
                                       {it.descricao}
                                     </td>
                                   </tr>
-                                  <tr key={`${idx}-b`} style={{ background: '#f9fafb' }}>
+                                  <tr style={{ background: '#f9fafb' }}>
                                     <td style={{ fontSize: '12px', width: '1%', color: '#6b7280', whiteSpace: 'nowrap', padding: '2px 8px 6px 8px', borderBottom: sepBorder, textAlign: 'center', verticalAlign: 'middle' }}>
                                       {it.unidade}
                                     </td>
@@ -1049,7 +1050,7 @@ export default function DashboardPage() {
                                       {it.percentualAcumulado.toFixed(1)}%
                                     </td>
                                   </tr>
-                                </>
+                                </Fragment>
                               );
                             })}
                           </tbody>
@@ -1134,10 +1135,9 @@ export default function DashboardPage() {
                           {capitulos.map(cap => {
                             const capAberto = capitulosAbertos.has(cap.numero);
                             return (
-                              <>
+                              <Fragment key={`cap-${cap.numero}`}>
                                 {/* Linha de capítulo (nível 1) */}
                                 <tr
-                                  key={`cap-${cap.numero}`}
                                   className="rpt-ca-row-cap"
                                   onClick={() => toggleCapitulo(cap.numero)}
                                 >
@@ -1156,9 +1156,8 @@ export default function DashboardPage() {
                                 {cap.itens.map(item => {
                                   const itemAberto = itensAbertos.has(item.itemId);
                                   return (
-                                    <>
+                                    <Fragment key={`item-${item.itemId}`}>
                                       <tr
-                                        key={`item-${item.itemId}`}
                                         className="rpt-ca-row-item"
                                         style={{ display: capAberto ? 'table-row' : 'none' }}
                                         onClick={() => toggleItem(item.itemId)}
@@ -1205,10 +1204,10 @@ export default function DashboardPage() {
                                           toggleSubComp,
                                         )
                                       )}
-                                    </>
+                                    </Fragment>
                                   );
                                 })}
-                              </>
+                              </Fragment>
                             );
                           })}
                         </tbody>

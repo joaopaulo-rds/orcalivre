@@ -191,17 +191,25 @@ export default function AdminSinapiImport() {
   const pct = progresso?.percentual ?? 0;
 
   return (
-    <div style={{ padding: '32px 28px', maxWidth: 760, fontFamily: "'DM Sans', sans-serif" }}>
-
-      {/* ── Cabeçalho ── */}
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: -0.5 }}>
-          Importar Base SINAPI
-        </h1>
-        <p style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
-          Use um pacote pronto OrçaLivre (`.json.gz`) para importação rápida ou envie a planilha oficial XLSX da Caixa.
-        </p>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+      {/* ── Topbar padrão ── */}
+      <div className="topbar">
+        <div className="topbar-left">
+          <div className="topbar-breadcrumb">
+            <span>Administração</span>
+            <span>›</span>
+          </div>
+          <div className="topbar-title">Importar SINAPI</div>
+        </div>
+        <div className="topbar-actions">
+          <span style={{ fontSize: 12, color: '#64748b' }}>Pacote .json.gz · Planilha Caixa</span>
+        </div>
       </div>
+
+      <div style={{ padding: '24px 28px', maxWidth: 760, width: '100%' }}>
+        <p style={{ fontSize: 13, color: '#64748b', marginBottom: 20 }}>
+          Use um pacote pronto OrçaLivre (<code>.json.gz</code>) para importação rápida ou envie a planilha oficial XLSX da Caixa.
+        </p>
 
       {/* ── Formulário com abas ── */}
       <div style={{
@@ -599,6 +607,7 @@ export default function AdminSinapiImport() {
         )}
       </div>
 
+      </div>
     </div>
   );
 }

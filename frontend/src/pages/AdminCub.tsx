@@ -1245,16 +1245,22 @@ export default function AdminCub() {
   }
 
   return (
-    <div className="min-h-full bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl space-y-8">
-
-        {/* Cabeçalho */}
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Administração CUB</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Importe pacotes prontos, cadastre valores manualmente ou use o Relatório 5 da CBIC/Sinduscon.
-          </p>
+    <div className="min-h-full bg-gray-50 flex flex-col">
+      {/* Topbar padrão */}
+      <div className="topbar">
+        <div className="topbar-left">
+          <div className="topbar-breadcrumb">
+            <span>Administração</span>
+            <span>›</span>
+          </div>
+          <div className="topbar-title">Admin CUB</div>
         </div>
+        <div className="topbar-actions">
+          <span className="text-xs text-slate-500">Relatório 5 · Pacotes · Manual</span>
+        </div>
+      </div>
+
+      <div className="w-full mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
 
         {/* Card com abas de importação */}
         <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">

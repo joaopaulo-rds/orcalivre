@@ -2,6 +2,7 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { salvarToken } from '../lib/auth';
+import OrcaLivreLogo from '../components/OrcaLivreLogo';
 
 export default function CadastroPage() {
   const navigate = useNavigate();
@@ -99,13 +100,10 @@ export default function CadastroPage() {
       }}>
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: 36 }}>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            width: 56, height: 56, background: '#025a6e', borderRadius: 14,
-            fontSize: 28, marginBottom: 14,
-          }}>
-            🏗
-          </div>
+          <OrcaLivreLogo
+            size={56}
+            style={{ margin: '0 auto 14px', boxShadow: '0 8px 20px rgba(2,77,94,0.28)', borderRadius: 14 }}
+          />
           <div style={{ fontSize: 26, fontWeight: 800, color: '#013a47', letterSpacing: -0.5 }}>
             OrçaLivre
           </div>

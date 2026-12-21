@@ -63,7 +63,7 @@ function agrupar(projetos: ProjetoPadrao[]): Grupo[] {
 // ─── Badge de padrão ─────────────────────────────────────────
 
 const BADGE_PADRAO: Record<string, string> = {
-  BAIXO:  'bg-blue-100 text-blue-700 border border-blue-200',
+  BAIXO:  'bg-brand-50 text-brand-800 border border-brand-200',
   NORMAL: 'bg-green-100 text-green-700 border border-green-200',
   ALTO:   'bg-amber-100 text-amber-700 border border-amber-200',
 };
@@ -104,13 +104,13 @@ function CardProjeto({ projeto, ativo, onSelect }: CardProps) {
       onClick={() => onSelect(projeto)}
       className={[
         'relative flex flex-col gap-2 rounded-xl border-2 p-4 text-left w-full',
-        'transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400',
+        'transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400',
         bordaClasse,
       ].join(' ')}
     >
       {/* Indicador de seleção */}
       {ativo && (
-        <span className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-white text-xs">
+        <span className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#0588A6] text-white text-xs">
           ✓
         </span>
       )}

@@ -82,7 +82,7 @@ function BarraComposicao({ materiais, maoDeObra, despesasAdm, equipamentos, subt
   if (subtotal === 0) return null;
 
   const segments = [
-    { label: 'Materiais',    valor: materiais,    cor: 'bg-blue-500'   },
+    { label: 'Materiais',    valor: materiais,    cor: 'bg-brand-600'   },
     { label: 'Mão de obra',  valor: maoDeObra,   cor: 'bg-cyan-500' },
     { label: 'Desp. adm.',   valor: despesasAdm,  cor: 'bg-amber-400'  },
     { label: 'Equipamentos', valor: equipamentos, cor: 'bg-emerald-400' },

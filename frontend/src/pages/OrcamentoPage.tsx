@@ -198,15 +198,18 @@ function SinapiModal({
         style={{ width: '80vw', height: '70vh', maxWidth: 1200 }}>
 
         {/* Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between rounded-t-xl flex-shrink-0">
+        <div
+          className="text-white px-6 py-4 flex items-center justify-between rounded-t-xl flex-shrink-0"
+          style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-cyan-500 rounded-lg flex items-center justify-center text-sm">⊕</div>
+            <div className="w-8 h-8 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center text-sm">⊕</div>
             <div>
               <h2 className="font-bold text-sm">Adicionar Composição SINAPI</h2>
-              <p className="text-slate-400 text-xs mt-0.5">{NOMES_UFS[uf] ?? uf} · {desonerado ? 'Com desoneração' : 'Sem desoneração'}</p>
+              <p className="text-white/80 text-xs mt-0.5">{NOMES_UFS[uf] ?? uf} · {desonerado ? 'Com desoneração' : 'Sem desoneração'}</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors text-lg leading-none">✕</button>
+          <button onClick={onClose} className="text-white/80 hover:text-white transition-colors text-lg leading-none">✕</button>
         </div>
 
         {/* Seletor de capítulo */}
@@ -459,10 +462,10 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
         style={{ width: '75vw', maxWidth: 1000, height: '75vh' }}>
 
         {/* Header */}
-        <div style={{ background: '#0f172a', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
-          <span style={{ fontSize: 20 }}>🧱</span>
-          <div style={{ flex: 1, color: '#fff', fontWeight: 700, fontSize: 16 }}>Base Própria</div>
-          <button onClick={onClose} style={{ color: '#94a3b8', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+        <div style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
+          <div style={{ width: 32, height: 32, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>🧱</div>
+          <div style={{ flex: 1, color: '#fff', fontWeight: 700, fontSize: 15 }}>Base Própria</div>
+          <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.8)', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
         </div>
 
         {/* Seletor de capítulo + busca */}
@@ -654,15 +657,18 @@ function ModalDetalhamento({
         style={{ width: '80vw', height: '70vh', maxWidth: 1100 }}>
 
         {/* Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between rounded-t-xl flex-shrink-0">
+        <div
+          className="text-white px-6 py-4 flex items-center justify-between rounded-t-xl flex-shrink-0"
+          style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-slate-600 rounded-lg flex items-center justify-center text-sm">👁</div>
+            <div className="w-8 h-8 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center text-sm">👁</div>
             <div>
               <h2 className="font-bold text-sm">Detalhamento Analítico</h2>
-              <p className="text-slate-400 text-xs mt-0.5 line-clamp-1">{descricao}</p>
+              <p className="text-white/80 text-xs mt-0.5 line-clamp-1">{descricao}</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors text-lg leading-none">✕</button>
+          <button onClick={onClose} className="text-white/80 hover:text-white transition-colors text-lg leading-none">✕</button>
         </div>
 
         {/* Info da composição */}
@@ -862,13 +868,16 @@ function ModalDetalhamentoBP({ codigo, descricao, onClose }: ModalDetalhamentoBP
         style={{ width: '75vw', maxWidth: 1100, maxHeight: '80vh' }}>
 
         {/* Header — igual ao ModalDetalhamento */}
-        <div className="flex items-center gap-3 px-6 py-4 rounded-t-xl" style={{ background: '#0f172a' }}>
-          <span className="text-2xl">👁</span>
+        <div
+          className="flex items-center gap-3 px-6 py-4 rounded-t-xl"
+          style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+        >
+          <div className="w-8 h-8 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center text-sm flex-shrink-0">👁</div>
           <div className="flex-1 min-w-0">
-            <div className="text-xs text-slate-400 font-medium mb-0.5">Detalhamento Analítico</div>
+            <div className="text-xs text-white/80 font-medium mb-0.5">Detalhamento Analítico</div>
             <div className="text-white text-sm font-semibold leading-snug line-clamp-2">{descricao}</div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white text-xl leading-none ml-2" style={{ background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
+          <button onClick={onClose} className="text-white/80 hover:text-white text-xl leading-none ml-2" style={{ background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
         </div>
 
         {/* Barra de info — igual ao ModalDetalhamento */}
@@ -1138,22 +1147,22 @@ function ModalEditarItem({ item, orcamentoId, uf, desonerado, onClose, onSalvo }
         style={{ width: '80vw', maxWidth: 1100, height: '80vh' }}>
 
         {/* Header */}
-        <div style={{ background: '#0f172a', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
-          <span style={{ fontSize: 20 }}>✏️</span>
+        <div style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
+          <div style={{ width: 32, height: 32, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>✏️</div>
           <div style={{ flex: 1 }}>
             <div style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>
               Editar Item {isSinapi ? '— será salvo na Base Própria' : isPropria ? `— ${item.codigo}` : ''}
             </div>
             {isSinapi && (
-              <div style={{ color: '#94a3b8', fontSize: 12, marginTop: 2 }}>
+              <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 2 }}>
                 Este item SINAPI será convertido para a sua Base Própria com um novo código BP
               </div>
             )}
           </div>
           {totalInsumos > 0 && (
-            <span style={{ color: '#10b981', fontWeight: 700, fontSize: 16 }}>{fmtMoeda(totalInsumos)}</span>
+            <span style={{ color: '#a7f3d0', fontWeight: 700, fontSize: 16 }}>{fmtMoeda(totalInsumos)}</span>
           )}
-          <button onClick={onClose} style={{ color: '#94a3b8', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+          <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.8)', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
         </div>
 
         {/* Campos principais */}
@@ -1378,12 +1387,15 @@ function MoverItemModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div
+          className="text-white px-6 py-4 flex items-center justify-between"
+          style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center text-sm">↔</div>
+            <div className="w-8 h-8 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center text-sm">↔</div>
             <h2 className="font-bold text-sm">Mover para outro capítulo</h2>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors text-lg leading-none">✕</button>
+          <button onClick={onClose} className="text-white/80 hover:text-white transition-colors text-lg leading-none">✕</button>
         </div>
         <div className="p-6 space-y-4">
           <div className="bg-slate-50 rounded-lg px-4 py-3">
@@ -1415,7 +1427,7 @@ function MoverItemModal({
             <button type="button"
               onClick={() => { if (capituloDestino) { onMover(capituloDestino); onClose(); } }}
               disabled={!capituloDestino}
-              className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors">
+              className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-[#0588A6] hover:bg-[#025a6e] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors">
               Mover item
             </button>
           </div>
@@ -1487,19 +1499,21 @@ function ModalAtualizacaoSinapi({
         style={{ width: '80vw', maxWidth: 900, maxHeight: '80vh' }}>
 
         {/* Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between rounded-t-xl flex-shrink-0">
+        <div
+          className="text-white px-6 py-4 flex items-center justify-between rounded-t-xl flex-shrink-0"
+          style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm"
-              style={{ background: '#2563eb' }}>🔄</div>
+            <div className="w-8 h-8 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center text-sm">🔄</div>
             <div>
               <h2 className="font-bold text-sm">Atualizar preços SINAPI</h2>
-              <p className="text-slate-400 text-xs mt-0.5">
+              <p className="text-white/80 text-xs mt-0.5">
                 {nomeMes(preview.versaoAtual.mes)}/{preview.versaoAtual.ano ?? '—'} → {nomeMes(preview.versaoNova.mes)}/{preview.versaoNova.ano ?? '—'}
               </p>
             </div>
           </div>
           {!confirmando && (
-            <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors text-lg leading-none">✕</button>
+            <button onClick={onClose} className="text-white/80 hover:text-white transition-colors text-lg leading-none">✕</button>
           )}
         </div>
 
@@ -1666,7 +1680,7 @@ export default function OrcamentoPage() {
   useEffect(() => {
     sinapiApi.versaoAtiva()
       .then(v => {
-        if (v.mesReferencia && v.anoReferencia) {
+        if (v && v.mesReferencia && v.anoReferencia) {
           setVersaoSinapi({ mes: v.mesReferencia, ano: v.anoReferencia });
         }
       })

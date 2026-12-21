@@ -35,9 +35,6 @@ const C = {
   slate500: '#64748b',
   slate300: '#cbd5e1',
   slate100: '#f1f5f9',
-  blue700:  '#1d4ed8',
-  blue600:  '#2563eb',
-  blue100:  '#dbeafe',
   amber600: '#d97706',
   white:    '#ffffff',
 };
@@ -66,11 +63,11 @@ const s = StyleSheet.create({
   docTitle: {
     fontSize: 16,
     fontFamily: 'Helvetica-Bold',
-    color: C.blue700,
+    color: C.slate900,
   },
   docSubtitle: { fontSize: 8, color: C.slate500, marginTop: 2 },
   dataGeracao: { fontSize: 8, color: C.slate500, textAlign: 'right', marginTop: 4 },
-  separator: { borderBottomWidth: 1.5, borderBottomColor: C.blue700, marginBottom: 14 },
+  separator: { borderBottomWidth: 1.5, borderBottomColor: C.slate700, marginBottom: 14 },
 
   // ── Bloco de informações (grid 2 colunas)
   infoGrid: { flexDirection: 'row', gap: 10, marginBottom: 14 },
@@ -146,17 +143,19 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 8,
     paddingHorizontal: 10,
-    backgroundColor: C.blue700,
+    backgroundColor: C.slate100,
+    borderTopWidth: 1.5,
+    borderTopColor: C.slate700,
   },
   resumoTotalLabel: {
     fontSize: 10,
     fontFamily: 'Helvetica-Bold',
-    color: C.white,
+    color: C.slate900,
   },
   resumoTotalValor: {
     fontSize: 10,
     fontFamily: 'Helvetica-Bold',
-    color: C.white,
+    color: C.slate900,
   },
 
   // ── Aviso
@@ -268,11 +267,11 @@ export default function EstimativaCubPDF({
         </View>
 
         {/* CUB utilizado */}
-        <View style={[s.resumoRow, { backgroundColor: C.blue100, borderRadius: 4, marginBottom: 10 }]}>
-          <Text style={[s.resumoLabel, { fontFamily: 'Helvetica-Bold' }]}>
+        <View style={[s.resumoRow, { backgroundColor: C.slate100, borderWidth: 0.5, borderColor: C.slate300, borderRadius: 4, marginBottom: 10 }]}>
+          <Text style={[s.resumoLabel, { fontFamily: 'Helvetica-Bold', color: C.slate900 }]}>
             CUB/m² utilizado ({periodo})
           </Text>
-          <Text style={[s.resumoValor, { color: C.blue700, fontFamily: 'Helvetica-Bold' }]}>
+          <Text style={[s.resumoValor, { color: C.slate900, fontFamily: 'Helvetica-Bold' }]}>
             {fmtBRL(cubUtilizado)}/m²
           </Text>
         </View>

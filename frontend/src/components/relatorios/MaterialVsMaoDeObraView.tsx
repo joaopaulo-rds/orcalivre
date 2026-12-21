@@ -1,5 +1,6 @@
 // src/components/relatorios/MaterialVsMaoDeObraView.tsx
 import { useState, useEffect, useRef } from 'react';
+import OrcaLivreLogo from '../OrcaLivreLogo';
 import { useRelatorioCache } from '../../hooks/useRelatorioCache';
 import {
   getNomeResponsavel,
@@ -284,7 +285,7 @@ export default function MaterialVsMaoDeObraView({
           {/* Cabeçalho roxo */}
           <div className="rpt-header">
             <div className="rpt-logo-row">
-              <div className="rpt-logo-icon">🏗</div>
+              <OrcaLivreLogo size={38} />
               <div>
                 <div className="rpt-logo-text">OrçaLivre · Sistema de Orçamento de Obras</div>
                 <div className="rpt-logo-sub">Documento gerado automaticamente</div>

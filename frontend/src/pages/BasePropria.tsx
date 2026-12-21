@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from 'react';
+﻿import { Fragment, useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { basePropiaApi, sinapiApi } from '../lib/api';
@@ -130,10 +130,10 @@ function ModalBuscarInsumoSinapi({ onClose, onSelecionado }: ModalBuscarInsumoSi
         style={{ width: '70vw', maxWidth: 900, height: '80vh' }}>
 
         {/* Header */}
-        <div style={{ background: '#0f172a', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
-          <span style={{ fontSize: 20 }}>🔍</span>
+        <div style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
+          <div style={{ width: 32, height: 32, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>🔍</div>
           <div style={{ flex: 1, color: '#fff', fontWeight: 700, fontSize: 16 }}>Buscar no SINAPI</div>
-          <button onClick={onClose} style={{ color: '#94a3b8', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+          <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.8)', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
         </div>
 
         {/* Barra de busca */}
@@ -352,17 +352,17 @@ function ModalComposicao({ composicao, onClose, onSalvo }: ModalComposicaoProps)
         style={{ width: '80vw', maxWidth: 1100, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
 
         {/* Header */}
-        <div style={{ background: '#0f172a', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
-          <span style={{ fontSize: 20 }}>🧱</span>
+        <div style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
+          <div style={{ width: 32, height: 32, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>🧱</div>
           <div style={{ flex: 1 }}>
             <div style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>
               {editando ? `Editar — ${composicao.codigo}` : 'Nova Composição'}
             </div>
           </div>
           {insumos.length > 0 && (
-            <span style={{ fontSize: 15, fontWeight: 700, color: '#4ade80' }}>{fmtMoeda(totalInsumos)}</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: '#a7f3d0' }}>{fmtMoeda(totalInsumos)}</span>
           )}
-          <button onClick={onClose} style={{ color: '#94a3b8', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', marginLeft: 8 }}>✕</button>
+          <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.8)', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', marginLeft: 8 }}>✕</button>
         </div>
 
         {/* Campos principais */}
@@ -613,10 +613,10 @@ function ModalImportarSinapi({ onClose, onImportado }: ModalImportarSinapiProps)
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-white rounded-xl shadow-2xl" onClick={e => e.stopPropagation()}
         style={{ width: '70vw', maxWidth: 1000, maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ background: '#0f172a', padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0' }}>
-          <span style={{ fontSize: 22 }}>📥</span>
-          <div style={{ flex: 1, color: '#fff', fontWeight: 700, fontSize: 17 }}>Importar do SINAPI</div>
-          <button onClick={onClose} style={{ color: '#94a3b8', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+        <div style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0' }}>
+          <div style={{ width: 32, height: 32, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>📥</div>
+          <div style={{ flex: 1, color: '#fff', fontWeight: 700, fontSize: 16 }}>Importar do SINAPI</div>
+          <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.8)', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
         </div>
         <div style={{ padding: '16px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', gap: 8 }}>
           <select
@@ -726,16 +726,20 @@ export default function BasePropria() {
       <style>{PAGE_CSS}</style>
 
       {/* Topbar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px', height: 56, borderBottom: '1px solid #e2e8f0', background: '#fff', flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ fontSize: 20, fontWeight: 700, color: '#1e293b' }}>Base Própria</div>
+      <div className="topbar">
+        <div className="topbar-left">
+          <div className="topbar-breadcrumb">
+            <span>Ferramentas</span>
+            <span>›</span>
+          </div>
+          <div className="topbar-title">Base Própria</div>
           {data && (
-            <span style={{ fontSize: 12, color: '#64748b', background: '#f1f5f9', padding: '2px 10px', borderRadius: 20 }}>
+            <span style={{ fontSize: 12, color: '#64748b', background: '#f1f5f9', padding: '2px 10px', borderRadius: 20, whiteSpace: 'nowrap' }}>
               {total} composição{total !== 1 ? 'ões' : ''}
             </span>
           )}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="topbar-actions">
           <button className="btn btn-outline btn-sm" onClick={() => setModalImportar(true)}>📥 Importar do SINAPI</button>
           <button className="btn btn-primary btn-sm" onClick={() => setModalNovaComposicao(true)}>+ Nova Composição</button>
         </div>
@@ -796,11 +800,11 @@ export default function BasePropria() {
                   const aberta = expandida === comp.id;
 
                   return (
-                    <>
+                    <Fragment key={comp.id}>
                       {/* Linha principal da composição */}
-                      <tr key={comp.id}
+                      <tr
                         onClick={() => setExpandida(aberta ? null : comp.id)}
-                        style={{ cursor: 'pointer', background: aberta ? '#faf5ff' : '#fff', borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s' }}
+                        style={{ cursor: 'pointer', background: aberta ? '#e8f7fa' : '#fff', borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s' }}
                         onMouseEnter={e => { if (!aberta) (e.currentTarget as HTMLTableRowElement).style.background = '#f8fafc' }}
                         onMouseLeave={e => { if (!aberta) (e.currentTarget as HTMLTableRowElement).style.background = '#fff' }}
                       >
@@ -830,8 +834,8 @@ export default function BasePropria() {
 
                       {/* Linha expandida com insumos */}
                       {aberta && (
-                        <tr key={comp.id + '-insumos'}>
-                          <td colSpan={6} style={{ padding: 0, background: '#faf5ff', borderBottom: '2px solid #e2e8f0' }}>
+                        <tr>
+                          <td colSpan={6} style={{ padding: 0, background: '#e8f7fa', borderBottom: '2px solid #d0eef4' }}>
                             {comp.insumos.length === 0 ? (
                               <div style={{ padding: '12px 48px', fontSize: 13, color: '#94a3b8', fontStyle: 'italic' }}>
                                 Nenhum insumo — clique em ✏️ para adicionar
@@ -871,7 +875,7 @@ export default function BasePropria() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>

@@ -135,16 +135,19 @@ function NovoOrcamentoModal({
       <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
 
         {/* Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div
+          className="text-white px-6 py-4 flex items-center justify-between"
+          style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-cyan-500 rounded-lg flex items-center justify-center text-base">
-              🏗
+            <div className="w-8 h-8 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center text-base font-bold">
+              +
             </div>
             <h2 className="font-bold text-sm tracking-wide">Novo Orçamento</h2>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors text-lg leading-none"
+            className="text-white/80 hover:text-white transition-colors text-lg leading-none"
           >
             ✕
           </button>
@@ -312,7 +315,7 @@ function NovoOrcamentoModal({
               type="button"
               onClick={handleSubmit}
               disabled={!nome.trim() || loading}
-              className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
+              className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-[#0588A6] hover:bg-[#025a6e] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
             >
               {loading ? 'Criando…' : '+ Criar Orçamento'}
             </button>
@@ -374,13 +377,13 @@ function EditarOrcamentoModal({ orcamento, clientes, onClose, onSalvo }: EditarO
         style={{ width: '520px', maxHeight: '90vh', overflowY: 'auto' }}>
 
         {/* Header */}
-        <div style={{ background: '#0f172a', padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontSize: 24 }}>✏️</span>
+        <div style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)', padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 34, height: 34, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, color: '#fff' }}>✏️</div>
           <div style={{ flex: 1 }}>
-            <div style={{ color: '#fff', fontWeight: 700, fontSize: 18 }}>Editar Orçamento</div>
-            <div style={{ color: '#94a3b8', fontSize: 12 }}>{(orcamento as Orcamento & { numeroOrcamento?: string }).numeroOrcamento}</div>
+            <div style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>Editar Orçamento</div>
+            <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>{(orcamento as Orcamento & { numeroOrcamento?: string }).numeroOrcamento}</div>
           </div>
-          <button onClick={onClose} style={{ color: '#94a3b8', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+          <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.8)', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
         </div>
 
         {/* Corpo */}
@@ -1102,12 +1105,15 @@ export default function OrcamentosPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setRenomearOrc(null)} />
           <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
-            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+            <div
+              className="text-white px-6 py-4 flex items-center justify-between"
+              style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+            >
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-cyan-500 rounded-lg flex items-center justify-center">✏</div>
+                <div className="w-8 h-8 bg-white/15 border border-white/20 rounded-lg flex items-center justify-center">✏</div>
                 <h2 className="font-bold text-sm">Renomear Orçamento</h2>
               </div>
-              <button onClick={() => setRenomearOrc(null)} className="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+              <button onClick={() => setRenomearOrc(null)} className="text-white/80 hover:text-white text-lg leading-none">✕</button>
             </div>
             <div className="p-6 space-y-4">
               <div>
@@ -1121,7 +1127,7 @@ export default function OrcamentosPage() {
               </div>
               <div className="flex gap-3">
                 <button onClick={() => setRenomearOrc(null)} className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">Cancelar</button>
-                <button onClick={handleRenomear} disabled={!novoNome.trim() || processando} className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 rounded-lg transition-colors">
+                <button onClick={handleRenomear} disabled={!novoNome.trim() || processando} className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-[#0588A6] hover:bg-[#025a6e] disabled:opacity-50 rounded-lg transition-colors">
                   {processando ? 'Salvando…' : 'Salvar'}
                 </button>
               </div>
@@ -1240,7 +1246,7 @@ const PAGE_CSS = `
   /* ── Modal ── */
   .modal-overlay { position:fixed; inset:0; z-index:200; background:rgba(15,23,42,.55); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:20px; }
   .modal-box { background:white; border-radius:16px; width:100%; max-width:460px; box-shadow:0 20px 60px rgba(0,0,0,.25); display:flex; flex-direction:column; overflow:hidden; }
-  .modal-header { background:linear-gradient(135deg,var(--brand-900),var(--brand-800)); padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between; }
+  .modal-header { background:linear-gradient(135deg,#025a6e 0%,#0588A6 100%); padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between; }
   .modal-supra  { font-size:10px; font-weight:600; color:var(--brand-300); letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
   .modal-title  { font-size:18px; font-weight:700; color:white; }
   .modal-close-btn { width:30px; height:30px; border-radius:8px; border:none; background:rgba(255,255,255,.1); color:white; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:background .1s; flex-shrink:0; }
@@ -1290,7 +1296,7 @@ const CUB_CSS = `
 
   /* ── Célula Projeto-padrão ── */
   .cub-projeto-wrap   { display:flex; flex-direction:column; gap:2px; }
-  .cub-sigla          { font-weight:700; font-size:13px; color:var(--blue-700,#1d4ed8); }
+  .cub-sigla          { font-weight:700; font-size:13px; color:var(--brand-800,#025a6e); }
   .cub-nome-projeto   { font-size:11px; color:var(--slate-500); }
   .cub-estado-periodo { font-size:11px; color:var(--slate-400); }
 
@@ -1307,8 +1313,8 @@ const CUB_CSS = `
   .cub-actions { display:flex; align-items:center; gap:6px; }
   .cub-btn { padding:4px 10px; border-radius:6px; border:none; font-size:11px; font-weight:600; cursor:pointer; transition:opacity .15s; white-space:nowrap; }
   .cub-btn:disabled { opacity:.4; cursor:not-allowed; }
-  .cub-btn-pdf { background:var(--blue-50,#eff6ff); color:var(--blue-700,#1d4ed8); border:1px solid var(--blue-200,#bfdbfe); }
-  .cub-btn-pdf:hover:not(:disabled) { background:var(--blue-100,#dbeafe); }
+  .cub-btn-pdf { background:var(--brand-50,#e8f7fa); color:var(--brand-800,#025a6e); border:1px solid var(--brand-200,#a3dce8); }
+  .cub-btn-pdf:hover:not(:disabled) { background:var(--brand-100,#d0eef4); }
   .cub-btn-del { background:#fff5f5; color:#b91c1c; border:1px solid #fecaca; }
   .cub-btn-del:hover:not(:disabled) { background:#fee2e2; }
 `;

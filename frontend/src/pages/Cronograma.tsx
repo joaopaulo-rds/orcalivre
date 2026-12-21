@@ -1080,22 +1080,27 @@ export default function CronogramaPage() {
       {modalReagendar && (
         <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{
-            background: 'white', borderRadius: 14, padding: 28,
+            background: 'white', borderRadius: 14, overflow: 'hidden',
             width: 460, boxShadow: '0 8px 32px rgba(0,0,0,0.18)'
           }}>
             {/* Cabeçalho */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+            <div style={{
+              background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)',
+              padding: '18px 24px',
+              display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
+            }}>
               <div>
-                <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+                <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
                   Reagendar Obra
                 </div>
-                <div style={{ color: '#013a47', fontWeight: 700, fontSize: 16 }}>
+                <div style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>
                   Nova Data de Início
                 </div>
               </div>
               <button onClick={() => setModalReagendar(false)}
-                style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: 22, cursor: 'pointer' }}>✕</button>
+                style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.8)', fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>✕</button>
             </div>
+            <div style={{ padding: 24 }}>
 
             {/* Aviso informativo */}
             <div style={{
@@ -1140,6 +1145,7 @@ export default function CronogramaPage() {
                 ✓ Reagendar e Salvar
               </button>
             </div>
+            </div>
           </div>
         </div>
       )}
@@ -1148,26 +1154,29 @@ export default function CronogramaPage() {
       {modalPred && (
         <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{
-            background: 'white', borderRadius: 14, padding: 28,
+            background: 'white', borderRadius: 14, overflow: 'hidden',
             width: 520, maxHeight: '85vh', display: 'flex', flexDirection: 'column',
             boxShadow: '0 8px 32px rgba(0,0,0,0.18)'
           }}>
             {/* Cabeçalho fixo com nome da tarefa */}
-            <div style={{ marginBottom: 20 }}>
+            <div style={{
+              background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)',
+              padding: '18px 24px', flexShrink: 0,
+            }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
-                  <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+                  <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
                     Predecessoras — Tarefa {modalPred.numeroDisplay}
                   </div>
-                  <div style={{ color: '#013a47', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 420 }}>
+                  <div style={{ color: '#fff', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 420 }}>
                     {modalPred.nome}
                   </div>
                 </div>
                 <button onClick={() => setModalPred(null)}
-                  style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: 22, cursor: 'pointer', lineHeight: 1, marginLeft: 12 }}>✕</button>
+                  style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.8)', fontSize: 20, cursor: 'pointer', lineHeight: 1, marginLeft: 12 }}>✕</button>
               </div>
-              <div style={{ height: 1, background: '#e5e7eb', marginTop: 16 }} />
             </div>
+            <div style={{ padding: 24, display: 'flex', flexDirection: 'column', flex: 1, overflowY: 'auto' }}>
 
             {/* Barra de busca */}
             <div style={{ marginBottom: 12 }}>
@@ -1331,6 +1340,7 @@ export default function CronogramaPage() {
                 ✓ Aplicar e Recalcular Datas
               </button>
             </div>
+            </div>
           </div>
         </div>
       )}
@@ -1339,26 +1349,29 @@ export default function CronogramaPage() {
       {modalEquipe && (
         <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{
-            background: 'white', borderRadius: 14, padding: 28,
+            background: 'white', borderRadius: 14, overflow: 'hidden',
             minWidth: 420, maxWidth: 500,
             boxShadow: '0 8px 32px rgba(0,0,0,0.18)'
           }} onClick={e => e.stopPropagation()}>
             {/* Cabeçalho */}
-            <div style={{ marginBottom: 20 }}>
+            <div style={{
+              background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)',
+              padding: '18px 24px',
+            }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
-                  <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+                  <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
                     Equipe da Tarefa — {modalEquipe.numeroDisplay}
                   </div>
-                  <div style={{ color: '#013a47', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 380 }}>
+                  <div style={{ color: '#fff', fontWeight: 700, fontSize: 15, lineHeight: 1.4, maxWidth: 380 }}>
                     {modalEquipe.nome}
                   </div>
                 </div>
                 <button onClick={() => setModalEquipe(null)}
-                  style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: 22, cursor: 'pointer', lineHeight: 1, marginLeft: 12 }}>✕</button>
+                  style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.8)', fontSize: 20, cursor: 'pointer', lineHeight: 1, marginLeft: 12 }}>✕</button>
               </div>
-              <div style={{ height: 1, background: '#e5e7eb', marginTop: 16 }} />
             </div>
+            <div style={{ padding: 24 }}>
 
             {/* Lista de profissionais */}
             <div style={{ marginBottom: 16 }}>
@@ -1432,6 +1445,7 @@ export default function CronogramaPage() {
                 ✓ Aplicar
               </button>
             </div>
+            </div>
           </div>
         </div>
       )}
@@ -1439,10 +1453,19 @@ export default function CronogramaPage() {
       {/* ── Modal: Gerar Cronograma ── */}
       {modalGerar && (
         <div className="modal-overlay" onClick={() => !gerando && setModalGerar(false)}>
-          <div className="modal-box" onClick={e => e.stopPropagation()}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--slate-800)', marginBottom: 4 }}>
-              ⚡ Gerar Cronograma Automático
+          <div className="modal-box" style={{ padding: 0, overflow: 'hidden' }} onClick={e => e.stopPropagation()}>
+            <div style={{
+              background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)',
+              padding: '18px 24px',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            }}>
+              <div style={{ fontSize: 16, fontWeight: 700, color: '#fff' }}>
+                ⚡ Gerar Cronograma Automático
+              </div>
+              <button onClick={() => !gerando && setModalGerar(false)}
+                style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.8)', fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>✕</button>
             </div>
+            <div style={{ padding: 24 }}>
             <div style={{ fontSize: 13, color: 'var(--slate-500)', marginBottom: 20, lineHeight: 1.5 }}>
               Calcula a duração de cada item do orçamento com base nas horas de mão de obra
               extraídas das composições SINAPI. O cronograma anterior será substituído.
@@ -1472,6 +1495,7 @@ export default function CronogramaPage() {
               <button className="btn btn-primary btn-sm" onClick={gerarCronograma} disabled={gerando}>
                 {gerando ? '⏳ Gerando...' : '⚡ Gerar'}
               </button>
+            </div>
             </div>
           </div>
         </div>

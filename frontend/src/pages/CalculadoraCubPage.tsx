@@ -222,16 +222,22 @@ export default function CalculadoraCubPage() {
   // ── Renderização ──────────────────────────────────────────
 
   return (
-    <div className="min-h-full bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl space-y-8">
-
-        {/* Cabeçalho */}
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Calculadora Paramétrica CUB</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Estimativa de custo baseada no CUB ABNT NBR 12721 — preenchimento em 5 etapas.
-          </p>
+    <div className="min-h-full bg-gray-50 flex flex-col">
+      {/* Topbar padrão */}
+      <div className="topbar">
+        <div className="topbar-left">
+          <div className="topbar-breadcrumb">
+            <span>Ferramentas</span>
+            <span>›</span>
+          </div>
+          <div className="topbar-title">Orç. Paramétrico</div>
         </div>
+        <div className="topbar-actions">
+          <span className="text-xs text-slate-500">ABNT NBR 12721 · CUB</span>
+        </div>
+      </div>
+
+      <div className="w-full mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
 
         {/* Barra de progresso */}
         <BarraProgresso etapaAtual={etapa} />

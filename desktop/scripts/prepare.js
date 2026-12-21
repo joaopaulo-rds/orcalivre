@@ -34,11 +34,8 @@ function main() {
   console.log(' OrçaLivre Desktop — Preparação de Recursos para Packaging ');
   console.log('═══════════════════════════════════════════════════════════');
 
-  // 1. Ícones
-  const iconIco = path.join(DESKTOP_DIR, 'assets', 'icon.ico');
-  if (!fs.existsSync(iconIco)) {
-    run('node scripts/generateIcons.js', DESKTOP_DIR);
-  }
+  // 1. Ícones (sempre regenera para garantir assets atualizados)
+  run('node scripts/generateIcons.js', DESKTOP_DIR);
 
   // 2. Build do frontend com API relativa (/api) para rodar na mesma origem 127.0.0.1:<porta>
   run('npm run build', FRONTEND_DIR, { VITE_API_URL: '/api' });

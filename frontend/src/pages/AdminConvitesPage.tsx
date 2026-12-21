@@ -150,15 +150,25 @@ export default function AdminConvitesPage() {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+    <div className="flex flex-col min-h-full" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+      {/* ── Topbar padrão ── */}
+      <div className="topbar">
+        <div className="topbar-left">
+          <div className="topbar-breadcrumb">
+            <span>Administração</span>
+            <span>›</span>
+          </div>
+          <div className="topbar-title">Convites</div>
+        </div>
+        <div className="topbar-actions">
+          <span className="text-xs text-slate-500">Empresas e acessos</span>
+        </div>
+      </div>
 
-      {/* ── Cabeçalho ── */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Gerenciar Convites</h1>
-        <p className="text-sm text-slate-500 mt-1">
+      <div className="p-6 w-full max-w-4xl mx-auto">
+        <p className="text-sm text-slate-500 mb-6">
           Gere links de convite e gerencie as empresas cadastradas no sistema.
         </p>
-      </div>
 
       {/* ── Formulário novo convite ── */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6 shadow-sm">
@@ -372,6 +382,7 @@ export default function AdminConvitesPage() {
         )}
       </div>
 
+      </div>
     </div>
   );
 }
