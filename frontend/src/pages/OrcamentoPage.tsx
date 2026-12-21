@@ -11,14 +11,19 @@ import {
   useEditarItem,
   useAdicionarItem,
   useExcluirItem,
+  useReordenarItens,
   KEYS,
 } from '../hooks/useOrcamento';
 import { useQueryClient } from '@tanstack/react-query';
-import type { OrcamentoItemNode } from '../lib/api';
+import type { OrcamentoItemNode, StatusOrcamento } from '../lib/api';
 import { api, sinapiApi, orcamentosApi, basePropiaApi } from '../lib/api';
 import type { AtualizacaoPrecosSinapiPreview } from '../lib/api';
 import type { Composicao } from '../types/sinapi';
 import { NOMES_UFS } from '../types/sinapi';
+import { parseBdiDetalhes } from '../lib/bdi';
+import StatusOrcamentoBadge from '../components/orcamento/StatusOrcamentoBadge';
+import ModalCalculadoraBDI from '../components/orcamento/ModalCalculadoraBDI';
+import ModalObservacoesOrcamento, { type ObservacoesOrcamentoPayload } from '../components/orcamento/ModalObservacoesOrcamento';
 
 // ═══════════════════════════════════════════════════════════
 // UTILITÁRIOS
@@ -1642,6 +1647,7 @@ export default function OrcamentoPage() {
   const adicionarItem = useAdicionarItem(orcamentoId);
   const excluirItem   = useExcluirItem(orcamentoId);
   const atualizarOrc  = useAtualizarOrcamento(orcamentoId);
+  const reordenarItens = useReordenarItens(orcamentoId);
   const queryClient   = useQueryClient();
 
   // ─── UI state ─────────────────────────────────────────────
@@ -1649,6 +1655,8 @@ export default function OrcamentoPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sinapiOpen, setSinapiOpen] = useState(false);
   const [modalBasePropriaOpen, setModalBasePropriaOpen] = useState(false);
+  const [modalBdiOpen, setModalBdiOpen] = useState(false);
+  const [modalObsOpen, setModalObsOpen] = useState(false);
   const [versaoSinapi, setVersaoSinapi] = useState<{ mes: number; ano: number } | null>(null);
   const [bdiEdit, setBdiEdit]       = useState(false);
   const [toasts, setToasts]         = useState<ToastItem[]>([]);
@@ -1707,13 +1715,59 @@ export default function OrcamentoPage() {
 
   const handleBdiChange = useCallback((novosBdi: number) => {
     atualizarOrc.mutate(
-      { bdiPercentual: novosBdi },
+      { bdiPercentual: novosBdi, bdiDetalhesJson: null },
       {
-        onSuccess: () => toast(`BDI atualizado para ${novosBdi.toFixed(2)}%`),
+        onSuccess: () => toast(`BDI atualizado para ${novosBdi.toFixed(2).replace('.', ',')}%`),
         onError: (e: any) => toast(e.message, 'error'),
       }
     );
   }, [atualizarOrc, toast]);
+
+  const handleAplicarBdiTcu = useCallback((bdiPercentual: number, bdiDetalhesJson: string) => {
+    atualizarOrc.mutate(
+      { bdiPercentual, bdiDetalhesJson },
+      {
+        onSuccess: () => {
+          setModalBdiOpen(false);
+          toast(`BDI TCU aplicado: ${bdiPercentual.toFixed(2).replace('.', ',')}%`);
+        },
+        onError: (e: any) => toast(e.message, 'error'),
+      }
+    );
+  }, [atualizarOrc, toast]);
+
+  const handleSalvarObservacoes = useCallback((dados: ObservacoesOrcamentoPayload) => {
+    atualizarOrc.mutate(dados, {
+      onSuccess: () => {
+        setModalObsOpen(false);
+        toast('Observações e condições salvas');
+      },
+      onError: (e: any) => toast(e.message, 'error'),
+    });
+  }, [atualizarOrc, toast]);
+
+  const handleStatusChange = useCallback((novoStatus: StatusOrcamento) => {
+    atualizarOrc.mutate(
+      { status: novoStatus },
+      {
+        onSuccess: () => toast('Status do orçamento atualizado'),
+        onError: (e: any) => toast(e.message, 'error'),
+      }
+    );
+  }, [atualizarOrc, toast]);
+
+  const handleMoverOrdem = useCallback((listaIds: string[], idx: number, dir: -1 | 1) => {
+    const destino = idx + dir;
+    if (destino < 0 || destino >= listaIds.length) return;
+    const novaLista = [...listaIds];
+    [novaLista[idx], novaLista[destino]] = [novaLista[destino], novaLista[idx]];
+    reordenarItens.mutate(
+      novaLista.map((id, ordem) => ({ id, ordem })),
+      {
+        onError: (e: any) => toast(e.message || 'Erro ao reordenar', 'error'),
+      }
+    );
+  }, [reordenarItens, toast]);
 
   const handleMoverItem = useCallback(async (itemId: string, novoCapituloId: string) => {
     try {
@@ -1780,6 +1834,20 @@ export default function OrcamentoPage() {
   const totalAtual = arvore.reduce((s, c) => s + calcCapituloTotal(c), 0);
   const bdi      = Number(orc?.bdiPercentual ?? 0);
   const totalComBdi = totalAtual * (1 + bdi / 100);
+  const bdiDetalhesSalvos = parseBdiDetalhes(orc?.bdiDetalhesJson);
+
+  // Mapas de posição para reordenação (↑ / ↓)
+  const capituloIds = arvore.map(c => c.id);
+  const mapaPosItem = new Map<string, { listaIds: string[]; idx: number }>();
+  for (const cap of arvore) {
+    const itensCap = (cap.filhos ?? []).flatMap(g =>
+      g.nivel === 3 ? [g] : (g.filhos ?? [])
+    );
+    const ids = itensCap.map(it => it.id);
+    ids.forEach((itemId, idx) => {
+      mapaPosItem.set(itemId, { listaIds: ids, idx });
+    });
+  }
 
   // Verifica se existe versão SINAPI mais nova que a do orçamento
   const versaoOrcamento = orc?.mesReferenceSinapi && orc?.anoReferenceSinapi
@@ -1851,8 +1919,38 @@ export default function OrcamentoPage() {
                 <span>›</span>
               </div>
               <div className="topbar-title">{orc?.nome}</div>
+              {orc?.numeroOrcamento && (
+                <span style={{
+                  fontFamily: "'DM Mono', monospace",
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: 'var(--brand-700)',
+                  background: 'var(--brand-50)',
+                  border: '1px solid var(--brand-200)',
+                  padding: '2px 8px',
+                  borderRadius: 6,
+                  whiteSpace: 'nowrap',
+                }}>
+                  {orc.numeroOrcamento}
+                </span>
+              )}
+              {orc && (
+                <StatusOrcamentoBadge
+                  status={orc.status}
+                  onChange={handleStatusChange}
+                  disabled={atualizarOrc.isPending}
+                  size="sm"
+                />
+              )}
             </div>
             <div className="topbar-actions">
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={() => setModalObsOpen(true)}
+                title="Observações, validade e condições da proposta"
+              >
+                ≡ Observações
+              </button>
               <button
                 className="btn btn-outline btn-sm"
                 onClick={() => setModalBasePropriaOpen(true)}
@@ -1959,26 +2057,61 @@ export default function OrcamentoPage() {
             {/* Bloco 3: BDI */}
             <div className="infobar-block">
               <div className="infobar-label">BDI (%)</div>
-              <div className="bdi-edit-wrap">
+              <div className="bdi-edit-wrap" style={{ flexWrap: 'wrap' }}>
                 {bdiEdit ? (
                   <input
                     className="bdi-input"
-                    defaultValue={bdi}
+                    defaultValue={String(bdi).replace('.', ',')}
                     autoFocus
-                    onBlur={e => { handleBdiChange(parseFloat(e.target.value) || bdi); setBdiEdit(false); }}
+                    onBlur={e => {
+                      const v = parseFloat(e.target.value.replace(',', '.'));
+                      if (Number.isFinite(v) && v >= 0 && v !== bdi) handleBdiChange(v);
+                      setBdiEdit(false);
+                    }}
                     onKeyDown={e => {
-                      if (e.key === 'Enter') { handleBdiChange(parseFloat((e.target as HTMLInputElement).value) || bdi); setBdiEdit(false); }
+                      if (e.key === 'Enter') {
+                        const v = parseFloat((e.target as HTMLInputElement).value.replace(',', '.'));
+                        if (Number.isFinite(v) && v >= 0 && v !== bdi) handleBdiChange(v);
+                        setBdiEdit(false);
+                      }
                       if (e.key === 'Escape') setBdiEdit(false);
                     }}
                   />
                 ) : (
-                  <div className="infobar-value highlight" onClick={() => setBdiEdit(true)} title="Clique para editar">
-                    {bdi.toFixed(2)}%
+                  <div
+                    className="infobar-value highlight"
+                    onClick={() => setBdiEdit(true)}
+                    title="Clique para editar manualmente"
+                    style={{ cursor: 'pointer' }}
+                  >
+                    {bdi.toFixed(2).replace('.', ',')}%
                   </div>
                 )}
-                {!bdiEdit && <span style={{ fontSize: 11, color: 'var(--slate-400)', cursor: 'pointer' }} onClick={() => setBdiEdit(true)}>↗ editar</span>}
+                {!bdiEdit && (
+                  <button
+                    type="button"
+                    onClick={() => setModalBdiOpen(true)}
+                    style={{
+                      padding: '2px 7px',
+                      borderRadius: 5,
+                      border: '1px solid var(--brand-200)',
+                      background: 'var(--brand-50)',
+                      color: 'var(--brand-700)',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                      fontFamily: "'DM Sans', sans-serif",
+                    }}
+                    title="Abrir calculadora oficial TCU (Acórdão 2622/2013)"
+                  >
+                    Calcular TCU
+                  </button>
+                )}
               </div>
-              <div className="infobar-sub">TCU / ABNT NBR 12721</div>
+              <div className="infobar-sub">
+                {bdiDetalhesSalvos ? 'TCU detalhado (2622/2013)' : 'Manual · clique no valor ou calcule'}
+              </div>
             </div>
 
             {/* Bloco 4: Total com BDI */}
@@ -2045,14 +2178,14 @@ export default function OrcamentoPage() {
                     <th className="right" style={{ width: 100 }}>Qtd.</th>
                     <th className="right" style={{ width: 140, whiteSpace: 'nowrap' }}>Preço Unit.</th>
                     <th className="right" style={{ width: 150, whiteSpace: 'nowrap' }}>Total</th>
-                    <th style={{ width: 48 }}></th>
-                    <th style={{ width: 48 }}></th>
+                    <th style={{ width: 64 }}></th>
+                    <th style={{ width: 96 }}></th>
                   </tr>
                 </thead>
                 <tbody>
                   {visibleRows.length === 0 && (
                     <tr>
-                      <td colSpan={7}>
+                      <td colSpan={9}>
                         <div style={{ padding: '60px 24px', textAlign: 'center', color: '#94a3b8' }}>
                           <div style={{ fontSize: 32, marginBottom: 12 }}>📋</div>
                           <div style={{ fontWeight: 600, marginBottom: 8, color: '#475569' }}>Orçamento vazio</div>
@@ -2206,10 +2339,36 @@ export default function OrcamentoPage() {
                           </div>
                         </td>
 
-                        {/* Ver detalhamento */}
+                        {/* Ver detalhamento / Reordenar capítulo */}
                         <td>
-                          <div className="td-inner" style={{ justifyContent: 'center' }}>
-                            {row.nivel === 3 && row.codigo && (
+                          <div className="td-inner" style={{ justifyContent: 'center', gap: 2, padding: '8px 6px' }}>
+                            {row.nivel === 1 ? (() => {
+                              const capIdx = capituloIds.indexOf(row.id);
+                              const podeSubir = capIdx > 0 && !reordenarItens.isPending;
+                              const podeDescer = capIdx >= 0 && capIdx < capituloIds.length - 1 && !reordenarItens.isPending;
+                              return (
+                                <div style={{ display: 'flex', gap: 2 }} onClick={e => e.stopPropagation()}>
+                                  <button
+                                    type="button"
+                                    className="order-btn"
+                                    disabled={!podeSubir}
+                                    title="Mover capítulo para cima"
+                                    onClick={() => handleMoverOrdem(capituloIds, capIdx, -1)}
+                                  >
+                                    ↑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="order-btn"
+                                    disabled={!podeDescer}
+                                    title="Mover capítulo para baixo"
+                                    onClick={() => handleMoverOrdem(capituloIds, capIdx, 1)}
+                                  >
+                                    ↓
+                                  </button>
+                                </div>
+                              );
+                            })() : row.nivel === 3 && row.codigo ? (
                               <button
                                 className="action-btn-olho"
                                 title="Ver detalhamento analítico"
@@ -2224,19 +2383,19 @@ export default function OrcamentoPage() {
                               >
                                 👁
                               </button>
-                            )}
+                            ) : null}
                           </div>
                         </td>
 
-                        {/* Ações / Percentual */}
+                        {/* Ações / Reordenar item / Percentual */}
                         <td>
-                          <div className="td-inner" style={{ justifyContent: 'center' }}>
+                          <div className="td-inner" style={{ justifyContent: 'center', gap: 4, padding: '8px 6px' }}>
                             {row.nivel === 1 && totalAtual > 0 ? (
                               <div style={{
                                 display: 'flex', flexDirection: 'column', alignItems: 'center',
                                 background: 'var(--brand-100)', borderRadius: 8,
                                 padding: '4px 8px', minWidth: 52, maxWidth: 64,
-                                margin: '0 8px 0 0',
+                                margin: '0 4px 0 0',
                               }}>
                                 <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--brand-700)', whiteSpace: 'nowrap' }}>
                                   {pct.toFixed(1)}%
@@ -2245,13 +2404,38 @@ export default function OrcamentoPage() {
                                   do total
                                 </span>
                               </div>
-                            ) : row.nivel === 3 ? (
-                              <MenuAcoes
-                                onEditar={() => setEditandoItem(row)}
-                                onMover={() => setMoverItem({ id: row.id, descricao: row.descricao })}
-                                onExcluir={() => setConfirmarExclusao({ id: row.id, descricao: row.descricao })}
-                              />
-                            ) : null}
+                            ) : row.nivel === 3 ? (() => {
+                              const pos = mapaPosItem.get(row.id);
+                              const podeSubir = Boolean(pos && pos.idx > 0 && !reordenarItens.isPending);
+                              const podeDescer = Boolean(pos && pos.idx < pos.listaIds.length - 1 && !reordenarItens.isPending);
+                              return (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 2 }} onClick={e => e.stopPropagation()}>
+                                  <button
+                                    type="button"
+                                    className="order-btn"
+                                    disabled={!podeSubir}
+                                    title="Mover item para cima"
+                                    onClick={() => pos && handleMoverOrdem(pos.listaIds, pos.idx, -1)}
+                                  >
+                                    ↑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="order-btn"
+                                    disabled={!podeDescer}
+                                    title="Mover item para baixo"
+                                    onClick={() => pos && handleMoverOrdem(pos.listaIds, pos.idx, 1)}
+                                  >
+                                    ↓
+                                  </button>
+                                  <MenuAcoes
+                                    onEditar={() => setEditandoItem(row)}
+                                    onMover={() => setMoverItem({ id: row.id, descricao: row.descricao })}
+                                    onExcluir={() => setConfirmarExclusao({ id: row.id, descricao: row.descricao })}
+                                  />
+                                </div>
+                              );
+                            })() : null}
                           </div>
                         </td>
                       </tr>
@@ -2351,6 +2535,32 @@ export default function OrcamentoPage() {
             toast(msg, 'success');
             queryClient.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
           }}
+        />
+      )}
+
+      {orc && (
+        <ModalCalculadoraBDI
+          open={modalBdiOpen}
+          onClose={() => setModalBdiOpen(false)}
+          orcamento={{
+            bdiPercentual: bdi,
+            bdiDetalhesJson: orc.bdiDetalhesJson,
+            desonerado: orc.desonerado,
+            totalSemBdi: totalAtual,
+          }}
+          onAplicar={handleAplicarBdiTcu}
+          salvando={atualizarOrc.isPending}
+        />
+      )}
+
+      {orc && (
+        <ModalObservacoesOrcamento
+          open={modalObsOpen}
+          onClose={() => setModalObsOpen(false)}
+          orcamento={orc}
+          versaoSinapi={versaoSinapi}
+          onSalvar={handleSalvarObservacoes}
+          salvando={atualizarOrc.isPending}
         />
       )}
 
@@ -2477,6 +2687,9 @@ const CSS = `
   .action-btn-olho { padding:4px 8px; border-radius:6px; border:1px solid var(--slate-200); background:var(--slate-50); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--slate-500); transition:all .1s; font-family:'DM Sans',sans-serif; }
   tr:hover .action-btn-olho { opacity:1; }
   .action-btn-olho:hover { background:var(--slate-100); color:var(--slate-600); }
+  .order-btn { width:22px; height:22px; border-radius:5px; border:1px solid var(--slate-200); background:white; color:var(--slate-500); font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all .12s; padding:0; line-height:1; }
+  .order-btn:hover:not(:disabled) { background:var(--brand-50); border-color:var(--brand-300); color:var(--brand-700); }
+  .order-btn:disabled { opacity:.32; cursor:not-allowed; background:var(--slate-50); }
 
 
   /* SINAPI Panel */

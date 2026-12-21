@@ -179,18 +179,54 @@ async function verificarOrcamento(orcamentoId, empresaId) {
 }
 
 // ─────────────────────────────────────────────────────────
-// GET /api/orcamentos — Lista todos
+// UTILITÁRIOS DE VALIDAÇÃO / SANITIZAÇÃO
+// ─────────────────────────────────────────────────────────
+
+function sanitizarTextoOpcional(valor, maxLen = 4000) {
+  if (valor === undefined) return undefined;
+  if (valor === null) return null;
+  const limpo = String(valor).trim();
+  if (!limpo) return null;
+  return limpo.slice(0, maxLen);
+}
+
+function validarBdiDetalhesJson(valor) {
+  if (valor === undefined) return { ok: true, value: undefined };
+  if (valor === null || valor === '') return { ok: true, value: null };
+  if (typeof valor !== 'string') {
+    return { ok: false, error: 'bdiDetalhesJson deve ser uma string JSON ou null' };
+  }
+  if (Buffer.byteLength(valor, 'utf8') > 5120) {
+    return { ok: false, error: 'bdiDetalhesJson excede o limite de 5 KB' };
+  }
+  try {
+    const parsed = JSON.parse(valor);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: 'bdiDetalhesJson deve conter um objeto JSON válido' };
+    }
+    return { ok: true, value: valor };
+  } catch {
+    return { ok: false, error: 'bdiDetalhesJson contém JSON inválido' };
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// GET /api/orcamentos — Lista todos + contadores por status
 // ─────────────────────────────────────────────────────────
 router.get('/', autenticar, async (req, res) => {
   try {
     const { status, clienteId, busca } = req.query;
     const empresaId = req.empresa.empresaId;
 
+    const statusFiltro = status !== undefined ? String(status).trim().toUpperCase() : '';
+    if (statusFiltro && !STATUS_ORCAMENTO.includes(statusFiltro)) {
+      return res.status(400).json({ error: 'Status inválido' });
+    }
+
     // Busca multi-palavra case-insensitive e sem acentos (compatível SQLite + PostgreSQL)
-    const todos = await prisma.orcamento.findMany({
+    const todosEmpresa = await prisma.orcamento.findMany({
       where: {
         empresaId,
-        ...(status    && { status }),
         ...(clienteId && { clienteId }),
       },
       include: {
@@ -200,9 +236,27 @@ router.get('/', autenticar, async (req, res) => {
       orderBy: { updatedAt: 'desc' },
     });
 
-    const data = busca && String(busca).trim()
-      ? todos.filter(o => correspondePalavras([o.nome, o.numeroOrcamento, o.cliente?.nome], busca))
-      : todos;
+    const filtradosBusca = busca && String(busca).trim()
+      ? todosEmpresa.filter(o => correspondePalavras([o.nome, o.numeroOrcamento, o.cliente?.nome], busca))
+      : todosEmpresa;
+
+    const contadoresStatus = {
+      TODOS: filtradosBusca.length,
+      RASCUNHO: 0,
+      ENVIADO: 0,
+      APROVADO: 0,
+      EM_OBRA: 0,
+      RECUSADO: 0,
+    };
+    for (const o of filtradosBusca) {
+      if (Object.prototype.hasOwnProperty.call(contadoresStatus, o.status)) {
+        contadoresStatus[o.status] += 1;
+      }
+    }
+
+    const data = statusFiltro
+      ? filtradosBusca.filter(o => o.status === statusFiltro)
+      : filtradosBusca;
 
     // Contar apenas itens nível 3 (composições reais) para cada orçamento
     const orcamentoIds = data.map(o => o.id);
@@ -229,7 +283,7 @@ router.get('/', autenticar, async (req, res) => {
       _count: { itens: mapaContagem[o.id] ?? 0 },
     }));
 
-    res.json({ data: dataCorrigida });
+    res.json({ data: dataCorrigida, contadoresStatus });
   } catch { res.status(500).json({ error: 'Erro ao listar orçamentos' }); }
 });
 
@@ -263,10 +317,32 @@ router.get('/:id', autenticar, [param('id').isUUID()], validate, async (req, res
 router.post('/', autenticar, [
   body('nome').notEmpty().withMessage('Nome é obrigatório'),
   body('tipoObra').optional().isIn(TIPOS_OBRA),
-  body('bdiPercentual').optional().isFloat({ min: 0, max: 100 }),
+  body('bdiPercentual').optional({ nullable: true }).isFloat({ min: 0, max: 200 }),
+  body('validadeDias').optional({ nullable: true }).isInt({ min: 1, max: 3650 }),
 ], validate, async (req, res) => {
   try {
-    const { clienteId, nome, tipoObra, estado, desonerado, bdiPercentual, observacoes, tipoPCI, enderecoObra, areaM2 } = req.body;
+    const {
+      clienteId,
+      nome,
+      tipoObra,
+      estado,
+      desonerado,
+      bdiPercentual,
+      bdiDetalhesJson,
+      observacoes,
+      validadeDias,
+      condicoesPagamento,
+      prazoExecucao,
+      tipoPCI,
+      enderecoObra,
+      areaM2,
+    } = req.body;
+
+    const validacaoBdi = validarBdiDetalhesJson(bdiDetalhesJson);
+    if (!validacaoBdi.ok) {
+      return res.status(400).json({ error: validacaoBdi.error });
+    }
+
     if (clienteId) {
       const clienteCheck = await prisma.cliente.findFirst({ where: { id: clienteId, empresaId: req.empresa.empresaId } });
       if (!clienteCheck) return res.status(403).json({ error: 'Acesso negado a este cliente' });
@@ -281,9 +357,13 @@ router.post('/', autenticar, [
         tipoObra:  tipoObra || 'NAO_DEFINIDO',
         estado:    estado || null,
         desonerado: desonerado ?? true,
-        bdiPercentual: bdiPercentual || null,
-        observacoes: observacoes || null,
-        enderecoObra: enderecoObra || null,
+        bdiPercentual: bdiPercentual !== undefined && bdiPercentual !== null && bdiPercentual !== '' ? Number(bdiPercentual) : null,
+        bdiDetalhesJson: validacaoBdi.value ?? null,
+        observacoes: sanitizarTextoOpcional(observacoes, 8000) ?? null,
+        validadeDias: validadeDias !== undefined && validadeDias !== null && validadeDias !== '' ? Number(validadeDias) : 30,
+        condicoesPagamento: sanitizarTextoOpcional(condicoesPagamento, 500) ?? null,
+        prazoExecucao: sanitizarTextoOpcional(prazoExecucao, 200) ?? null,
+        enderecoObra: sanitizarTextoOpcional(enderecoObra, 500) ?? null,
         areaM2: areaM2 ? Number(areaM2) : null,
         status: 'RASCUNHO',
         numeroOrcamento,
@@ -319,30 +399,66 @@ router.put('/:id', autenticar, [
   param('id').isUUID(),
   body('tipoObra').optional().isIn(TIPOS_OBRA),
   body('status').optional().isIn(STATUS_ORCAMENTO),
+  body('bdiPercentual').optional({ nullable: true }).isFloat({ min: 0, max: 200 }),
+  body('validadeDias').optional({ nullable: true }).isInt({ min: 1, max: 3650 }),
 ], validate, async (req, res) => {
   try {
     const existente = await verificarOrcamento(req.params.id, req.empresa.empresaId);
     if (!existente) return res.status(404).json({ error: 'Orçamento não encontrado' });
 
-    const { nome, clienteId, tipoObra, estado, desonerado, bdiPercentual, status, observacoes, enderecoObra, areaM2 } = req.body;
+    const {
+      nome,
+      clienteId,
+      tipoObra,
+      estado,
+      desonerado,
+      bdiPercentual,
+      bdiDetalhesJson,
+      status,
+      observacoes,
+      validadeDias,
+      condicoesPagamento,
+      prazoExecucao,
+      enderecoObra,
+      areaM2,
+    } = req.body;
+
+    const validacaoBdi = validarBdiDetalhesJson(bdiDetalhesJson);
+    if (!validacaoBdi.ok) {
+      return res.status(400).json({ error: validacaoBdi.error });
+    }
+
     if (clienteId) {
       const clienteCheck = await prisma.cliente.findFirst({ where: { id: clienteId, empresaId: req.empresa.empresaId } });
       if (!clienteCheck) return res.status(403).json({ error: 'Acesso negado a este cliente' });
     }
+
+    const dataUpdate = {
+      ...(nome          !== undefined && { nome }),
+      ...(clienteId     !== undefined && { clienteId }),
+      ...(tipoObra      !== undefined && { tipoObra }),
+      ...(estado        !== undefined && { estado }),
+      ...(desonerado    !== undefined && { desonerado }),
+      ...(status        !== undefined && { status }),
+      ...(observacoes   !== undefined && { observacoes: sanitizarTextoOpcional(observacoes, 8000) }),
+      ...(validadeDias  !== undefined && { validadeDias: validadeDias !== null && validadeDias !== '' ? Number(validadeDias) : null }),
+      ...(condicoesPagamento !== undefined && { condicoesPagamento: sanitizarTextoOpcional(condicoesPagamento, 500) }),
+      ...(prazoExecucao !== undefined && { prazoExecucao: sanitizarTextoOpcional(prazoExecucao, 200) }),
+      ...(enderecoObra  !== undefined && { enderecoObra: sanitizarTextoOpcional(enderecoObra, 500) }),
+      ...(areaM2        !== undefined && { areaM2: areaM2 ? Number(areaM2) : null }),
+    };
+
+    if (bdiPercentual !== undefined) {
+      dataUpdate.bdiPercentual = bdiPercentual !== null && bdiPercentual !== '' ? Number(bdiPercentual) : null;
+      // Regra de consistência: editar BDI manualmente sem detalhamento limpa bdiDetalhesJson
+      dataUpdate.bdiDetalhesJson = bdiDetalhesJson !== undefined ? validacaoBdi.value : null;
+    } else if (bdiDetalhesJson !== undefined) {
+      dataUpdate.bdiDetalhesJson = validacaoBdi.value;
+    }
+
     const orc = await prisma.orcamento.update({
       where: { id: req.params.id },
-      data: {
-        ...(nome          !== undefined && { nome }),
-        ...(clienteId     !== undefined && { clienteId }),
-        ...(tipoObra      !== undefined && { tipoObra }),
-        ...(estado        !== undefined && { estado }),
-        ...(desonerado    !== undefined && { desonerado }),
-        ...(bdiPercentual !== undefined && { bdiPercentual }),
-        ...(status        !== undefined && { status }),
-        ...(observacoes   !== undefined && { observacoes }),
-        ...(enderecoObra  !== undefined && { enderecoObra }),
-        ...(areaM2        !== undefined && { areaM2: areaM2 ? Number(areaM2) : null }),
-      },
+      data: dataUpdate,
       include: { cliente: { select: { id: true, nome: true } } },
     });
     if (bdiPercentual !== undefined) {
@@ -409,10 +525,14 @@ router.post('/:id/duplicar', autenticar, [param('id').isUUID()], validate, async
           estado:             original.estado,
           desonerado:         original.desonerado,
           bdiPercentual:      original.bdiPercentual,
+          bdiDetalhesJson:    original.bdiDetalhesJson,
           totalSemBdi:        original.totalSemBdi,
           totalComBdi:        original.totalComBdi,
           status:             'RASCUNHO',
           observacoes:        original.observacoes,
+          validadeDias:       original.validadeDias,
+          condicoesPagamento: original.condicoesPagamento,
+          prazoExecucao:      original.prazoExecucao,
           enderecoObra:       original.enderecoObra,
           areaM2:             original.areaM2,
           numeroOrcamento,
@@ -634,120 +754,6 @@ router.put('/:id/itens/:itemId', autenticar, [
 });
 
 // ─────────────────────────────────────────────────────────
-// POST /api/orcamentos/:id/duplicar — Duplicação transacional completa
-// Copia cabeçalho + todos os itens preservando hierarquia (nível 1 → 2 → 3)
-// ─────────────────────────────────────────────────────────
-router.post('/:id/duplicar', autenticar, [param('id').isUUID()], validate, async (req, res) => {
-  try {
-    const empresaId = req.empresa.empresaId;
-    const originalId = req.params.id;
-    const existe = await verificarOrcamento(originalId, empresaId);
-    if (!existe) return res.status(404).json({ error: 'Orçamento não encontrado' });
-
-    const anoAtual = new Date().getFullYear();
-    const batchSize = getBatchSize();
-
-    const resultado = await prisma.$transaction(async (tx) => {
-      const original = await tx.orcamento.findUnique({
-        where: { id: originalId },
-        include: {
-          itens: { orderBy: [{ nivel: 'asc' }, { ordem: 'asc' }] },
-        },
-      });
-      if (!original) return null;
-
-      // Calcula nome incremental único dentro da empresa
-      const nomeBase = original.nome.replace(/ \(cópia(?: \d+)?\)$/, '');
-      const existentes = await tx.orcamento.findMany({
-        where: { empresaId },
-        select: { nome: true },
-      });
-      const nomesSet = new Set(existentes.map(o => o.nome));
-      let nomeNovo = `${nomeBase} (cópia)`;
-      let sufixo = 2;
-      while (nomesSet.has(nomeNovo)) {
-        nomeNovo = `${nomeBase} (cópia ${sufixo})`;
-        sufixo++;
-      }
-
-      // Gera novo número sequencial dentro da transação
-      const contador = await tx.contadorOrcamento.upsert({
-        where:  { ano: anoAtual },
-        update: { ultimoSequencial: { increment: 1 } },
-        create: { ano: anoAtual, ultimoSequencial: 1 },
-      });
-      const numeroOrcamento = `${anoAtual}-${String(contador.ultimoSequencial).padStart(4, '0')}`;
-
-      const novoOrc = await tx.orcamento.create({
-        data: {
-          clienteId:          original.clienteId,
-          nome:               nomeNovo,
-          tipoObra:           original.tipoObra,
-          estado:             original.estado,
-          desonerado:         original.desonerado,
-          bdiPercentual:      original.bdiPercentual,
-          totalSemBdi:        original.totalSemBdi,
-          totalComBdi:        original.totalComBdi,
-          status:             'RASCUNHO',
-          observacoes:        original.observacoes,
-          enderecoObra:       original.enderecoObra,
-          areaM2:             original.areaM2,
-          numeroOrcamento,
-          empresaId,
-          mesReferenceSinapi: original.mesReferenceSinapi,
-          anoReferenceSinapi: original.anoReferenceSinapi,
-        },
-        include: { cliente: { select: { id: true, nome: true } } },
-      });
-
-      // Pré-gera UUIDs para manter integridade de parentId em lotes por nível
-      const mapaIds = new Map();
-      for (const item of original.itens) {
-        mapaIds.set(item.id, crypto.randomUUID());
-      }
-
-      const niveis = [1, 2, 3];
-      let qtdNivel3 = 0;
-      for (const nivel of niveis) {
-        const doNivel = original.itens
-          .filter(i => i.nivel === nivel)
-          .map(item => ({
-            id:             mapaIds.get(item.id),
-            orcamentoId:    novoOrc.id,
-            parentId:       item.parentId ? (mapaIds.get(item.parentId) ?? null) : null,
-            nivel:          item.nivel,
-            ordem:          item.ordem,
-            codigo:         item.codigo,
-            descricao:      item.descricao,
-            unidade:        item.unidade,
-            quantidade:     item.quantidade,
-            precoUnitario:  item.precoUnitario,
-            total:          item.total,
-            insumoId:       item.insumoId,
-            confiancaMatch: item.confiancaMatch,
-            scoreMatch:     item.scoreMatch,
-            pareadoAuto:    item.pareadoAuto,
-            origemWizard:   item.origemWizard,
-          }));
-        if (nivel === 3) qtdNivel3 = doNivel.length;
-
-        for (const chunk of chunkArray(doNivel, batchSize)) {
-          await tx.orcamentoItem.createMany({ data: chunk });
-        }
-      }
-
-      return { ...novoOrc, _count: { itens: qtdNivel3 } };
-    });
-
-    if (!resultado) return res.status(404).json({ error: 'Orçamento não encontrado' });
-    res.status(201).json(resultado);
-  } catch (err) {
-    console.error('[orcamentos POST /:id/duplicar]', err);
-    res.status(500).json({ error: 'Erro ao duplicar orçamento' });
-  }
-});
-
-// ─────────────────────────────────────────────────────────
 // DELETE /api/orcamentos/:id/itens/:itemId
 // ─────────────────────────────────────────────────────────
 router.delete('/:id/itens/:itemId', autenticar, [
@@ -769,34 +775,133 @@ router.delete('/:id/itens/:itemId', autenticar, [
 // ─────────────────────────────────────────────────────────
 // POST /api/orcamentos/:id/itens/reordenar
 // Body: { itens: [ { id, ordem } ] }
+// Suporta reordenação de capítulos (nível 1) ou itens (nível 3)
+// dentro do mesmo capítulo, com renumeração segura de prefixo para capítulos.
 // ─────────────────────────────────────────────────────────
 router.post('/:id/itens/reordenar', autenticar, [param('id').isUUID()], validate, async (req, res) => {
   try {
-    if (!await verificarOrcamento(req.params.id, req.empresa.empresaId)) {
+    const orcamentoId = req.params.id;
+    if (!await verificarOrcamento(orcamentoId, req.empresa.empresaId)) {
       return res.status(404).json({ error: 'Orçamento não encontrado' });
     }
 
     const { itens } = req.body;
-    if (!Array.isArray(itens)) return res.status(400).json({ error: 'itens deve ser array' });
-
-    const uniqueIds = [...new Set(itens.map(i => i?.id).filter(Boolean))];
-    if (uniqueIds.length !== itens.length) {
-      return res.status(400).json({ error: 'Lista de itens contém IDs inválidos ou duplicados' });
+    if (!Array.isArray(itens) || itens.length === 0) {
+      return res.status(400).json({ error: 'itens deve ser um array não vazio' });
     }
-    const count = await prisma.orcamentoItem.count({
-      where: { id: { in: uniqueIds }, orcamentoId: req.params.id },
+
+    const idsVistos = new Set();
+    const entradasValidas = [];
+    for (const entry of itens) {
+      const id = typeof entry?.id === 'string' ? entry.id.trim() : '';
+      const ordem = Number(entry?.ordem);
+      if (!id || idsVistos.has(id) || !Number.isInteger(ordem) || ordem < 0) {
+        return res.status(400).json({ error: 'Lista de itens contém IDs ou ordens inválidas' });
+      }
+      idsVistos.add(id);
+      entradasValidas.push({ id, ordem });
+    }
+
+    const uniqueIds = [...idsVistos];
+    const registros = await prisma.orcamentoItem.findMany({
+      where: { id: { in: uniqueIds }, orcamentoId },
+      select: { id: true, nivel: true, parentId: true, codigo: true, descricao: true },
     });
-    if (count !== uniqueIds.length) {
+    if (registros.length !== uniqueIds.length) {
       return res.status(403).json({ error: 'Um ou mais itens não pertencem a este orçamento' });
     }
 
-    await prisma.$transaction(
-      itens.map(({ id, ordem }) =>
-        prisma.orcamentoItem.updateMany({ where: { id, orcamentoId: req.params.id }, data: { ordem: Number(ordem) } })
-      )
-    );
-    res.json({ ok: true, atualizados: itens.length });
-  } catch { res.status(500).json({ error: 'Erro ao reordenar' }); }
+    const niveis = new Set(registros.map(r => r.nivel));
+    if (niveis.size !== 1) {
+      return res.status(400).json({ error: 'Todos os itens reordenados devem ter o mesmo nível hierárquico' });
+    }
+    const nivel = registros[0].nivel;
+    if (nivel !== 1 && nivel !== 3) {
+      return res.status(400).json({ error: 'Reordenação suportada apenas para capítulos (nível 1) ou itens (nível 3)' });
+    }
+
+    if (nivel === 3) {
+      // Verifica que todos os itens pertencem ao mesmo capítulo (ancestral nível 1)
+      const parentIds = [...new Set(registros.map(r => r.parentId).filter(Boolean))];
+      const pais = parentIds.length > 0
+        ? await prisma.orcamentoItem.findMany({
+            where: { id: { in: parentIds }, orcamentoId },
+            select: { id: true, nivel: true, parentId: true },
+          })
+        : [];
+      const mapaPais = new Map(pais.map(p => [p.id, p]));
+      const capitulosAncestrais = new Set(
+        registros.map(r => {
+          if (!r.parentId) return '__raiz__';
+          const pai = mapaPais.get(r.parentId);
+          if (!pai) return r.parentId;
+          return pai.nivel === 2 && pai.parentId ? pai.parentId : pai.id;
+        })
+      );
+      if (capitulosAncestrais.size > 1) {
+        return res.status(400).json({ error: 'Todos os itens reordenados devem pertencer ao mesmo capítulo' });
+      }
+
+      await prisma.$transaction([
+        ...entradasValidas.map(({ id, ordem }) =>
+          prisma.orcamentoItem.update({
+            where: { id },
+            data: { ordem },
+          })
+        ),
+        prisma.orcamento.update({
+          where: { id: orcamentoId },
+          data: { updatedAt: new Date() },
+        }),
+      ]);
+
+      return res.json({ ok: true, atualizados: entradasValidas.length, nivel: 3 });
+    }
+
+    // Nível 1: reordena capítulos e renumera prefixos numéricos automaticamente
+    await prisma.$transaction(async (tx) => {
+      for (const { id, ordem } of entradasValidas) {
+        await tx.orcamentoItem.update({
+          where: { id },
+          data: { ordem },
+        });
+      }
+
+      const todosCapitulos = await tx.orcamentoItem.findMany({
+        where: { orcamentoId, nivel: 1 },
+        orderBy: [{ ordem: 'asc' }, { createdAt: 'asc' }],
+        select: { id: true, codigo: true, descricao: true, ordem: true },
+      });
+
+      for (let idx = 0; idx < todosCapitulos.length; idx++) {
+        const cap = todosCapitulos[idx];
+        const prefixo = String(idx + 1).padStart(2, '0');
+        const dataCap = { ordem: idx };
+
+        if (typeof cap.codigo === 'string' && /^\d+$/.test(cap.codigo.trim())) {
+          dataCap.codigo = prefixo;
+        }
+        if (typeof cap.descricao === 'string' && /^\d{1,2}(\s*[-–.]\s*)/.test(cap.descricao)) {
+          dataCap.descricao = cap.descricao.replace(/^\d{1,2}(\s*[-–.]\s*)/, `${prefixo}$1`);
+        }
+
+        await tx.orcamentoItem.update({
+          where: { id: cap.id },
+          data: dataCap,
+        });
+      }
+
+      await tx.orcamento.update({
+        where: { id: orcamentoId },
+        data: { updatedAt: new Date() },
+      });
+    });
+
+    res.json({ ok: true, atualizados: entradasValidas.length, nivel: 1 });
+  } catch (err) {
+    console.error('[orcamentos POST /:id/itens/reordenar]', err);
+    res.status(500).json({ error: 'Erro ao reordenar' });
+  }
 });
 
 // ─────────────────────────────────────────────────────────

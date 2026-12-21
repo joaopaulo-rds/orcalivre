@@ -92,8 +92,9 @@ export function useAtualizarOrcamento(orcamentoId: string) {
       qc.setQueryData(KEYS.orcamento(orcamentoId), (old: any) =>
         old ? { ...old, ...updated } : old
       );
-      // Resumo precisa recalcular (BDI pode ter mudado)
+      // Resumo precisa recalcular (BDI pode ter mudado) e lista reflete status/BDI/nome
       qc.invalidateQueries({ queryKey: KEYS.resumo(orcamentoId) });
+      qc.invalidateQueries({ queryKey: KEYS.orcamentos });
     },
   });
 }
@@ -254,7 +255,9 @@ export function useReordenarItens(orcamentoId: string) {
   return useMutation({
     mutationFn: (itens: Array<{ id: string; ordem: number }>) =>
       orcamentosApi.reordenarItens(orcamentoId, itens),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEYS.orcamento(orcamentoId) });
+      qc.invalidateQueries({ queryKey: KEYS.resumo(orcamentoId) });
+    },
   });
 }

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRelatorioCache } from '../../hooks/useRelatorioCache';
 import RelatorioCabecalhoClean from './RelatorioCabecalhoClean';
 import RelatorioAssinaturas from './RelatorioAssinaturas';
+import RelatorioObservacoes from './RelatorioObservacoes';
 import {
   fmtBRL,
   fmtDataCache,
@@ -221,22 +222,7 @@ export default function ResumoPorCapituloView({ orc, versaoSinapi, empresa, onVo
 
           {/* Observações */}
           <div className="rpt-assinatura-bar">
-            <div className="rpt-footer-box obs">
-              <div className="rpt-footer-title">Observações</div>
-              <ul className="rpt-obs-lista">
-                <li>
-                  Orçamento elaborado com base na tabela SINAPI {sinapiStr}{' '}
-                  ({orc.estado ?? 'BR'}), modalidade {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
-                </li>
-                <li>BDI de {bdi.toFixed(2).replace('.', ',')}% calculado conforme metodologia TCU.</li>
-                <li>Preços sujeitos a reajuste conforme variação do INCC.</li>
-                <li>Quantitativos baseados em projeto fornecido pelo cliente.</li>
-                <li>Não inclui custos de projeto, regularização ou licenças.</li>
-              </ul>
-              <div className="rpt-validade">
-                Validade desta proposta: 30 dias a partir da data de emissão.
-              </div>
-            </div>
+            <RelatorioObservacoes orc={orc} sinapiStr={sinapiStr} />
           </div>
 
           {/* Assinaturas */}

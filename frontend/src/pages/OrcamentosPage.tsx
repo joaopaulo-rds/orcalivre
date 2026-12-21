@@ -11,6 +11,7 @@ import { pdf } from '@react-pdf/renderer';
 import { orcamentosApi, clientesApi, cubApi } from '../lib/api';
 import type { Orcamento, StatusOrcamento, TipoObra, EstimativaCub, EstimativaParametrosCub, Cliente } from '../lib/api';
 import EstimativaCubPDF from '../components/calculadora/EstimativaCubPDF';
+import StatusOrcamentoBadge, { STATUS_LIST } from '../components/orcamento/StatusOrcamentoBadge';
 import { useEmpresaPerfil } from '../hooks/useEmpresaPerfil';
 import type { ProjetoPadrao, CalculadoraResultado, CalculadoraInput } from '../types/cub';
 
@@ -29,13 +30,6 @@ const TIPOS_OBRA: Array<{ value: TipoObra; label: string }> = [
   { value: 'GALPAO',       label: 'Galpão'       },
   { value: 'REFORMA',      label: 'Reforma'      },
 ];
-
-const STATUS_CONFIG: Record<StatusOrcamento, { label: string; cls: string }> = {
-  RASCUNHO:  { label: 'Rascunho',  cls: 'status-rascunho' },
-  APROVADO:  { label: 'Aprovado',  cls: 'status-aprovado' },
-  ENVIADO:   { label: 'Enviado',   cls: 'status-enviado'  },
-  ARQUIVADO: { label: 'Arquivado', cls: 'status-arquivado'},
-};
 
 const TIPO_LABEL: Record<TipoObra, string> = {
   CASA:        'Casa',
@@ -343,6 +337,10 @@ function EditarOrcamentoModal({ orcamento, clientes, onClose, onSalvo }: EditarO
   const [areaM2, setAreaM2] = useState((orcamento as Orcamento & { areaM2?: number | null }).areaM2 ? String((orcamento as Orcamento & { areaM2?: number | null }).areaM2) : '');
   const [estado, setEstado] = useState(orcamento.estado || 'GO');
   const [desonerado, setDesonerado] = useState(orcamento.desonerado ?? false);
+  const [validadeDias, setValidadeDias] = useState(String(orcamento.validadeDias ?? 30));
+  const [prazoExecucao, setPrazoExecucao] = useState(orcamento.prazoExecucao || '');
+  const [condicoesPagamento, setCondicoesPagamento] = useState(orcamento.condicoesPagamento || '');
+  const [observacoes, setObservacoes] = useState(orcamento.observacoes || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -353,6 +351,7 @@ function EditarOrcamentoModal({ orcamento, clientes, onClose, onSalvo }: EditarO
     setLoading(true);
     setError('');
     try {
+      const valDiasNum = parseInt(validadeDias, 10);
       await orcamentosApi.atualizar(orcamento.id, {
         nome: nome.trim(),
         clienteId: clienteId || null,
@@ -360,6 +359,10 @@ function EditarOrcamentoModal({ orcamento, clientes, onClose, onSalvo }: EditarO
         areaM2: areaM2 ? parseFloat(areaM2) : null,
         estado,
         desonerado,
+        validadeDias: Number.isFinite(valDiasNum) && valDiasNum > 0 ? valDiasNum : 30,
+        prazoExecucao: prazoExecucao.trim() || null,
+        condicoesPagamento: condicoesPagamento.trim() || null,
+        observacoes: observacoes.trim() || null,
       } as unknown as Partial<Orcamento>);
       onSalvo();
       onClose();
@@ -494,6 +497,68 @@ function EditarOrcamentoModal({ orcamento, clientes, onClose, onSalvo }: EditarO
                 style={{ width: '100%', paddingRight: 36 }}
               />
               <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: 13 }}>m²</span>
+            </div>
+          </div>
+
+          {/* Proposta e Observações */}
+          <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#025a6e', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Proposta e Observações (Relatórios)
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 12 }}>
+              <div>
+                <label style={{ fontSize: 11, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Validade (dias)
+                </label>
+                <input
+                  className="form-input"
+                  type="number"
+                  min="1"
+                  max="3650"
+                  value={validadeDias}
+                  onChange={e => setValidadeDias(e.target.value)}
+                  style={{ marginTop: 5, width: '100%' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: 11, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Prazo de execução
+                </label>
+                <input
+                  className="form-input"
+                  type="text"
+                  value={prazoExecucao}
+                  onChange={e => setPrazoExecucao(e.target.value)}
+                  placeholder="Ex: 6 meses"
+                  style={{ marginTop: 5, width: '100%' }}
+                />
+              </div>
+            </div>
+            <div>
+              <label style={{ fontSize: 11, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Condições de pagamento
+              </label>
+              <input
+                className="form-input"
+                type="text"
+                value={condicoesPagamento}
+                onChange={e => setCondicoesPagamento(e.target.value)}
+                placeholder="Ex: 30% entrada + medições quinzenais"
+                style={{ marginTop: 5, width: '100%' }}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: 11, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Observações (1 tópico por linha)
+              </label>
+              <textarea
+                className="form-input"
+                rows={3}
+                value={observacoes}
+                onChange={e => setObservacoes(e.target.value)}
+                placeholder="Deixe em branco para usar as notas técnicas padrão..."
+                style={{ marginTop: 5, width: '100%', resize: 'vertical' }}
+              />
             </div>
           </div>
 
@@ -941,6 +1006,10 @@ export default function OrcamentosPage() {
   const filtroClienteId   = searchParams.get('clienteId')   ?? undefined;
   const filtroClienteNome = searchParams.get('clienteNome') ?? undefined;
 
+  // Filtro por status
+  const [filtroStatus, setFiltroStatus] = useState<'' | StatusOrcamento>('');
+  const [atualizandoStatusId, setAtualizandoStatusId] = useState<string | null>(null);
+
   // Busca com debounce de 400ms
   const [buscaInput, setBuscaInput] = useState('');
   const [buscaDebounced, setBuscaDebounced] = useState('');
@@ -950,15 +1019,37 @@ export default function OrcamentosPage() {
   }, [buscaInput]);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['orcamentos', filtroClienteId, buscaDebounced],
+    queryKey: ['orcamentos', filtroClienteId, buscaDebounced, filtroStatus],
     queryFn:  () => orcamentosApi.listar({
       ...(filtroClienteId  && { clienteId: filtroClienteId }),
       ...(buscaDebounced   && { busca: buscaDebounced }),
+      ...(filtroStatus     && { status: filtroStatus }),
     }),
     staleTime: 0,
   });
 
   const orcamentos: Orcamento[] = data?.data ?? [];
+  const contadores = data?.contadoresStatus ?? {
+    TODOS: orcamentos.length,
+    RASCUNHO: 0,
+    ENVIADO: 0,
+    APROVADO: 0,
+    EM_OBRA: 0,
+    RECUSADO: 0,
+  };
+
+  async function handleAlterarStatus(orc: Orcamento, novoStatus: StatusOrcamento) {
+    setAtualizandoStatusId(orc.id);
+    try {
+      await orcamentosApi.atualizar(orc.id, { status: novoStatus });
+      qc.invalidateQueries({ queryKey: ['orcamentos'] });
+      addToast(`Status atualizado para ${STATUS_LIST.find(s => s.value === novoStatus)?.label ?? novoStatus}`, 'success');
+    } catch (err) {
+      addToast(err instanceof Error ? err.message : 'Erro ao atualizar status', 'error');
+    } finally {
+      setAtualizandoStatusId(null);
+    }
+  }
 
   const handleRowClick = useCallback((id: string) => {
     navigate(`/orcamentos/${id}`);
@@ -1005,8 +1096,8 @@ export default function OrcamentosPage() {
       {/* Conteúdo — sem overflow próprio, scroll via AppShell .main */}
       <div className="orc-content">
 
-        {/* Campo de busca */}
-        <div style={{ marginBottom: 16 }}>
+        {/* Campo de busca + Filtro de Status */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
           <input
             type="text"
             value={buscaInput}
@@ -1014,6 +1105,36 @@ export default function OrcamentosPage() {
             placeholder="Buscar por Nº, nome ou cliente..."
             className="orc-search-input"
           />
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <button
+              type="button"
+              className={`status-pill${filtroStatus === '' ? ' ativo' : ''}`}
+              onClick={() => setFiltroStatus('')}
+            >
+              <span>Todos</span>
+              <span className="status-pill-count">{contadores.TODOS}</span>
+            </button>
+            {STATUS_LIST.map(st => {
+              const ativo = filtroStatus === st.value;
+              const qtd = contadores[st.value] ?? 0;
+              return (
+                <button
+                  key={st.value}
+                  type="button"
+                  className={`status-pill${ativo ? ' ativo' : ''}`}
+                  onClick={() => setFiltroStatus(st.value)}
+                  style={ativo ? { background: st.bg, borderColor: st.border, color: st.color } : undefined}
+                >
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: st.dot, flexShrink: 0 }} />
+                  <span>{st.label}</span>
+                  <span className="status-pill-count" style={ativo ? { background: 'rgba(255,255,255,0.7)', color: st.color } : undefined}>
+                    {qtd}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {isLoading && <TableSkeleton />}
@@ -1032,13 +1153,23 @@ export default function OrcamentosPage() {
         {!isLoading && !isError && orcamentos.length === 0 && (
           <div className="orc-empty">
             <div className="orc-empty-icon">📋</div>
-            <div className="orc-empty-title">Nenhum orçamento ainda</div>
-            <div className="orc-empty-sub">
-              Crie o primeiro orçamento para começar a estimar sua obra
+            <div className="orc-empty-title">
+              {filtroStatus ? 'Nenhum orçamento com este status' : 'Nenhum orçamento ainda'}
             </div>
-            <button className="btn btn-primary" onClick={() => setShowModal(true)}>
-              + Criar primeiro orçamento
-            </button>
+            <div className="orc-empty-sub">
+              {filtroStatus
+                ? 'Tente selecionar outro status ou limpe o filtro para ver todos'
+                : 'Crie o primeiro orçamento para começar a estimar sua obra'}
+            </div>
+            {filtroStatus ? (
+              <button className="btn btn-outline" onClick={() => setFiltroStatus('')}>
+                Mostrar todos os status
+              </button>
+            ) : (
+              <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+                + Criar primeiro orçamento
+              </button>
+            )}
           </div>
         )}
 
@@ -1050,6 +1181,7 @@ export default function OrcamentosPage() {
                   <th style={{ width: 110, whiteSpace: 'nowrap' }}>Nº Orça.</th>
                   <th>Nome</th>
                   <th>Cliente</th>
+                  <th style={{ width: 130, whiteSpace: 'nowrap' }}>Status</th>
                   <th style={{ whiteSpace: 'nowrap' }}>Data Mod.</th>
                   <th className="right">Total com BDI</th>
                   <th style={{ width: 48 }}></th>
@@ -1074,6 +1206,16 @@ export default function OrcamentosPage() {
                     <td>
                       <div className="orc-td orc-cliente">
                         {orc.cliente?.nome ?? <span className="orc-empty-cell">—</span>}
+                      </div>
+                    </td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <div className="orc-td">
+                        <StatusOrcamentoBadge
+                          status={orc.status}
+                          onChange={(novoStatus) => handleAlterarStatus(orc, novoStatus)}
+                          disabled={atualizandoStatusId === orc.id}
+                          size="sm"
+                        />
                       </div>
                     </td>
                     <td>
@@ -1278,6 +1420,11 @@ const PAGE_CSS = `
   .orc-menu-danger:hover { background:#fee2e2; }
   .orc-search-input { width:100%; max-width:480px; padding:9px 14px; border:1px solid var(--slate-200); border-radius:8px; font-size:13px; color:var(--slate-800); background:white; outline:none; font-family:'DM Sans',sans-serif; transition:border-color .15s, box-shadow .15s; }
   .orc-search-input:focus { border-color:var(--brand-400); box-shadow:0 0 0 3px rgba(5,136,166,.1); }
+  .status-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; border:1px solid var(--slate-200); background:white; color:var(--slate-600); font-size:12px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .12s; white-space:nowrap; }
+  .status-pill:hover { border-color:var(--slate-300); background:var(--slate-50); }
+  .status-pill.ativo { border-color:var(--brand-300); background:var(--brand-50); color:var(--brand-800); }
+  .status-pill-count { font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px; background:var(--slate-100); color:var(--slate-500); font-family:'DM Mono',monospace; }
+  .status-pill.ativo .status-pill-count { background:rgba(5,136,166,.15); color:var(--brand-800); }
   .orc-numero { font-family:'DM Mono',monospace; font-size:12px; font-weight:600; color:var(--brand-700); background:var(--brand-50); padding:2px 7px; border-radius:5px; white-space:nowrap; letter-spacing:.02em; }
   .toast-container { position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
   .toast { display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:10px; font-size:13px; font-weight:500; color:white; box-shadow:0 4px 16px rgba(0,0,0,.2); pointer-events:auto; animation:toast-in .2s ease; min-width:260px; max-width:380px; }

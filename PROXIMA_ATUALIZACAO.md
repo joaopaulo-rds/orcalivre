@@ -15,7 +15,7 @@
 ### Release `v1.1.0` (7 Etapas Sequenciais)
 - [x] **Etapa 1** — Identidade Visual: Nova Logo Oficial (Opção D), Ícone do Windows, Sidebar e Padronização Visual + Polimentos Iniciais
 - [x] **Etapa 2** — Banco de Dados Dual (`v1.1.0` + Auto-Migração SQLite), Perfil Profissional ("Minha Conta") e Relatórios White-Label Clean
-- [ ] **Etapa 3** — Editor de Orçamento Pro: Calculadora BDI (TCU), Observações/Validade Editáveis, Reordenação (`↑/↓`) e Status do Orçamento
+- [x] **Etapa 3** — Editor de Orçamento Pro: Calculadora BDI (TCU), Observações/Validade Editáveis, Reordenação (`↑/↓`) e Status do Orçamento
 - [ ] **Etapa 4** — Exportações Avançadas: Excel Dedicado por Relatório (com Planilha de Cotação) e Cronograma Físico-Financeiro (PDF e Excel)
 - [ ] **Etapa 5** — Compartilhamento de Orçamento Editável (Exportar e Importar arquivo `.orcalivre`)
 - [ ] **Etapa 6** — Automação SINAPI & CUB (Zero PowerShell: GitHub Releases, Upload `.zip` da Caixa e Exportação de Pacotes)
@@ -204,49 +204,49 @@
 > **Objetivo:** Entregar 4 melhorias de alta produtividade diretamente no fluxo de criação e edição de orçamentos, reaproveitando os campos já preparados no banco na Etapa 2.
 
 ### 3.1 Calculadora Interativa de BDI (Fórmula Oficial TCU — Acórdão 2622/2013)
-- [ ] **Backend (`backend/routes/bdi.js` + `backend/routes/orcamentos.js`):**
+- [x] **Backend (`backend/routes/bdi.js` + `backend/routes/orcamentos.js`):**
   - Corrigir a fórmula oficial em `backend/routes/bdi.js` para incluir **Tributos (`I`)** conforme Acórdão TCU 2622/2013:
     $$\text{BDI} = \left[\frac{(1 + AC + S + R + G) \times (1 + DF) \times (1 + L)}{1 - I} - 1\right] \times 100$$
   - Atualizar `GET /api/bdi/referencias` com perfis oficiais: **Construção de Edifícios** (padrão), **Reforma / Obra Pequena**, **Fornecimento de Materiais/Equipamentos** e faixas min/médio/máx recomendadas pelo TCU para cada componente (`AC`, `S+G`, `R`, `DF`, `L`, `I`).
   - Em `PUT /api/orcamentos/:id`, aceitar e persistir `bdiDetalhesJson` junto com `bdiPercentual` (e limpar `bdiDetalhesJson = null` se o usuário digitar um BDI manual solto diretamente na Infobar, evitando divergência entre percentual e detalhamento).
-- [ ] **Frontend (`OrcamentoPage.tsx` + novo componente `ModalCalculadoraBDI.tsx`):**
+- [x] **Frontend (`OrcamentoPage.tsx` + novo componente `ModalCalculadoraBDI.tsx`):**
   - Na barra financeira (Infobar) de `OrcamentoPage.tsx`, no bloco **`BDI (%)`**, manter o clique direto para edição rápida e adicionar um botão discreto **`Calcular TCU`** ao lado.
   - **Modal `ModalCalculadoraBDI` (cabeçalho gradiente azul-petróleo):**
     - Seletor rápido de perfis pré-prontos (`Construção de Edifícios`, `Reforma`, `Fornecimento`, `Personalizado`).
     - Campos numéricos com dica da faixa recomendada TCU ao lado: `AC` (Administração Central), `S` (Seguro), `G` (Garantia), `R` (Risco), `DF` (Despesas Financeiras), `L` (Lucro) e Tributos (`PIS`, `COFINS`, `ISS` + checkbox automático de **`CPRB 4,5%`** pré-marcado quando `orcamento.desonerado === true`).
     - Cálculo em tempo real mostrando a fórmula preenchida, o **BDI final (%)** em destaque e botão **`Aplicar ao Orçamento`** (salva `bdiPercentual` e `bdiDetalhesJson` e recalcula totais).
-- [ ] **Integração com Relatórios (`RelatorioAnaliticoView.tsx` e demais views que exibem BDI):**
+- [x] **Integração com Relatórios (`RelatorioAnaliticoView.tsx` e demais views que exibem BDI):**
   - Quando `orcamento.bdiDetalhesJson` existir, exibir no quadro **`RESUMO DO BDI APLICADO`** a tabela real com cada parcela (`AC`, `S+G`, `R`, `DF`, `L`, `Tributos` e o BDI final); quando for BDI digitado manualmente (`null`), exibir apenas Custo Direto, Percentual de BDI, Valor do BDI e Total com BDI.
 
 ### 3.2 Observações, Validade e Condições de Pagamento Editáveis por Orçamento
-- [ ] **Backend (`backend/routes/orcamentos.js`):**
+- [x] **Backend (`backend/routes/orcamentos.js`):**
   - Garantir que `POST /api/orcamentos` e `PUT /api/orcamentos/:id` aceitem e retornem `observacoes`, `validadeDias`, `condicoesPagamento` e `prazoExecucao`.
-- [ ] **Frontend (`OrcamentoPage.tsx` + `OrcamentosPage.tsx` + novo componente `ModalObservacoesOrcamento.tsx`):**
+- [x] **Frontend (`OrcamentoPage.tsx` + `OrcamentosPage.tsx` + novo componente `ModalObservacoesOrcamento.tsx`):**
   - Adicionar botão **`Observações`** na `.topbar-actions` de `OrcamentoPage.tsx` (e também opção no modal "Editar informações" de `OrcamentosPage.tsx`).
   - **Modal `ModalObservacoesOrcamento` (cabeçalho gradiente azul-petróleo):**
     - **Validade da proposta (dias):** campo numérico (padrão `30`) com botões de atalho rápido `15`, `30`, `60`.
     - **Condições de pagamento (opcional):** campo de texto livre (ex.: *"30% entrada + medições quinzenais"*).
     - **Prazo estimado de execução (opcional):** campo de texto (ex.: *"6 meses"*), com botão opcional *"Puxar do cronograma"* quando o orçamento já tiver cronograma gerado.
     - **Observações / Notas da Proposta:** textarea multilinha (1 tópico por linha), iniciada com as notas técnicas padrão (SINAPI, BDI, INCC, quantitativos de projeto, exclusão de licenças) caso esteja vazia, com botão **`Restaurar padrão`**.
-- [ ] **Integração com Relatórios:**
+- [x] **Integração com Relatórios:**
   - O card `OBSERVAÇÕES` dos relatórios passa a renderizar as linhas reais de `orcamento.observacoes` (fallback para o texto padrão se `null`), exibe **Condições de Pagamento** e **Prazo de Execução** somente se preenchidos, e mostra `Validade desta proposta: {validadeDias} dias a partir da data de emissão.`
 
 ### 3.3 Reordenação de Capítulos e Itens na Planilha (`↑ / ↓`)
-- [ ] **Backend (`backend/routes/orcamentos.js`):**
+- [x] **Backend (`backend/routes/orcamentos.js`):**
   - Revisar e garantir que `POST /api/orcamentos/:id/itens/reordenar` suporte com segurança (validando pertencimento a `:id` e `empresaId`) tanto reordenação de **capítulos (nível 1)** quanto de **itens (nível 3)** dentro do mesmo capítulo/grupo, atualizando a coluna `ordem` em transação e, para capítulos, renumerando o prefixo numérico (`01`, `02`, `03`...) quando aplicável.
-- [ ] **Frontend (`OrcamentoPage.tsx`):**
+- [x] **Frontend (`OrcamentoPage.tsx`):**
   - Em cada **linha de Capítulo:** adicionar 2 botões discretos **`↑`** e **`↓`** (desabilitados no primeiro/último capítulo) para mover o capítulo inteiro junto com seus itens.
   - Em cada **linha de Item:** adicionar 2 botões discretos **`↑`** e **`↓`** na coluna de ações (desabilitados no primeiro/último item do capítulo) para reordenar instantaneamente sem atrapalhar a edição inline de quantidade ou descrição.
 
 ### 3.4 Gestão Visual de Status do Orçamento
-- [ ] **Status suportados (usando a coluna `Orcamento.status` já existente):**
+- [x] **Status suportados (usando a coluna `Orcamento.status` já existente):**
   - `RASCUNHO` (*Rascunho* — cinza)
   - `ENVIADO` (*Enviado* — azul-petróleo claro)
   - `APROVADO` (*Aprovado* — verde)
   - `EM_OBRA` (*Em Obra* — âmbar)
   - `RECUSADO` (*Recusado* — vermelho suave)
-- [ ] **Backend (`backend/routes/orcamentos.js`):** validar `status` na whitelist acima em `PUT /api/orcamentos/:id` e permitir filtro opcional `?status=...` em `GET /api/orcamentos`.
-- [ ] **Frontend (`OrcamentosPage.tsx` + `OrcamentoPage.tsx`):**
+- [x] **Backend (`backend/routes/orcamentos.js`):** validar `status` na whitelist acima em `PUT /api/orcamentos/:id` e permitir filtro opcional `?status=...` em `GET /api/orcamentos`.
+- [x] **Frontend (`OrcamentosPage.tsx` + `OrcamentoPage.tsx`):**
   - Em `OrcamentosPage.tsx`: adicionar **barra de pílulas de filtro por status** com contadores (`Todos`, `Rascunho`, `Enviado`, `Aprovado`, `Em Obra`, `Recusado`) logo abaixo da busca + **badge clicável** em cada orçamento que abre dropdown para trocar o status em 1 clique (sem abrir modal).
   - Em `OrcamentoPage.tsx`: exibir a mesma **badge clicável de status** ao lado do número do orçamento (`2026-0001`) na `.topbar`.
   - **Regra:** status interno **nunca** é impresso nos relatórios entregues ao cliente.

@@ -267,10 +267,12 @@ const CSS = `
 
   /* ── Status badges ───────────────────────────────────── */
   .status-badge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600; }
-  .status-rascunho  { background:var(--amber-100); color:var(--amber-600); }
-  .status-aprovado  { background:var(--green-100);  color:var(--green-600);  }
-  .status-enviado   { background:var(--brand-100);  color:var(--brand-800);  }
-  .status-arquivado { background:var(--slate-100);  color:var(--slate-500);  }
+  .status-rascunho  { background:#f1f5f9; color:#475569; }
+  .status-enviado   { background:#e8f7fa; color:#025a6e; }
+  .status-aprovado  { background:#dcfce7; color:#15803d; }
+  .status-em-obra   { background:#fef3c7; color:#b45309; }
+  .status-recusado  { background:#fee2e2; color:#b91c1c; }
+  .status-arquivado { background:var(--slate-100); color:var(--slate-500); }
   .status-dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
 
   /* ── Skeleton ────────────────────────────────────────── */

@@ -2,6 +2,8 @@
 import { Fragment } from 'react';
 import RelatorioCabecalhoClean from './RelatorioCabecalhoClean';
 import RelatorioAssinaturas from './RelatorioAssinaturas';
+import RelatorioObservacoes from './RelatorioObservacoes';
+import { formatarPctBr, getCprbPercentual, parseBdiDetalhes } from '../../lib/bdi';
 import {
   fmtBRL,
   formatarRodapeClean,
@@ -31,6 +33,8 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, empresa, onV
   const sinapiStr  = versaoSinapi
     ? `${String(versaoSinapi.mes).padStart(2, '0')}/${versaoSinapi.ano}`
     : '—';
+  const bdiDetalhes = parseBdiDetalhes(orc.bdiDetalhesJson);
+  const cprbVal = bdiDetalhes ? getCprbPercentual(bdiDetalhes.cprb) : 0;
 
   return (
     <div className="rpt-print-root" style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
@@ -243,22 +247,7 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, empresa, onV
               </div>
 
               {/* Card de observações */}
-              <div className="rpt-footer-box obs">
-                <div className="rpt-footer-title">Observações</div>
-                <ul className="rpt-obs-lista">
-                  <li>
-                    Orçamento elaborado com base na tabela SINAPI {sinapiStr}{' '}
-                    ({orc.estado ?? 'BR'}), modalidade {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
-                  </li>
-                  <li>BDI de {bdi.toFixed(2).replace('.', ',')}% calculado conforme metodologia TCU.</li>
-                  <li>Preços sujeitos a reajuste conforme variação do INCC.</li>
-                  <li>Quantitativos baseados em projeto fornecido pelo cliente.</li>
-                  <li>Não inclui custos de projeto, regularização ou licenças.</li>
-                </ul>
-                <div className="rpt-validade">
-                  Validade desta proposta: 30 dias a partir da data de emissão.
-                </div>
-              </div>
+              <RelatorioObservacoes orc={orc} sinapiStr={sinapiStr} />
 
             </div>
 
@@ -273,16 +262,53 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, empresa, onV
                   </tr>
                 </thead>
                 <tbody>
+                  {bdiDetalhes && (
+                    <>
+                      <tr>
+                        <td>Administração Central (AC)</td>
+                        <td className="right">{formatarPctBr(bdiDetalhes.ac)}</td>
+                      </tr>
+                      <tr>
+                        <td>Seguro e Garantia (S+G)</td>
+                        <td className="right">{formatarPctBr(bdiDetalhes.s + bdiDetalhes.g)}</td>
+                      </tr>
+                      <tr>
+                        <td>Risco (R)</td>
+                        <td className="right">{formatarPctBr(bdiDetalhes.r)}</td>
+                      </tr>
+                      <tr>
+                        <td>Despesas Financeiras (DF)</td>
+                        <td className="right">{formatarPctBr(bdiDetalhes.df)}</td>
+                      </tr>
+                      <tr>
+                        <td>Lucro (L)</td>
+                        <td className="right">{formatarPctBr(bdiDetalhes.l)}</td>
+                      </tr>
+                      <tr>
+                        <td>
+                          Tributos (PIS {formatarPctBr(bdiDetalhes.pis)} · COFINS {formatarPctBr(bdiDetalhes.cofins)} · ISS {formatarPctBr(bdiDetalhes.iss)}
+                          {cprbVal > 0 ? ` · CPRB ${formatarPctBr(cprbVal)}` : ''})
+                        </td>
+                        <td className="right">{formatarPctBr(bdiDetalhes.tributos)}</td>
+                      </tr>
+                      <tr style={{ background: '#f8fafc', fontWeight: 600 }}>
+                        <td>BDI Calculado (TCU)</td>
+                        <td className="right">{bdi.toFixed(2).replace('.', ',')}%</td>
+                      </tr>
+                    </>
+                  )}
                   <tr>
                     <td>Custo Direto (sem BDI)</td>
                     <td className="right">{fmtBRL(totalSemBdi)}</td>
                   </tr>
-                  <tr>
-                    <td>Percentual de BDI aplicado</td>
-                    <td className="right" style={{ color: '#0f172a', fontWeight: 600 }}>
-                      {bdi.toFixed(2).replace('.', ',')}%
-                    </td>
-                  </tr>
+                  {!bdiDetalhes && (
+                    <tr>
+                      <td>Percentual de BDI aplicado</td>
+                      <td className="right" style={{ color: '#0f172a', fontWeight: 600 }}>
+                        {bdi.toFixed(2).replace('.', ',')}%
+                      </td>
+                    </tr>
+                  )}
                   <tr>
                     <td>Valor do BDI</td>
                     <td className="right">{fmtBRL(valorBdi)}</td>

@@ -58,8 +58,17 @@ api.interceptors.response.use(
 // ═══════════════════════════════════════════════════════════
 
 export type TipoObra       = 'GALPAO' | 'CASA' | 'REFORMA' | 'EDIFICIO' | 'NAO_DEFINIDO';
-export type StatusOrcamento = 'RASCUNHO' | 'APROVADO' | 'ENVIADO' | 'ARQUIVADO';
+export type StatusOrcamento = 'RASCUNHO' | 'ENVIADO' | 'APROVADO' | 'EM_OBRA' | 'RECUSADO';
 export type FonteInsumo    = 'SINAPI' | 'TCPO' | 'MANUAL' | 'COMPOSICAO';
+
+export type ContadoresStatusOrcamento = {
+  TODOS: number;
+  RASCUNHO: number;
+  ENVIADO: number;
+  APROVADO: number;
+  EM_OBRA: number;
+  RECUSADO: number;
+};
 
 // ─── Cliente ───────────────────────────────────────────────
 export interface Cliente {
@@ -167,10 +176,14 @@ export interface Orcamento {
   estado: string | null;
   desonerado: boolean;
   bdiPercentual: number | null;
+  bdiDetalhesJson?: string | null;
   totalSemBdi: number | null;
   totalComBdi: number | null;
   status: StatusOrcamento;
   observacoes: string | null;
+  validadeDias?: number | null;
+  condicoesPagamento?: string | null;
+  prazoExecucao?: string | null;
   enderecoObra?: string | null;
   areaM2?: string | null;
   numeroOrcamento?: string | null;
@@ -262,7 +275,7 @@ export const insumosApi = {
 export const orcamentosApi = {
   // Cabeçalho
   listar: (params?: { status?: string; clienteId?: string; busca?: string }) =>
-    api.get<{ data: Orcamento[] }>('/orcamentos', { params }).then(r => r.data),
+    api.get<{ data: Orcamento[]; contadoresStatus?: ContadoresStatusOrcamento }>('/orcamentos', { params }).then(r => r.data),
 
   buscarPorId: (id: string) =>
     api.get<OrcamentoDetalhe>(`/orcamentos/${id}`).then(r => r.data),
@@ -349,6 +362,56 @@ export const orcamentosApi = {
       `/orcamentos/${id}/atualizar-precos-sinapi`,
       { confirmar: true },
     ).then(r => r.data),
+};
+
+// ═══════════════════════════════════════════════════════════
+// API — BDI (Fórmula Oficial TCU — Acórdão 2622/2013)
+// ═══════════════════════════════════════════════════════════
+export interface BdiCalculoPayload {
+  ac: number;
+  s: number;
+  r: number;
+  g: number;
+  df: number;
+  l: number;
+  pis?: number;
+  cofins?: number;
+  iss?: number;
+  cprb?: number;
+  tributos?: number;
+}
+
+export interface BdiReferenciaPerfil extends BdiCalculoPayload {
+  label: string;
+  descricao: string;
+  pis: number;
+  cofins: number;
+  iss: number;
+  cprb: number;
+  tributos: number;
+  bdi: number;
+  bdiComCprb: number;
+  faixas: {
+    ac: { min: number; medio: number; max: number };
+    sg: { min: number; medio: number; max: number };
+    r: { min: number; medio: number; max: number };
+    df: { min: number; medio: number; max: number };
+    l: { min: number; medio: number; max: number };
+    bdi: { min: number; medio: number; max: number };
+  };
+}
+
+export const bdiApi = {
+  calcular: (payload: BdiCalculoPayload) =>
+    api.post<{
+      bdi: number;
+      detalhamento: Required<BdiCalculoPayload>;
+      formula: string;
+      resultado: string;
+    }>('/bdi/calcular', payload).then(r => r.data),
+
+  referencias: () =>
+    api.get<Record<string, BdiReferenciaPerfil>>('/bdi/referencias').then(r => r.data),
 };
 
 // ═══════════════════════════════════════════════════════════
