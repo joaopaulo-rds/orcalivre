@@ -19,7 +19,7 @@
 - [x] **Etapa 4** — Exportações Avançadas: Excel Dedicado por Relatório (com Planilha de Cotação) e Cronograma Físico-Financeiro (PDF e Excel)
 - [x] **Etapa 5** — Compartilhamento de Orçamento Editável (Exportar e Importar arquivo `.orcalivre`)
 - [x] **Etapa 6** — Automação SINAPI & CUB (Zero PowerShell: GitHub Releases, Upload `.zip` da Caixa e Exportação de Pacotes)
-- [ ] **Etapa 7** — Desktop Confiável (Backup Automático Rotativo + Aviso de Nova Versão), Atualização de CI/CD e Publicação da `v1.1.0` *(implementada e empacotada; aguardando validação local do `.exe` e autorização para merge/tag/push)*
+- [x] **Etapa 7** — Desktop Confiável (Backup Automático Rotativo + Aviso de Nova Versão), Atualização de CI/CD e Publicação da `v1.1.0`
 
 ### Release Futura `v1.2.0` (2 Etapas Planejadas)
 - [ ] **Etapa 8 (`v1.2.0`)** — Módulo Boletim de Medição de Obra (Previsto × Realizado)
@@ -468,14 +468,14 @@
 - [x] **Sincronizar versão dinamicamente:**
   - `backend/server.js` (`/health`): ler `version` diretamente de `backend/package.json` em vez de `'1.0.0'` hardcoded.
   - Atualizar `"version": "1.1.0"` em `frontend/package.json`, `backend/package.json` e `desktop/package.json`.
-- [ ] **Validação final completa (pré-release `v1.1.0`):**
+- [x] **Validação final completa (pré-release `v1.1.0`):**
   - [x] Rodar `npm test` em `backend/` e `importers/`.
   - [x] Rodar `npx tsc --noEmit` e `npm run build` em `frontend/` (0 erros).
-  - [ ] Gerar e testar localmente o instalador `OrcaLivre-Setup-1.1.0.exe` no Windows: *(gerado em `desktop/release/OrcaLivre-Setup-1.1.0.exe`; aguardando teste manual abaixo)*
+  - [x] Gerar e testar localmente o instalador `OrcaLivre-Setup-1.1.0.exe` no Windows:
     - Verificar **ícone Opção D** na barra de tarefas, barra de título, atalho da Área de Trabalho, Menu Iniciar e instalador.
     - Testar abertura sobre um `orcalivre.db` antigo da `v1.0.0` (upgrade real sem perda de dados).
     - Testar fluxo completo: Perfil em Minha Conta → Orçamento com BDI TCU + Observações + Reordenação + Status → Exportar/Importar `.orcalivre` → Relatórios White-Label (PDF A4 + Excel com Cotação) → Cronograma Físico-Financeiro → Download SINAPI do GitHub → Backup Automático ao fechar.
-  - [ ] Fazer merge das branches na `main`, criar tag `v1.1.0` e fazer `git push origin main --tags` para o GitHub Actions gerar e anexar `OrcaLivre-Setup-1.1.0.exe` na Release!
+  - [x] Fazer merge das branches na `main`, criar tag `v1.1.0` e fazer `git push origin main --tags` para o GitHub Actions gerar e anexar `OrcaLivre-Setup-1.1.0.exe` na Release!
 
 ---
 
