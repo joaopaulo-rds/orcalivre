@@ -246,7 +246,7 @@ export interface PaginatedResponse<T> {
 // API — CLIENTES
 // ═══════════════════════════════════════════════════════════
 export const clientesApi = {
-  listar: (params?: { page?: number; busca?: string; tipoObra?: string }) =>
+  listar: (params?: { page?: number; limit?: number; busca?: string; tipoObra?: string }) =>
     api.get<PaginatedResponse<Cliente>>('/clientes', { params }).then(r => r.data),
   buscarPorId: (id: string) =>
     api.get<Cliente>(`/clientes/${id}`).then(r => r.data),
@@ -362,7 +362,128 @@ export const orcamentosApi = {
       `/orcamentos/${id}/atualizar-precos-sinapi`,
       { confirmar: true },
     ).then(r => r.data),
+
+  // Exporta orçamento completo e editável no formato .orcalivre
+  exportarArquivo: async (id: string): Promise<{ blob: Blob; filename: string | null }> => {
+    const res = await api.get<Blob>(`/orcamentos/${id}/exportar-arquivo`, {
+      responseType: 'blob',
+    });
+    const disposition = String(res.headers?.['content-disposition'] || '');
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    return {
+      blob: res.data,
+      filename: match ? match[1] : null,
+    };
+  },
+
+  // Importa orçamento editável (.orcalivre) via multipart/form-data
+  importarArquivo: async (params: {
+    arquivo: File;
+    modoCliente: 'criar' | 'vincular' | 'nenhum';
+    clienteId?: string | null;
+    nomeOrcamento?: string;
+  }): Promise<ImportarArquivoOrcamentoResultado> => {
+    const form = new FormData();
+    form.append('arquivo', params.arquivo);
+    form.append('modoCliente', params.modoCliente);
+    if (params.clienteId) form.append('clienteId', params.clienteId);
+    if (params.nomeOrcamento) form.append('nomeOrcamento', params.nomeOrcamento);
+    const { data } = await api.post<ImportarArquivoOrcamentoResultado>(
+      '/orcamentos/importar-arquivo',
+      form,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return data;
+  },
 };
+
+export interface ArquivoOrcamento {
+  formato: 'orcalivre-orcamento';
+  versaoSchema: 1;
+  exportadoEm?: string;
+  orcamento: {
+    nome: string;
+    tipoObra?: TipoObra;
+    estado?: string | null;
+    desonerado?: boolean;
+    bdiPercentual?: number | null;
+    bdiDetalhesJson?: string | null;
+    areaM2?: number | null;
+    enderecoObra?: string | null;
+    mesReferenceSinapi?: number | null;
+    anoReferenceSinapi?: number | null;
+    observacoes?: string | null;
+    validadeDias?: number | null;
+    condicoesPagamento?: string | null;
+    prazoExecucao?: string | null;
+    numeroOrcamentoOriginal?: string | null;
+    totalSemBdi?: number | null;
+    totalComBdi?: number | null;
+  };
+  cliente?: {
+    nome: string;
+    cnpjCpf?: string | null;
+    email?: string | null;
+    telefone?: string | null;
+    celular?: string | null;
+    endereco?: string | null;
+    tipoObra?: TipoObra;
+  } | null;
+  itens: Array<{
+    refId: string;
+    parentRefId: string | null;
+    ordem: number;
+    nivel: 1 | 2 | 3;
+    codigo?: string | null;
+    origem?: string | null;
+    descricao: string;
+    unidade?: string | null;
+    quantidade?: number | null;
+    precoUnitario?: number | null;
+    total?: number | null;
+  }>;
+  basePropria?: Array<{
+    codigoOriginal: string;
+    descricao: string;
+    unidade: string;
+    precoUnitario: number;
+    observacoes?: string | null;
+    insumos?: Array<{
+      codigo?: string | null;
+      tipo?: string;
+      descricao: string;
+      unidade: string;
+      coeficiente: number;
+      precoUnitario: number;
+    }>;
+  }>;
+  cronograma?: Array<{
+    refId?: string;
+    parentRefId?: string | null;
+    ordem: number;
+    nivel: 1 | 2;
+    nome: string;
+    dataInicio?: string | null;
+    dataFim?: string | null;
+    duracaoDias?: number | null;
+    horasTotaisMO?: number | null;
+    equipeJson?: string | null;
+    predecessoras?: string | null;
+    percentualConcluido?: number;
+  }>;
+}
+
+export interface ImportarArquivoOrcamentoResultado {
+  orcamento: Orcamento;
+  resumo: {
+    capitulos: number;
+    itens: number;
+    composicoesPropriasCriadas: number;
+    tarefasCronograma: number;
+    mapaCodigosBasePropria: Record<string, string>;
+    clienteCriado: boolean;
+  };
+}
 
 // ═══════════════════════════════════════════════════════════
 // API — BDI (Fórmula Oficial TCU — Acórdão 2622/2013)

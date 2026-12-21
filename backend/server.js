@@ -52,6 +52,7 @@ app.use(cors({
     callback(new Error(`CORS: origem não permitida: ${origin}`));
   },
   credentials: true,
+  exposedHeaders: ['Content-Disposition'],
 }));
 app.use(morgan('dev'));
 app.use(express.json({ limit: '10mb' }));

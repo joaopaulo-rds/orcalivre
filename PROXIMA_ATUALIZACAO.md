@@ -17,7 +17,7 @@
 - [x] **Etapa 2** — Banco de Dados Dual (`v1.1.0` + Auto-Migração SQLite), Perfil Profissional ("Minha Conta") e Relatórios White-Label Clean
 - [x] **Etapa 3** — Editor de Orçamento Pro: Calculadora BDI (TCU), Observações/Validade Editáveis, Reordenação (`↑/↓`) e Status do Orçamento
 - [x] **Etapa 4** — Exportações Avançadas: Excel Dedicado por Relatório (com Planilha de Cotação) e Cronograma Físico-Financeiro (PDF e Excel)
-- [ ] **Etapa 5** — Compartilhamento de Orçamento Editável (Exportar e Importar arquivo `.orcalivre`)
+- [x] **Etapa 5** — Compartilhamento de Orçamento Editável (Exportar e Importar arquivo `.orcalivre`)
 - [ ] **Etapa 6** — Automação SINAPI & CUB (Zero PowerShell: GitHub Releases, Upload `.zip` da Caixa e Exportação de Pacotes)
 - [ ] **Etapa 7** — Desktop Confiável (Backup Automático Rotativo + Aviso de Nova Versão), Atualização de CI/CD e Publicação da `v1.1.0`
 
@@ -301,7 +301,7 @@
 > **Objetivo:** Permitir exportar qualquer orçamento individual em um arquivo leve, autossuficiente e editável (`.orcalivre`) e importá-lo em outra instalação do OrçaLivre preservando integralmente estrutura, valores, composições da Base Própria e cronograma.
 
 ### 5.1 Especificação do Formato `.orcalivre` (`backend/lib/orcamentoArquivo.js`)
-- [ ] Arquivo JSON UTF-8 com extensão **`.orcalivre`**, nome padrão `<nome-sanitizado>-<numero>.orcalivre`, estrutura validada:
+- [x] Arquivo JSON UTF-8 com extensão **`.orcalivre`**, nome padrão `<nome-sanitizado>-<numero>.orcalivre`, estrutura validada:
   ```json
   {
     "formato": "orcalivre-orcamento",
@@ -339,11 +339,11 @@
   ```
 
 ### 5.2 Backend (`backend/routes/orcamentos.js` + `backend/lib/orcamentoArquivo.js`)
-- [ ] **`GET /api/orcamentos/:id/exportar-arquivo`:**
+- [x] **`GET /api/orcamentos/:id/exportar-arquivo`:**
   - Protegido por `autenticar` + validação estrita de `empresaId`.
   - Coleta orçamento, cliente, todos os `OrcamentoItem` ordenados, todas as composições `BasePropiaComposicao` (com `BasePropriaInsumo`) referenciadas pelos itens `PROPRIA`/`BP-*` e todas as `CronogramaTarefa` vinculadas.
   - Responde com `Content-Type: application/json; charset=utf-8` e `Content-Disposition: attachment; filename="..."`.
-- [ ] **`POST /api/orcamentos/importar-arquivo`:**
+- [x] **`POST /api/orcamentos/importar-arquivo`:**
   - Protegido por `autenticar` + `empresaId`; aceita payload JSON (ou upload multipart `.orcalivre` até 10 MB) + opções `{ modoCliente: 'criar' | 'vincular', clienteId?: string, nomeOrcamento?: string }`.
   - Valida rigorosamente `formato === 'orcalivre-orcamento'`, `versaoSchema === 1`, tipos numéricos e integridade das referências `parentRefId` (rejeitando arquivo corrompido com HTTP 400 e mensagem clara).
   - Executa tudo dentro de **`prisma.$transaction` atômica**:
@@ -355,14 +355,14 @@
     6. Recalcula totais e retorna HTTP `201` com o orçamento criado + resumo da importação (`capitulos`, `itens`, `composicoesPropriasCriadas`, `tarefasCronograma`).
 
 ### 5.3 Frontend — Botões e Modal de Importação
-- [ ] **Botão de Importar (`frontend/src/pages/OrcamentosPage.tsx`):**
+- [x] **Botão de Importar (`frontend/src/pages/OrcamentosPage.tsx`):**
   - Botão secundário **`Importar Orçamento`** na barra superior (`.topbar`), **ao lado de `+ Novo Orçamento`** (e também no card de estado vazio quando ainda não houver orçamentos).
   - **Modal `ModalImportarOrcamento` (cabeçalho gradiente azul-petróleo):**
     - Área drag-and-drop / clique aceitando `.orcalivre`.
     - Lê e valida o arquivo localmente no navegador para exibir **pré-visualização imediata** antes de enviar: Nome da obra (editável), Cliente original, UF/Desoneração, Qtd. de capítulos e itens, Valor Total com BDI, Qtd. de composições da Base Própria incluídas e se possui Cronograma.
     - Escolha do cliente: rádio *"Criar cliente automaticamente (`Nome do Cliente`)"* ou *"Vincular a um cliente já cadastrado"* (select com clientes existentes).
     - Botão **`Importar Orçamento`** → redireciona direto para o orçamento importado (ou atualiza a lista com toast de sucesso).
-- [ ] **Botão de Exportar (2 locais):**
+- [x] **Botão de Exportar (2 locais):**
   1. **Página `Orçamentos` (`OrcamentosPage.tsx`):** nova opção **`Exportar (.orcalivre)`** no menu de ações (`⋯`) de cada orçamento (junto com Renomear, Editar info, Duplicar e Excluir).
   2. **Editor do Orçamento (`OrcamentoPage.tsx`):** botão discreto **`Exportar (.orcalivre)`** na `.topbar-actions`.
   - *(A página de **Relatórios** continua apenas com PDF e Excel.)*

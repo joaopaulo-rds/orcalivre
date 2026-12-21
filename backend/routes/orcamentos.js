@@ -10,13 +10,25 @@
 
 const express  = require('express');
 const crypto   = require('crypto');
+const multer   = require('multer');
 const { body, param, validationResult } = require('express-validator');
 const prisma   = require('../lib/prisma');
 const { TIPOS_OBRA, STATUS_ORCAMENTO, getBatchSize } = require('../lib/config');
 const { correspondePalavras, chunkArray } = require('../lib/busca');
+const {
+  gerarNomeArquivoOrcamento,
+  montarArquivoOrcamento,
+  validarArquivoOrcamento,
+  MAX_ARQUIVO_BYTES,
+} = require('../lib/orcamentoArquivo');
 const { autenticar } = require('./auth');
 
 const router = express.Router();
+
+const uploadOrcaLivre = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_ARQUIVO_BYTES },
+});
 
 // ─── 20 Capítulos PCI da Caixa ────────────────────────────
 const CAPITULOS_PCI = [
@@ -285,6 +297,371 @@ router.get('/', autenticar, async (req, res) => {
 
     res.json({ data: dataCorrigida, contadoresStatus });
   } catch { res.status(500).json({ error: 'Erro ao listar orçamentos' }); }
+});
+
+// ─────────────────────────────────────────────────────────
+// POST /api/orcamentos/importar-arquivo
+// Importa orçamento editável (.orcalivre) em transação atômica.
+// Aceita multipart/form-data (campo "arquivo") ou application/json.
+// Deve permanecer ANTES das rotas /:id.
+// ─────────────────────────────────────────────────────────
+router.post('/importar-arquivo', autenticar, (req, res, next) => {
+  const ct = String(req.headers['content-type'] || '').toLowerCase();
+  if (ct.includes('multipart/form-data')) {
+    return uploadOrcaLivre.single('arquivo')(req, res, (err) => {
+      if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({ error: 'O arquivo excede o limite máximo de 10 MB.' });
+        }
+        return res.status(400).json({ error: err.message || 'Erro ao receber arquivo .orcalivre' });
+      }
+      return next();
+    });
+  }
+  return next();
+}, async (req, res) => {
+  try {
+    const empresaId = req.empresa.empresaId;
+    let arquivoRaw = null;
+    let modoClienteRaw;
+    let clienteIdRaw;
+    let nomeOrcamentoRaw;
+
+    if (req.file) {
+      try {
+        arquivoRaw = JSON.parse(req.file.buffer.toString('utf8'));
+      } catch {
+        return res.status(400).json({ error: 'O arquivo enviado não contém um JSON válido (.orcalivre).' });
+      }
+      modoClienteRaw = req.body?.modoCliente;
+      clienteIdRaw = req.body?.clienteId;
+      nomeOrcamentoRaw = req.body?.nomeOrcamento;
+    } else if (req.body && typeof req.body === 'object') {
+      if (req.body.arquivo !== undefined) {
+        arquivoRaw = typeof req.body.arquivo === 'string'
+          ? (() => {
+              try { return JSON.parse(req.body.arquivo); } catch { return Symbol('json_invalido'); }
+            })()
+          : req.body.arquivo;
+        if (typeof arquivoRaw === 'symbol') {
+          return res.status(400).json({ error: 'O campo "arquivo" não contém um JSON válido.' });
+        }
+        modoClienteRaw = req.body.modoCliente;
+        clienteIdRaw = req.body.clienteId;
+        nomeOrcamentoRaw = req.body.nomeOrcamento;
+      } else if (req.body.formato === 'orcalivre-orcamento') {
+        arquivoRaw = req.body;
+        modoClienteRaw = req.body.opcoes?.modoCliente;
+        clienteIdRaw = req.body.opcoes?.clienteId;
+        nomeOrcamentoRaw = req.body.opcoes?.nomeOrcamento;
+      } else {
+        arquivoRaw = req.body;
+      }
+    }
+
+    if (!arquivoRaw) {
+      return res.status(400).json({ error: 'Arquivo .orcalivre não informado.' });
+    }
+
+    const validacao = validarArquivoOrcamento(arquivoRaw);
+    if (!validacao.ok) {
+      return res.status(400).json({ error: validacao.error });
+    }
+    const { dados } = validacao;
+
+    if (nomeOrcamentoRaw !== undefined && nomeOrcamentoRaw !== null && String(nomeOrcamentoRaw).trim() !== '') {
+      dados.orcamento.nome = String(nomeOrcamentoRaw).trim().slice(0, 300);
+    }
+
+    const modoDefault = dados.cliente ? 'criar' : 'nenhum';
+    const modoCliente = modoClienteRaw ? String(modoClienteRaw).trim().toLowerCase() : modoDefault;
+    if (!['criar', 'vincular', 'nenhum'].includes(modoCliente)) {
+      return res.status(400).json({ error: 'Opção "modoCliente" inválida. Use "criar", "vincular" ou "nenhum".' });
+    }
+
+    const clienteIdVinculo = clienteIdRaw ? String(clienteIdRaw).trim() : '';
+    if (modoCliente === 'vincular') {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clienteIdVinculo)) {
+        return res.status(400).json({ error: 'Selecione um cliente válido para vincular.' });
+      }
+      const clienteExiste = await prisma.cliente.findFirst({
+        where: { id: clienteIdVinculo, empresaId },
+        select: { id: true },
+      });
+      if (!clienteExiste) {
+        return res.status(403).json({ error: 'Cliente não encontrado ou acesso negado.' });
+      }
+    }
+
+    const anoAtual = new Date().getFullYear();
+    const batchSize = getBatchSize();
+
+    const resultado = await prisma.$transaction(async (tx) => {
+      // 1. Cliente
+      let clienteIdFinal = null;
+      let clienteCriado = false;
+      if (modoCliente === 'vincular') {
+        clienteIdFinal = clienteIdVinculo;
+      } else if (modoCliente === 'criar' && dados.cliente) {
+        const novoCliente = await tx.cliente.create({
+          data: {
+            empresaId,
+            nome: dados.cliente.nome,
+            cnpjCpf: dados.cliente.cnpjCpf,
+            email: dados.cliente.email,
+            telefone: dados.cliente.telefone,
+            celular: dados.cliente.celular,
+            endereco: dados.cliente.endereco,
+            tipoObra: dados.cliente.tipoObra,
+          },
+          select: { id: true },
+        });
+        clienteIdFinal = novoCliente.id;
+        clienteCriado = true;
+      }
+
+      // 2. Número sequencial (AAAA-NNNN)
+      const contadorOrc = await tx.contadorOrcamento.upsert({
+        where: { ano: anoAtual },
+        update: { ultimoSequencial: { increment: 1 } },
+        create: { ano: anoAtual, ultimoSequencial: 1 },
+      });
+      const numeroOrcamento = `${anoAtual}-${String(contadorOrc.ultimoSequencial).padStart(4, '0')}`;
+
+      // 3. Snapshot da Base Própria — sempre gera novos códigos BP-XXXX sem sobrescrever existentes
+      const mapaCodigosBP = new Map();
+      for (const comp of dados.basePropria) {
+        const contadorBP = await tx.contadorBasePropria.upsert({
+          where: { empresaId },
+          update: { contador: { increment: 1 } },
+          create: { empresaId, contador: 1 },
+        });
+        const codigoNovo = `BP-${String(contadorBP.contador).padStart(4, '0')}`;
+
+        await tx.basePropiaComposicao.create({
+          data: {
+            empresaId,
+            codigo: codigoNovo,
+            descricao: comp.descricao,
+            unidade: comp.unidade,
+            precoUnitario: comp.precoUnitario,
+            observacoes: comp.observacoes,
+            ...(comp.insumos.length > 0 && {
+              insumos: {
+                create: comp.insumos.map((ins) => ({
+                  codigo: ins.codigo,
+                  tipo: ins.tipo,
+                  descricao: ins.descricao,
+                  unidade: ins.unidade,
+                  coeficiente: ins.coeficiente,
+                  precoUnitario: ins.precoUnitario,
+                })),
+              },
+            }),
+          },
+        });
+
+        mapaCodigosBP.set(comp.codigoOriginal, codigoNovo);
+      }
+
+      // 4. Criar orçamento
+      const novoOrc = await tx.orcamento.create({
+        data: {
+          empresaId,
+          clienteId: clienteIdFinal,
+          numeroOrcamento,
+          status: 'RASCUNHO',
+          nome: dados.orcamento.nome,
+          tipoObra: dados.orcamento.tipoObra,
+          estado: dados.orcamento.estado,
+          desonerado: dados.orcamento.desonerado,
+          bdiPercentual: dados.orcamento.bdiPercentual,
+          bdiDetalhesJson: dados.orcamento.bdiDetalhesJson,
+          areaM2: dados.orcamento.areaM2,
+          enderecoObra: dados.orcamento.enderecoObra,
+          mesReferenceSinapi: dados.orcamento.mesReferenceSinapi,
+          anoReferenceSinapi: dados.orcamento.anoReferenceSinapi,
+          observacoes: dados.orcamento.observacoes,
+          validadeDias: dados.orcamento.validadeDias,
+          condicoesPagamento: dados.orcamento.condicoesPagamento,
+          prazoExecucao: dados.orcamento.prazoExecucao,
+        },
+      });
+
+      // 5. Itens do orçamento (níveis 1 → 2 → 3)
+      const mapaItemIds = new Map();
+      for (const item of dados.itens) {
+        mapaItemIds.set(item.refId, crypto.randomUUID());
+      }
+
+      let qtdCapitulos = 0;
+      let qtdItensNivel3 = 0;
+      let somaNivel3 = 0;
+
+      for (const nivel of [1, 2, 3]) {
+        const doNivel = dados.itens
+          .filter((i) => i.nivel === nivel)
+          .map((item) => {
+            const codigoFinal = item.codigo && mapaCodigosBP.has(item.codigo)
+              ? mapaCodigosBP.get(item.codigo)
+              : item.codigo;
+
+            let totalFinal = item.total;
+            if (nivel === 3) {
+              if (totalFinal === null && item.quantidade !== null && item.precoUnitario !== null) {
+                totalFinal = Math.round(item.quantidade * item.precoUnitario * 100) / 100;
+              }
+              somaNivel3 += Number(totalFinal ?? 0);
+            }
+
+            return {
+              id: mapaItemIds.get(item.refId),
+              orcamentoId: novoOrc.id,
+              parentId: item.parentRefId ? (mapaItemIds.get(item.parentRefId) ?? null) : null,
+              nivel: item.nivel,
+              ordem: item.ordem,
+              codigo: codigoFinal,
+              descricao: item.descricao,
+              unidade: item.unidade,
+              quantidade: item.quantidade,
+              precoUnitario: item.precoUnitario,
+              total: totalFinal,
+              insumoId: null,
+            };
+          });
+
+        if (nivel === 1) qtdCapitulos = doNivel.length;
+        if (nivel === 3) qtdItensNivel3 = doNivel.length;
+
+        for (const chunk of chunkArray(doNivel, batchSize)) {
+          await tx.orcamentoItem.createMany({ data: chunk });
+        }
+      }
+
+      // 6. Cronograma (níveis 1 → 2)
+      const mapaTarefaIds = new Map();
+      for (const t of dados.cronograma) {
+        mapaTarefaIds.set(t.refId, crypto.randomUUID());
+      }
+
+      for (const nivel of [1, 2]) {
+        const tarefasNivel = dados.cronograma
+          .filter((t) => t.nivel === nivel)
+          .map((t) => ({
+            id: mapaTarefaIds.get(t.refId),
+            orcamentoId: novoOrc.id,
+            parentId: t.parentRefId ? (mapaTarefaIds.get(t.parentRefId) ?? null) : null,
+            ordem: t.ordem,
+            nivel: t.nivel,
+            nome: t.nome,
+            codigoSinapi: t.codigoSinapi && mapaCodigosBP.has(t.codigoSinapi)
+              ? mapaCodigosBP.get(t.codigoSinapi)
+              : t.codigoSinapi,
+            unidade: t.unidade,
+            quantidade: t.quantidade,
+            horasTotaisMO: t.horasTotaisMO,
+            jornadaHoras: t.jornadaHoras,
+            duracaoDias: t.duracaoDias,
+            dataInicio: t.dataInicio,
+            dataFim: t.dataFim,
+            percentConcluido: t.percentConcluido,
+            predecessoras: t.predecessoras,
+            equipe: t.equipe,
+          }));
+
+        for (const chunk of chunkArray(tarefasNivel, batchSize)) {
+          await tx.cronogramaTarefa.createMany({ data: chunk });
+        }
+      }
+
+      // 7. Recalcular e gravar totais exatos
+      const totalSemBdi = Math.round(somaNivel3 * 100) / 100;
+      const bdi = Number(dados.orcamento.bdiPercentual ?? 0);
+      const totalComBdi = Math.round(totalSemBdi * (1 + bdi / 100) * 100) / 100;
+
+      const orcFinal = await tx.orcamento.update({
+        where: { id: novoOrc.id },
+        data: { totalSemBdi, totalComBdi },
+        include: { cliente: { select: { id: true, nome: true } } },
+      });
+
+      return {
+        orcamento: { ...orcFinal, _count: { itens: qtdItensNivel3 } },
+        resumo: {
+          capitulos: qtdCapitulos,
+          itens: qtdItensNivel3,
+          composicoesPropriasCriadas: mapaCodigosBP.size,
+          tarefasCronograma: dados.cronograma.length,
+          mapaCodigosBasePropria: Object.fromEntries(mapaCodigosBP),
+          clienteCriado,
+        },
+      };
+    }, { timeout: 30000 });
+
+    res.status(201).json(resultado);
+  } catch (err) {
+    console.error('[orcamentos POST /importar-arquivo]', err);
+    res.status(500).json({ error: 'Erro ao importar arquivo .orcalivre' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────
+// GET /api/orcamentos/:id/exportar-arquivo
+// Exporta orçamento completo e editável no formato .orcalivre
+// ─────────────────────────────────────────────────────────
+router.get('/:id/exportar-arquivo', autenticar, [param('id').isUUID()], validate, async (req, res) => {
+  try {
+    const empresaId = req.empresa.empresaId;
+    const orcId = req.params.id;
+    const existe = await verificarOrcamento(orcId, empresaId);
+    if (!existe) return res.status(404).json({ error: 'Orçamento não encontrado' });
+
+    const [orcamento, itens, cronograma] = await Promise.all([
+      prisma.orcamento.findUnique({
+        where: { id: orcId },
+        include: { cliente: true },
+      }),
+      prisma.orcamentoItem.findMany({
+        where: { orcamentoId: orcId },
+        include: { insumo: { select: { fonte: true } } },
+        orderBy: [{ nivel: 'asc' }, { ordem: 'asc' }],
+      }),
+      prisma.cronogramaTarefa.findMany({
+        where: { orcamentoId: orcId },
+        orderBy: [{ nivel: 'asc' }, { ordem: 'asc' }],
+      }),
+    ]);
+
+    const codigosBP = [...new Set(
+      itens
+        .filter((i) => i.nivel === 3 && i.codigo && String(i.codigo).startsWith('BP-'))
+        .map((i) => String(i.codigo))
+    )];
+
+    const basePropria = codigosBP.length > 0
+      ? await prisma.basePropiaComposicao.findMany({
+          where: { empresaId, codigo: { in: codigosBP } },
+          include: { insumos: { orderBy: { descricao: 'asc' } } },
+          orderBy: { codigo: 'asc' },
+        })
+      : [];
+
+    const arquivo = montarArquivoOrcamento({
+      orcamento,
+      cliente: orcamento.cliente,
+      itens,
+      basePropria,
+      cronograma,
+    });
+
+    const nomeArquivo = gerarNomeArquivoOrcamento(orcamento.nome, orcamento.numeroOrcamento);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${nomeArquivo}"`);
+    res.send(JSON.stringify(arquivo, null, 2));
+  } catch (err) {
+    console.error('[orcamentos GET /:id/exportar-arquivo]', err);
+    res.status(500).json({ error: 'Erro ao exportar arquivo .orcalivre' });
+  }
 });
 
 // ─────────────────────────────────────────────────────────

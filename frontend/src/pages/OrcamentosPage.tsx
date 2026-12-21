@@ -12,6 +12,8 @@ import { orcamentosApi, clientesApi, cubApi } from '../lib/api';
 import type { Orcamento, StatusOrcamento, TipoObra, EstimativaCub, EstimativaParametrosCub, Cliente } from '../lib/api';
 import EstimativaCubPDF from '../components/calculadora/EstimativaCubPDF';
 import StatusOrcamentoBadge, { STATUS_LIST } from '../components/orcamento/StatusOrcamentoBadge';
+import ModalImportarOrcamento from '../components/orcamento/ModalImportarOrcamento';
+import { baixarBlobArquivo, gerarNomeFallbackOrcaLivre } from '../lib/orcamentoArquivo';
 import { useEmpresaPerfil } from '../hooks/useEmpresaPerfil';
 import type { ProjetoPadrao, CalculadoraResultado, CalculadoraInput } from '../types/cub';
 
@@ -848,11 +850,13 @@ function SecaoEstimativasCub({ clienteId, addToast }: SecaoEstimativasProps) {
 
 function MenuAcoesOrcamento({
   onDuplicar,
+  onExportar,
   onRenomear,
   onEditarInfo,
   onExcluir,
 }: {
   onDuplicar: () => void;
+  onExportar: () => void;
   onRenomear: () => void;
   onEditarInfo: () => void;
   onExcluir: () => void;
@@ -879,7 +883,7 @@ function MenuAcoesOrcamento({
     if (aberto) { setAberto(false); return; }
     const rect = btnRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const menuHeight = 160;
+    const menuHeight = 200;
     const spaceBelow = window.innerHeight - rect.bottom;
     const top = spaceBelow < menuHeight ? rect.top - menuHeight - 4 : rect.bottom + 4;
     setPos({ top, right: window.innerWidth - rect.right });
@@ -905,6 +909,9 @@ function MenuAcoesOrcamento({
           </button>
           <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onDuplicar(); }}>
             <span>⧉</span> Duplicar
+          </button>
+          <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onExportar(); }}>
+            <span>↓</span> Exportar (.orcalivre)
           </button>
           <div style={{ height: 1, background: '#e2e8f0', margin: '4px 0' }} />
           <button className="orc-menu-item orc-menu-danger" onClick={e => { e.stopPropagation(); setAberto(false); onExcluir(); }}>
@@ -942,6 +949,7 @@ export default function OrcamentosPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { toasts, add: addToast } = useToast();
   const [showModal, setShowModal] = useState(false);
+  const [showImportarModal, setShowImportarModal] = useState(false);
   const qc = useQueryClient();
   const [renomearOrc, setRenomearOrc] = useState<{ id: string; nome: string } | null>(null);
   const [novoNome, setNovoNome] = useState('');
@@ -966,6 +974,20 @@ export default function OrcamentosPage() {
     } catch (err) {
       console.error('Erro ao duplicar:', err);
       addToast(err instanceof Error ? err.message : 'Erro ao duplicar orçamento', 'error');
+    } finally {
+      setProcessando(false);
+    }
+  }
+
+  async function handleExportar(orc: Orcamento) {
+    setProcessando(true);
+    try {
+      const { blob, filename } = await orcamentosApi.exportarArquivo(orc.id);
+      baixarBlobArquivo(blob, filename || gerarNomeFallbackOrcaLivre(orc.nome, orc.numeroOrcamento));
+      addToast(`"${orc.nome}" exportado em .orcalivre`, 'success');
+    } catch (err) {
+      console.error('Erro ao exportar:', err);
+      addToast(err instanceof Error ? err.message : 'Erro ao exportar orçamento', 'error');
     } finally {
       setProcessando(false);
     }
@@ -1087,6 +1109,9 @@ export default function OrcamentosPage() {
           )}
         </div>
         <div className="topbar-actions">
+          <button className="btn btn-outline" onClick={() => setShowImportarModal(true)}>
+            ↑ Importar Orçamento
+          </button>
           <button className="btn btn-primary" onClick={() => setShowModal(true)}>
             + Novo Orçamento
           </button>
@@ -1166,9 +1191,14 @@ export default function OrcamentosPage() {
                 Mostrar todos os status
               </button>
             ) : (
-              <button className="btn btn-primary" onClick={() => setShowModal(true)}>
-                + Criar primeiro orçamento
-              </button>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+                <button className="btn btn-outline" onClick={() => setShowImportarModal(true)}>
+                  ↑ Importar Orçamento (.orcalivre)
+                </button>
+                <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+                  + Criar primeiro orçamento
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -1228,6 +1258,7 @@ export default function OrcamentosPage() {
                       <div className="orc-td" style={{ justifyContent: 'center' }}>
                         <MenuAcoesOrcamento
                           onDuplicar={() => handleDuplicar(orc)}
+                          onExportar={() => handleExportar(orc)}
                           onRenomear={() => { setRenomearOrc({ id: orc.id, nome: orc.nome }); setNovoNome(orc.nome); }}
                           onEditarInfo={() => setEditarInfoOrc(orc)}
                           onExcluir={() => setConfirmarExclusao({ id: orc.id, nome: orc.nome })}
@@ -1330,6 +1361,20 @@ export default function OrcamentosPage() {
         open={showModal}
         onClose={() => setShowModal(false)}
         onCriado={handleModalSuccess}
+      />
+
+      {/* Modal importação (.orcalivre) */}
+      <ModalImportarOrcamento
+        open={showImportarModal}
+        onClose={() => setShowImportarModal(false)}
+        onImportado={(resultado) => {
+          setShowImportarModal(false);
+          qc.invalidateQueries({ queryKey: ['orcamentos'] });
+          qc.invalidateQueries({ queryKey: ['clientes'] });
+          qc.invalidateQueries({ queryKey: ['base-propria'] });
+          addToast(`"${resultado.orcamento.nome}" importado com sucesso!`, 'success');
+          navigate(`/orcamentos/${resultado.orcamento.id}`);
+        }}
       />
 
       {/* Toast */}

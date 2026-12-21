@@ -22,6 +22,7 @@ import type { Composicao } from '../types/sinapi';
 import { NOMES_UFS } from '../types/sinapi';
 import { parseBdiDetalhes } from '../lib/bdi';
 import StatusOrcamentoBadge from '../components/orcamento/StatusOrcamentoBadge';
+import { baixarBlobArquivo, gerarNomeFallbackOrcaLivre } from '../lib/orcamentoArquivo';
 import ModalCalculadoraBDI from '../components/orcamento/ModalCalculadoraBDI';
 import ModalObservacoesOrcamento, { type ObservacoesOrcamentoPayload } from '../components/orcamento/ModalObservacoesOrcamento';
 
@@ -1677,6 +1678,7 @@ export default function OrcamentoPage() {
   const [previewAtualizacao, setPreviewAtualizacao]         = useState<AtualizacaoPrecosSinapiPreview | null>(null);
   const [carregandoPreview, setCarregandoPreview]           = useState(false);
   const [confirmandoAtualizacao, setConfirmandoAtualizacao] = useState(false);
+  const [exportandoArquivo, setExportandoArquivo]           = useState(false);
 
   const toast = useCallback((msg: string, type: ToastItem['type'] = 'success') => {
     const id = ++toastRef.current;
@@ -1823,6 +1825,20 @@ export default function OrcamentoPage() {
     }
   }, [orcamentoId, queryClient, toast]);
 
+  const handleExportarArquivo = useCallback(async () => {
+    if (!orc || exportandoArquivo) return;
+    setExportandoArquivo(true);
+    try {
+      const { blob, filename } = await orcamentosApi.exportarArquivo(orc.id);
+      baixarBlobArquivo(blob, filename || gerarNomeFallbackOrcaLivre(orc.nome, orc.numeroOrcamento));
+      toast('Orçamento exportado em .orcalivre');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Erro ao exportar orçamento', 'error');
+    } finally {
+      setExportandoArquivo(false);
+    }
+  }, [orc, exportandoArquivo, toast]);
+
   // ─── Flatten tree com filtro de collapse ──────────────────
   const arvore   = orc?.arvore ?? [];
   const capitulosPCI = arvore.filter(n => n.nivel === 1).map(n => ({
@@ -1944,6 +1960,14 @@ export default function OrcamentoPage() {
               )}
             </div>
             <div className="topbar-actions">
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={handleExportarArquivo}
+                disabled={exportandoArquivo || !orc}
+                title="Exportar orçamento editável (.orcalivre)"
+              >
+                {exportandoArquivo ? 'Exportando…' : '↓ Exportar (.orcalivre)'}
+              </button>
               <button
                 className="btn btn-outline btn-sm"
                 onClick={() => setModalObsOpen(true)}
