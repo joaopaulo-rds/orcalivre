@@ -1,6 +1,11 @@
 // src/components/relatorios/relatorioExcel.ts
 import * as XLSX from 'xlsx';
-import type { OrcamentoDetalhe } from '../../lib/api';
+import type { OrcamentoDetalhe, EmpresaPerfil } from '../../lib/api';
+import {
+  formatarDocumentoPerfil,
+  formatarRegistroProfissional,
+  obterEmailComercial,
+} from '../../hooks/useEmpresaPerfil';
 import {
   fmtBRL,
   getItensNivel3,
@@ -12,7 +17,11 @@ import {
   type NodoHierarquia,
 } from './relatorioUtils';
 
-export function gerarExcel(orc: OrcamentoDetalhe, versaoSinapiStr: string): void {
+export function gerarExcel(
+  orc: OrcamentoDetalhe,
+  versaoSinapiStr: string,
+  empresa?: Partial<EmpresaPerfil> | null,
+): void {
   const wb = XLSX.utils.book_new();
   const arvore = orc.arvore ?? [];
 
@@ -26,9 +35,32 @@ export function gerarExcel(orc: OrcamentoDetalhe, versaoSinapiStr: string): void
   const hoje        = new Date().toLocaleDateString('pt-BR');
 
   // ── Aba 1: Resumo ──────────────────────────────────────────
+  const linhasEmissor: (string | number)[][] = [];
+  if (empresa?.nome?.trim()) {
+    linhasEmissor.push(['Empresa / Profissional', empresa.nome.trim()]);
+  }
+  const docEmissor = formatarDocumentoPerfil(empresa);
+  if (docEmissor) {
+    linhasEmissor.push(['Documento', docEmissor]);
+  }
+  const registroEmissor = formatarRegistroProfissional(empresa);
+  if (registroEmissor) {
+    linhasEmissor.push(['Registro Profissional', registroEmissor]);
+  }
+  if (empresa?.responsavelTecnico?.trim()) {
+    linhasEmissor.push(['Responsável Técnico', empresa.responsavelTecnico.trim()]);
+  }
+  const contatoEmissor = [empresa?.telefone?.trim(), obterEmailComercial(empresa)]
+    .filter(Boolean)
+    .join(' · ');
+  if (contatoEmissor) {
+    linhasEmissor.push(['Contato', contatoEmissor]);
+  }
+
   const resumoData: (string | number)[][] = [
     ['RESUMO DO ORÇAMENTO'],
     [],
+    ...(linhasEmissor.length > 0 ? [...linhasEmissor, []] : []),
     ['Nº do Orçamento', orc.numeroOrcamento ?? '—'],
     ['Nome',            orc.nome],
     ['Cliente',         orc.cliente?.nome ?? '—'],
@@ -48,11 +80,14 @@ export function gerarExcel(orc: OrcamentoDetalhe, versaoSinapiStr: string): void
   const ws1 = XLSX.utils.aoa_to_sheet(resumoData);
 
   // Larguras da aba Resumo
-  ws1['!cols'] = [{ wch: 22 }, { wch: 40 }];
+  ws1['!cols'] = [{ wch: 24 }, { wch: 44 }];
 
   // Estilo da célula título
+  const valoresRowIdx = resumoData.findIndex(r => r[0] === 'VALORES');
   if (ws1['A1']) ws1['A1'].s = { font: { bold: true, sz: 14 } };
-  if (ws1['A12']) ws1['A12'].s = { font: { bold: true } };
+  if (valoresRowIdx >= 0 && ws1[`A${valoresRowIdx + 1}`]) {
+    ws1[`A${valoresRowIdx + 1}`].s = { font: { bold: true } };
+  }
 
   XLSX.utils.book_append_sheet(wb, ws1, 'Resumo');
 
@@ -116,38 +151,38 @@ export function gerarExcel(orc: OrcamentoDetalhe, versaoSinapiStr: string): void
     { wch: 18 },  // TOTAL
   ];
 
-  // Estilo do cabeçalho (linha 0 → linha Excel 1)
+  // Estilo do cabeçalho (linha 0 → linha Excel 1) — clean neutro
   const cabecalhoCols = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
   for (const col of cabecalhoCols) {
     const cell = ws2[`${col}1`];
     if (cell) cell.s = {
-      font:      { bold: true, color: { rgb: 'FFFFFF' } },
-      fill:      { fgColor: { rgb: '1E293B' } },
+      font:      { bold: true, color: { rgb: '0F172A' } },
+      fill:      { fgColor: { rgb: 'F1F5F9' } },
       alignment: { horizontal: col === 'C' ? 'left' : 'center' },
     };
   }
 
-  // Estilo das linhas de capítulo (fundo roxo claro, negrito)
+  // Estilo das linhas de capítulo (cinza claro neutro, negrito)
   for (const rowIdx of capRowIndexes) {
     const excelRow = rowIdx + 1; // aoa_to_sheet: linha 1-indexed
     for (const col of cabecalhoCols) {
       const addr = `${col}${excelRow}`;
       if (!ws2[addr]) ws2[addr] = { t: 's', v: '' };
       ws2[addr].s = {
-        font: { bold: true, color: { rgb: '4C1D95' } },
-        fill: { fgColor: { rgb: 'EDE9FE' } },
+        font: { bold: true, color: { rgb: '0F172A' } },
+        fill: { fgColor: { rgb: 'F1F5F9' } },
       };
     }
   }
 
-  // Estilo da linha de total geral (fundo roxo escuro, texto branco)
+  // Estilo da linha de total geral (grafite escuro neutro, texto branco)
   const totalExcelRow = totalRowIndex + 1;
   for (const col of cabecalhoCols) {
     const addr = `${col}${totalExcelRow}`;
     if (!ws2[addr]) ws2[addr] = { t: 's', v: '' };
     ws2[addr].s = {
       font: { bold: true, color: { rgb: 'FFFFFF' } },
-      fill: { fgColor: { rgb: '4C1D95' } },
+      fill: { fgColor: { rgb: '334155' } },
     };
   }
 

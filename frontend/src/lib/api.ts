@@ -118,12 +118,51 @@ export interface OrcamentoItemNode extends OrcamentoItem {
   filhos: OrcamentoItemNode[];
 }
 
+export interface EmpresaPerfil {
+  id: string;
+  nome: string;
+  email: string;
+  isAdmin?: boolean;
+  criadoEm?: string;
+  documento?: string | null;
+  tipoDocumento?: 'CNPJ' | 'CPF' | null;
+  conselhoTipo?: 'CREA' | 'CAU' | 'CRT' | null;
+  conselhoNumero?: string | null;
+  responsavelTecnico?: string | null;
+  telefone?: string | null;
+  emailComercial?: string | null;
+  cidadeUf?: string | null;
+  endereco?: string | null;
+  logoBase64?: string | null;
+}
+
+export interface EmpresaPerfilUpdate {
+  nome: string;
+  email?: string;
+  documento?: string | null;
+  tipoDocumento?: 'CNPJ' | 'CPF' | null;
+  conselhoTipo?: 'CREA' | 'CAU' | 'CRT' | null;
+  conselhoNumero?: string | null;
+  responsavelTecnico?: string | null;
+  telefone?: string | null;
+  emailComercial?: string | null;
+  cidadeUf?: string | null;
+  endereco?: string | null;
+  logoBase64?: string | null;
+}
+
+export const empresaApi = {
+  obterPerfil: () => api.get<EmpresaPerfil>('/auth/me').then(r => r.data),
+  atualizarPerfil: (data: EmpresaPerfilUpdate) =>
+    api.put<{ token: string | null; empresa: EmpresaPerfil }>('/auth/me', data).then(r => r.data),
+};
+
 // ─── Orçamento ─────────────────────────────────────────────
 export interface Orcamento {
   id: string;
   nome: string;
   clienteId: string | null;
-  cliente?: Pick<Cliente, 'id' | 'nome'> | null;
+  cliente?: (Pick<Cliente, 'id' | 'nome'> & Partial<Pick<Cliente, 'cnpjCpf' | 'endereco' | 'email' | 'telefone' | 'celular'>>) | null;
   tipoObra: TipoObra;
   estado: string | null;
   desonerado: boolean;

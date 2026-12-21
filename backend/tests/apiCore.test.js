@@ -292,6 +292,100 @@ describe('OrçaLivre API Core (SQLite / modo desktop + SPA)', () => {
     expect(insumosVersao.json).toEqual({ ativa: null });
   });
 
+  test('GET/PUT /api/auth/me gerencia perfil profissional, logoBase64 e validações', async () => {
+    const png1x1 =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    // 1. Atualiza perfil completo
+    const putOk = await requestApp(instancia.server, {
+      method: 'PUT',
+      urlPath: '/api/auth/me',
+      body: {
+        nome: 'Silva Engenharia Ltda',
+        documento: '12.345.678/0001-90',
+        conselhoTipo: 'CREA',
+        conselhoNumero: 'GO 12345/D',
+        responsavelTecnico: 'João Silva',
+        telefone: '(62) 99999-9999',
+        emailComercial: 'contato@silvaengenharia.com.br',
+        cidadeUf: 'Goiânia - GO',
+        endereco: 'Av. Brasil, 1000',
+        logoBase64: png1x1,
+      },
+    });
+    expect(putOk.status).toBe(200);
+    expect(putOk.json.empresa.nome).toBe('Silva Engenharia Ltda');
+    expect(putOk.json.empresa.tipoDocumento).toBe('CNPJ');
+    expect(putOk.json.empresa.conselhoTipo).toBe('CREA');
+    expect(putOk.json.empresa.logoBase64).toBe(png1x1);
+
+    // 2. GET /api/auth/me devolve todos os campos persistidos
+    const getRes = await requestApp(instancia.server, { urlPath: '/api/auth/me' });
+    expect(getRes.status).toBe(200);
+    expect(getRes.json.documento).toBe('12.345.678/0001-90');
+    expect(getRes.json.conselhoNumero).toBe('GO 12345/D');
+    expect(getRes.json.emailComercial).toBe('contato@silvaengenharia.com.br');
+    expect(getRes.json.logoBase64).toBe(png1x1);
+
+    // 3. Sanitiza email interno local@orcalivre.app para null
+    const putEmailInterno = await requestApp(instancia.server, {
+      method: 'PUT',
+      urlPath: '/api/auth/me',
+      body: {
+        nome: 'Silva Engenharia Ltda',
+        emailComercial: 'local@orcalivre.app',
+      },
+    });
+    expect(putEmailInterno.status).toBe(200);
+    expect(putEmailInterno.json.empresa.emailComercial).toBeNull();
+
+    // 4. Rejeita logo SVG inválida
+    const putSvg = await requestApp(instancia.server, {
+      method: 'PUT',
+      urlPath: '/api/auth/me',
+      body: {
+        nome: 'Silva Engenharia Ltda',
+        logoBase64: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+      },
+    });
+    expect(putSvg.status).toBe(400);
+
+    // 5. Rejeita conselho inválido
+    const putConselho = await requestApp(instancia.server, {
+      method: 'PUT',
+      urlPath: '/api/auth/me',
+      body: {
+        nome: 'Silva Engenharia Ltda',
+        conselhoTipo: 'OAB',
+      },
+    });
+    expect(putConselho.status).toBe(400);
+
+    // 6. Rejeita logo > 600 KB
+    const grandeBase64 = 'data:image/png;base64,' + 'A'.repeat(900 * 1024);
+    const putGrande = await requestApp(instancia.server, {
+      method: 'PUT',
+      urlPath: '/api/auth/me',
+      body: {
+        nome: 'Silva Engenharia Ltda',
+        logoBase64: grandeBase64,
+      },
+    });
+    expect(putGrande.status).toBe(400);
+
+    // 7. Remove logo com null
+    const putClear = await requestApp(instancia.server, {
+      method: 'PUT',
+      urlPath: '/api/auth/me',
+      body: {
+        nome: 'Silva Engenharia Ltda',
+        logoBase64: null,
+      },
+    });
+    expect(putClear.status).toBe(200);
+    expect(putClear.json.empresa.logoBase64).toBeNull();
+  });
+
   test('SPA estático serve index.html em rotas de tela e mantém 404 JSON em /api/*', async () => {
     const spa = await requestApp(instancia.server, { urlPath: '/orcamentos' });
     expect(spa.status).toBe(200);

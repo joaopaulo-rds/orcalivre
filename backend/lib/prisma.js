@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('./config');
+const { aplicarMigracoesSqlite } = require('./sqliteMigrator');
 
 function carregarPrismaClientClass() {
   if (config.isSqlite()) {
@@ -133,6 +134,9 @@ async function garantirSchemaSqlite(baseClient) {
 async function inicializarBanco() {
   await aplicarPragmasSqlite(state.baseClient);
   await garantirSchemaSqlite(state.baseClient);
+  if (config.isSqlite()) {
+    await aplicarMigracoesSqlite(state.baseClient);
+  }
 }
 
 async function disconnectPrisma() {
@@ -152,6 +156,7 @@ async function reconnectPrisma() {
 
 const helpers = {
   inicializarBanco,
+  aplicarMigracoesSqlite: () => (config.isSqlite() ? aplicarMigracoesSqlite(state.baseClient) : Promise.resolve({ adicionadas: [] })),
   disconnectPrisma,
   reconnectPrisma,
   getBaseClient: () => state.baseClient,

@@ -3,6 +3,7 @@
 import React from 'react';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import EstimativaCubPDF from './EstimativaCubPDF';
+import { useEmpresaPerfil } from '../../hooks/useEmpresaPerfil';
 import type { CalculadoraResultado, ProjetoPadrao, CalculadoraInput } from '../../types/cub';
 import type { Cliente } from '../../lib/api';
 
@@ -136,6 +137,7 @@ export default function EtapaResultado({
   saving,
   savedId,
 }: Props) {
+  const { empresa: empresaPerfil } = useEmpresaPerfil();
   const {
     materiais, maoDeObra, despesasAdm, equipamentos,
     subtotal, bdiValor, total, cubUtilizado, areaEquivalente,
@@ -369,6 +371,7 @@ export default function EtapaResultado({
               projetoSelecionado={projetoSelecionado}
               input={input}
               cliente={cliente}
+              empresa={empresaPerfil}
             />
           }
           fileName={nomeArquivoPDF}

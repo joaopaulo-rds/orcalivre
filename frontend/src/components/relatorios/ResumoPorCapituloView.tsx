@@ -1,21 +1,20 @@
 // src/components/relatorios/ResumoPorCapituloView.tsx
 import { useState, useEffect } from 'react';
 import { useRelatorioCache } from '../../hooks/useRelatorioCache';
-import OrcaLivreLogo from '../OrcaLivreLogo';
+import RelatorioCabecalhoClean from './RelatorioCabecalhoClean';
+import RelatorioAssinaturas from './RelatorioAssinaturas';
 import {
-  getNomeResponsavel,
   fmtBRL,
-  fmtData,
-  fmtDataLonga,
   fmtDataCache,
-  getItensNivel3,
+  formatarRodapeClean,
+  pluralizar,
   subtotalCapitulo,
   type ResumoPorCapituloProps,
 } from './relatorioUtils';
 import { gerarExcelResumoCapitulo } from './relatorioExcel';
 import { RELATORIO_CSS } from './relatorioStyles';
 
-export default function ResumoPorCapituloView({ orc, versaoSinapi, onVoltar, onExportarExcel, excelLoading, onRecalcular }: ResumoPorCapituloProps) {
+export default function ResumoPorCapituloView({ orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading, onRecalcular }: ResumoPorCapituloProps) {
   const cache = useRelatorioCache<{ ok: true }>('resumo-capitulo', orc.id, orc.updatedAt);
   const [cacheInfo, setCacheInfo] = useState<{ geradoEm: string } | null>(null);
 
@@ -94,46 +93,17 @@ export default function ResumoPorCapituloView({ orc, versaoSinapi, onVoltar, onE
       <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
         <div className="rpt-wrap">
 
-          {/* Cabeçalho roxo */}
-          <div className="rpt-header">
-            <div className="rpt-logo-row">
-              <OrcaLivreLogo size={38} />
-              <div>
-                <div className="rpt-logo-text">OrçaLivre · Sistema de Orçamento de Obras</div>
-                <div className="rpt-logo-sub">Documento gerado automaticamente</div>
-              </div>
-            </div>
-            <div className="rpt-title">{orc.nome}</div>
-            <div className="rpt-subtitle">
-              Resumo por Capítulo · Emitido em {fmtDataLonga(hoje)}
-            </div>
-            <div className="rpt-meta-grid">
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Cliente</div>
-                <div className="rpt-meta-value">{orc.cliente?.nome ?? '—'}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Área da Obra</div>
-                <div className="rpt-meta-value">
-                  {areaM2 ? `${areaM2.toLocaleString('pt-BR')} m²` : '—'}
-                </div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Data de Emissão</div>
-                <div className="rpt-meta-value">{fmtData(hoje)}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Versão SINAPI</div>
-                <div className="rpt-meta-value">{sinapiStr}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Nº do Orçamento</div>
-                <div className="rpt-meta-value" style={{ fontFamily: 'monospace', letterSpacing: '.5px' }}>
-                  {orc.numeroOrcamento ?? '—'}
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Cabeçalho clean / white-label */}
+          <RelatorioCabecalhoClean
+            empresa={empresa}
+            tituloObra={orc.nome}
+            tipoRelatorio="Resumo por Capítulo"
+            dataEmissaoIso={hoje}
+            clienteNome={orc.cliente?.nome}
+            areaM2={areaM2}
+            sinapiStr={sinapiStr}
+            numeroOrcamento={orc.numeroOrcamento}
+          />
 
           {/* Resumo executivo */}
           <div
@@ -197,7 +167,7 @@ export default function ResumoPorCapituloView({ orc, versaoSinapi, onVoltar, onE
                     <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
                       {fmtBRL(subtotal)}
                     </td>
-                    <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96', fontWeight: 600 }}>
+                    <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#334155', fontWeight: 600 }}>
                       {perc.toFixed(1)}%
                     </td>
                     <td>
@@ -232,7 +202,7 @@ export default function ResumoPorCapituloView({ orc, versaoSinapi, onVoltar, onE
                   Total Geral do Orçamento (com BDI {bdi.toFixed(2).replace('.', ',')}%)
                 </div>
                 <div className="rpt-total-sub">
-                  {arvore.length} capítulo{arvore.length !== 1 ? 's' : ''}
+                  {pluralizar(arvore.length, 'capítulo', 'capítulos')}
                   {areaM2 ? ` · ${areaM2.toLocaleString('pt-BR')} m²` : ''} · SINAPI {sinapiStr}
                 </div>
               </div>
@@ -244,41 +214,41 @@ export default function ResumoPorCapituloView({ orc, versaoSinapi, onVoltar, onE
                   <div className="rpt-total-m2">Custo/m²: {fmtBRL(custoM2)}</div>
                 </div>
               ) : (
-                <div style={{ borderTop: '1px solid rgba(255,255,255,.2)', paddingTop: 8 }} />
+                <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: 8 }} />
               )}
             </div>
           </div>
 
-          {/* Observações + Assinatura */}
+          {/* Observações */}
           <div className="rpt-assinatura-bar">
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-              <div className="rpt-footer-box obs">
-                <div className="rpt-footer-title">Observações</div>
-                <ul className="rpt-obs-lista">
-                  <li>
-                    Orçamento elaborado com base na tabela SINAPI {sinapiStr}{' '}
-                    ({orc.estado ?? 'BR'}), modalidade {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
-                  </li>
-                  <li>BDI de {bdi.toFixed(2).replace('.', ',')}% calculado conforme metodologia TCU.</li>
-                  <li>Preços sujeitos a reajuste conforme variação do INCC.</li>
-                  <li>Quantitativos baseados em projeto fornecido pelo cliente.</li>
-                  <li>Não inclui custos de projeto, regularização ou licenças.</li>
-                </ul>
-                <div className="rpt-validade">
-                  Validade desta proposta: 30 dias a partir da data de emissão.
-                </div>
-              </div>
-              <div className="rpt-footer-box">
-                <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
-                <div className="rpt-assinatura-linha" />
-                <div className="rpt-assinatura-nome">{getNomeResponsavel()}</div>
+            <div className="rpt-footer-box obs">
+              <div className="rpt-footer-title">Observações</div>
+              <ul className="rpt-obs-lista">
+                <li>
+                  Orçamento elaborado com base na tabela SINAPI {sinapiStr}{' '}
+                  ({orc.estado ?? 'BR'}), modalidade {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
+                </li>
+                <li>BDI de {bdi.toFixed(2).replace('.', ',')}% calculado conforme metodologia TCU.</li>
+                <li>Preços sujeitos a reajuste conforme variação do INCC.</li>
+                <li>Quantitativos baseados em projeto fornecido pelo cliente.</li>
+                <li>Não inclui custos de projeto, regularização ou licenças.</li>
+              </ul>
+              <div className="rpt-validade">
+                Validade desta proposta: 30 dias a partir da data de emissão.
               </div>
             </div>
           </div>
 
-          {/* Linha final */}
+          {/* Assinaturas */}
+          <RelatorioAssinaturas
+            empresa={empresa}
+            cliente={orc.cliente}
+            dataEmissaoIso={hoje}
+          />
+
+          {/* Linha final neutra */}
           <div className="rpt-doc-line">
-            Documento gerado pelo sistema OrçaLivre v1.0 · {fmtDataLonga(hoje)}
+            {formatarRodapeClean(empresa, orc, hoje)}
           </div>
 
         </div>

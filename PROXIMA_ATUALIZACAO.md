@@ -14,7 +14,7 @@
 
 ### Release `v1.1.0` (7 Etapas Sequenciais)
 - [x] **Etapa 1** — Identidade Visual: Nova Logo Oficial (Opção D), Ícone do Windows, Sidebar e Padronização Visual + Polimentos Iniciais
-- [ ] **Etapa 2** — Banco de Dados Dual (`v1.1.0` + Auto-Migração SQLite), Perfil Profissional ("Minha Conta") e Relatórios White-Label Clean
+- [x] **Etapa 2** — Banco de Dados Dual (`v1.1.0` + Auto-Migração SQLite), Perfil Profissional ("Minha Conta") e Relatórios White-Label Clean
 - [ ] **Etapa 3** — Editor de Orçamento Pro: Calculadora BDI (TCU), Observações/Validade Editáveis, Reordenação (`↑/↓`) e Status do Orçamento
 - [ ] **Etapa 4** — Exportações Avançadas: Excel Dedicado por Relatório (com Planilha de Cotação) e Cronograma Físico-Financeiro (PDF e Excel)
 - [ ] **Etapa 5** — Compartilhamento de Orçamento Editável (Exportar e Importar arquivo `.orcalivre`)
@@ -120,7 +120,7 @@
 > **Objetivo:** Atualizar o schema dual (SQLite + PostgreSQL) de uma única vez para toda a `v1.1.0` com auto-migração segura para bancos da `v1.0.0`, criar o cadastro completo de perfil profissional + logo em **Minha Conta**, e transformar todos os relatórios e PDFs em documentos **100% clean e white-label** com bloco profissional de 2 assinaturas.
 
 ### 2.1 Evolução do Schema Dual (Todas as Colunas da `v1.1.0`) + Auto-Migração SQLite
-- [ ] **Atualizar `backend/prisma/schema.prisma` (e sincronizar via `backend/scripts/prismaDual.js`):**
+- [x] **Atualizar `backend/prisma/schema.prisma` (e sincronizar via `backend/scripts/prismaDual.js`):**
   - **Model `Empresa` (Perfil Profissional):**
     - `documento          String?` (CNPJ ou CPF)
     - `tipoDocumento      String?` (`"CNPJ"` | `"CPF"`)
@@ -138,33 +138,33 @@
     - `condicoesPagamento String?`
     - `prazoExecucao      String?`
     - *(Obs.: `observacoes` e `status` já existem no model `Orcamento`.)*
-- [ ] **Criar Migration PostgreSQL + Regenerar Artefatos SQLite:**
+- [x] **Criar Migration PostgreSQL + Regenerar Artefatos SQLite:**
   - Criar migration SQL em `backend/prisma/migrations/` para o modo servidor/PostgreSQL.
   - Rodar `npm run prisma:generate` e `npm run db:sqlite:template` em `backend/` para atualizar `schema.sqlite.prisma`, `schema.sqlite.sql`, `orcalivre-template.db` e os dois Prisma Clients.
-- [ ] **Criar Auto-Migração Idempotente para SQLite (`backend/lib/sqliteMigrator.js`):**
+- [x] **Criar Auto-Migração Idempotente para SQLite (`backend/lib/sqliteMigrator.js`):**
   - Executada automaticamente na inicialização de `backend/server.js` quando `config.isSqlite()` for `true`, **antes** de `garantirEmpresaLocal()` ou qualquer rota rodar.
   - Consulta `PRAGMA table_info("empresas")` e `PRAGMA table_info("orcamentos")`; para cada coluna nova ausente, executa `ALTER TABLE ... ADD COLUMN ...` de forma segura e idempotente.
   - **Garante que usuários atualizando de `v1.0.0` → `v1.1.0` nunca percam seus dados nem tenham erro de coluna ausente no `orcalivre.db` antigo.**
 
 ### 2.2 Backend do Perfil Profissional (`backend/routes/auth.js` + `backend/server.js`)
-- [ ] Garantir que `GET /api/auth/me` e `PUT /api/auth/me` funcionem perfeitamente tanto no modo `desktop` (auto-empresa local) quanto no modo `server` (JWT).
-- [ ] Permitir ler e atualizar todos os novos campos do perfil profissional + `logoBase64`:
+- [x] Garantir que `GET /api/auth/me` e `PUT /api/auth/me` funcionem perfeitamente tanto no modo `desktop` (auto-empresa local) quanto no modo `server` (JWT).
+- [x] Permitir ler e atualizar todos os novos campos do perfil profissional + `logoBase64`:
   - Validar `logoBase64`: aceitar `null`/vazio (para remover logo) ou Data URL válida (`data:image/png;base64,`, `data:image/jpeg;base64,`, `data:image/webp;base64,`) com tamanho máximo de ~600 KB.
   - Validar comprimento razoável dos textos e sanitizar valores vazios (`""` → `null`).
-- [ ] Atualizar `GET /api/config` em `backend/server.js` (ou expor um hook `useEmpresaPerfil` via React Query consultando `GET /api/auth/me`) para que Relatórios, Minha Conta e CUB PDF tenham sempre os dados atualizados do emissor em cache.
+- [x] Atualizar `GET /api/config` em `backend/server.js` (ou expor um hook `useEmpresaPerfil` via React Query consultando `GET /api/auth/me`) para que Relatórios, Minha Conta e CUB PDF tenham sempre os dados atualizados do emissor em cache.
 
 ### 2.3 Página "Minha Conta" (`frontend/src/pages/MinhaContaPage.tsx`)
-- [ ] Expandir a tela **Minha Conta** com o formulário completo de **Perfil Profissional / Dados para Relatórios**:
+- [x] Expandir a tela **Minha Conta** com o formulário completo de **Perfil Profissional / Dados para Relatórios**:
   - **Upload da Logo:** área de upload (`PNG`, `JPG`, `WebP`) que redimensiona/comprime automaticamente no navegador via `<canvas>` (ex.: largura máxima 420px, mantendo transparência PNG quando aplicável) + prévia da imagem + botão **`Remover logo`**.
   - **Nome da Empresa / Profissional** (obrigatório).
   - **CNPJ ou CPF** (máscara automática que alterna conforme quantidade de dígitos: `000.000.000-00` ou `00.000.000/0000-00`).
   - **Registro Profissional:** seletor (`Não informar`, `CREA`, `CAU`, `CRT`) + campo de número/UF (ex.: `GO 12345/D`).
   - **Campos opcionais:** Responsável Técnico, Telefone/WhatsApp, E-mail comercial e Cidade/UF.
-- [ ] **Pré-visualização ao vivo do cabeçalho do relatório:** exibir, ao lado ou logo abaixo do formulário em **Minha Conta**, uma prévia fiel do cabeçalho clean de relatório atualizando em tempo real enquanto o usuário digita ou envia a logo.
-- [ ] No modo `server`, manter intacto o card de alteração de senha; no modo `desktop`, manter o card de atalho para **Gerenciar Backup Local**.
+- [x] **Pré-visualização ao vivo do cabeçalho do relatório:** exibir, ao lado ou logo abaixo do formulário em **Minha Conta**, uma prévia fiel do cabeçalho clean de relatório atualizando em tempo real enquanto o usuário digita ou envia a logo.
+- [x] No modo `server`, manter intacto o card de alteração de senha; no modo `desktop`, manter o card de atalho para **Gerenciar Backup Local**.
 
 ### 2.4 Relatórios 100% Clean & White-Label + Bloco de 2 Assinaturas
-- [ ] **Criar componentes reutilizáveis em `frontend/src/components/relatorios/`:**
+- [x] **Criar componentes reutilizáveis em `frontend/src/components/relatorios/`:**
   - **`RelatorioCabecalhoClean.tsx`:**
     - Fundo **100% branco**, sem gradiente, sem logo/nome `OrçaLivre` e sem cores do aplicativo.
     - **Bloco Superior (Emissor):** logo da empresa à esquerda (altura ~48–56px, proporcional; se não cadastrada, texto alinha à esquerda sem buraco) + **Nome da Empresa/Profissional** em destaque escuro (`#0f172a`) + linha secundária com os dados preenchidos separados por `·` (ex.: `CNPJ 12.345.678/0001-90 · CREA-GO 12345/D · (62) 99999-9999 · contato@empresa.com.br`). **Nunca exibir campos vazios nem `local@orcalivre.app`.**
@@ -180,7 +180,7 @@
     - **Coluna Direita — `DE ACORDO — CLIENTE / CONTRATANTE`:**
       1. Nome / Razão Social do Cliente em negrito (puxado do cliente do orçamento).
       2. CPF / CNPJ do Cliente (se cadastrado).
-- [ ] **Limpeza total das cores azuis do app e textos internos nos 6 relatórios** (`relatorioStyles.ts`, `RelatorioAnaliticoView.tsx`, `ResumoPorCapituloView.tsx`, `CurvaAbcView.tsx`, `CurvaAbcMateriaisView.tsx`, `MaterialVsMaoDeObraView.tsx`, `ComposicoesAbertasView.tsx`):
+- [x] **Limpeza total das cores azuis do app e textos internos nos 6 relatórios** (`relatorioStyles.ts`, `RelatorioAnaliticoView.tsx`, `ResumoPorCapituloView.tsx`, `CurvaAbcView.tsx`, `CurvaAbcMateriaisView.tsx`, `MaterialVsMaoDeObraView.tsx`, `ComposicoesAbertasView.tsx`):
   - **Tabelas e Faixas de Capítulo:** cabeçalho de tabela em cinza-ardósia/grafite suave (ou cinza claro `#f1f5f9` com borda `#cbd5e1` e texto `#0f172a` — econômico para impressão) e faixas de capítulo em `#f1f5f9` com texto `#0f172a` (sem azul-claro nem texto azul).
   - **Card `TOTAL GERAL DO ORÇAMENTO`:** trocar o bloco cheio azul-petróleo por fundo branco/cinza clarinho (`#f8fafc`), borda fina cinza-escuro (`#94a3b8` / `#334155`), detalhe lateral discreto em grafite e valor total em destaque `#0f172a` negrito.
   - **Card `RESUMO DO BDI APLICADO`:** remover tracinho azul, percentual azul e fundo azul-claro de `Total com BDI` → tons neutros (`#1e293b` e `#f1f5f9`); **remover a frase técnica interna** *"O detalhamento por parcela (AC, SG, R, DF, L e tributos) pode ser parametrizado futuramente."*
@@ -188,7 +188,7 @@
   - **Rodapé da página:** remover `"Documento gerado pelo sistema OrçaLivre v1.0..."` e usar rodapé neutro do emissor (ex.: `Nome da Empresa · Orçamento 2026-0001 · Emitido em DD de mês de AAAA`).
   - **Corrigir typo da `v1.0.0`:** `"1 iten"` → `"1 item"` (função helper de pluralização em `relatorioUtils.ts`).
   - **Aviso discreto em tela (oculto no `@media print`):** quando o perfil ainda não tiver logo/documento/conselho, mostrar faixa leve no topo da página de Relatórios: *"Personalize os relatórios com sua logo, CNPJ/CPF e CREA/CAU em Minha Conta."* com link direto para `/minha-conta`.
-- [ ] **Aplicar também no PDF da Calculadora CUB e no Excel:**
+- [x] **Aplicar também no PDF da Calculadora CUB e no Excel:**
   - `frontend/src/components/calculadora/EstimativaCubPDF.tsx`: aplicar cabeçalho clean white-label (logo, nome, CNPJ/CPF, CREA/CAU, sem azul do app e sem marca `OrçaLivre`), paleta neutra e bloco de assinatura.
   - `frontend/src/components/relatorios/relatorioExcel.ts`: incluir Nome da Empresa/Profissional, CNPJ/CPF e CREA/CAU no cabeçalho da aba `Resumo`.
 

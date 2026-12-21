@@ -1,13 +1,13 @@
 // src/components/relatorios/MaterialVsMaoDeObraView.tsx
 import { useState, useEffect, useRef } from 'react';
-import OrcaLivreLogo from '../OrcaLivreLogo';
 import { useRelatorioCache } from '../../hooks/useRelatorioCache';
+import RelatorioCabecalhoClean from './RelatorioCabecalhoClean';
+import RelatorioAssinaturas from './RelatorioAssinaturas';
 import {
-  getNomeResponsavel,
   fmtBRL,
-  fmtData,
-  fmtDataLonga,
   fmtDataCache,
+  formatarRodapeClean,
+  pluralizar,
   getItensNivel3,
   isDescricaoMaterial,
   PALAVRAS_MAO_DE_OBRA,
@@ -20,7 +20,7 @@ import { gerarExcelMaterialMaoObra } from './relatorioExcel';
 import { RELATORIO_CSS } from './relatorioStyles';
 
 export default function MaterialVsMaoDeObraView({
-  orc, versaoSinapi, onVoltar, onExportarExcel, excelLoading,
+  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading,
 }: ResumoPorCapituloProps) {
   const cache = useRelatorioCache<DadosMmoCache>('material-mao-obra-v8', orc.id, orc.updatedAt);
   const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle');
@@ -282,71 +282,42 @@ export default function MaterialVsMaoDeObraView({
       <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
         <div className="rpt-wrap">
 
-          {/* Cabeçalho roxo */}
-          <div className="rpt-header">
-            <div className="rpt-logo-row">
-              <OrcaLivreLogo size={38} />
-              <div>
-                <div className="rpt-logo-text">OrçaLivre · Sistema de Orçamento de Obras</div>
-                <div className="rpt-logo-sub">Documento gerado automaticamente</div>
-              </div>
-            </div>
-            <div className="rpt-title">{orc.nome}</div>
-            <div className="rpt-subtitle">
-              Material vs Mão de Obra · Emitido em {fmtDataLonga(hoje)}
-            </div>
-            <div className="rpt-meta-grid">
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Cliente</div>
-                <div className="rpt-meta-value">{orc.cliente?.nome ?? '—'}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Área da Obra</div>
-                <div className="rpt-meta-value">
-                  {areaM2 ? `${areaM2.toLocaleString('pt-BR')} m²` : '—'}
-                </div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Data de Emissão</div>
-                <div className="rpt-meta-value">{fmtData(hoje)}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Versão SINAPI</div>
-                <div className="rpt-meta-value">{sinapiStr}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Nº do Orçamento</div>
-                <div className="rpt-meta-value" style={{ fontFamily: 'monospace', letterSpacing: '.5px' }}>
-                  {orc.numeroOrcamento ?? '—'}
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Cabeçalho clean / white-label */}
+          <RelatorioCabecalhoClean
+            empresa={empresa}
+            tituloObra={orc.nome}
+            tipoRelatorio="Material vs Mão de Obra"
+            dataEmissaoIso={hoje}
+            clienteNome={orc.cliente?.nome}
+            areaM2={areaM2}
+            sinapiStr={sinapiStr}
+            numeroOrcamento={orc.numeroOrcamento}
+          />
 
-          {/* Cards de resumo — 3 fixos + 1 condicional se houver não classificado */}
+          {/* Cards de resumo — paleta neutra limpa */}
           <div className="rpt-resumo" style={{ gridTemplateColumns: `repeat(${temNaoClass ? 4 : 3}, 1fr)` }}>
-            <div className="rpt-resumo-card" style={{ borderTop: '3px solid #0588A6' }}>
+            <div className="rpt-resumo-card" style={{ borderTop: '3px solid #334155' }}>
               <div className="rpt-resumo-label">Total Material</div>
-              <div className="rpt-resumo-value" style={{ color: '#0588A6' }}>{fmtBRL(totalMaterial)}</div>
+              <div className="rpt-resumo-value" style={{ color: '#0f172a' }}>{fmtBRL(totalMaterial)}</div>
               <div className="rpt-resumo-sub">{percMat.toFixed(1)}% do total geral</div>
             </div>
-            <div className="rpt-resumo-card" style={{ borderTop: '3px solid #1d4ed8' }}>
+            <div className="rpt-resumo-card" style={{ borderTop: '3px solid #64748b' }}>
               <div className="rpt-resumo-label">Total Mão de Obra</div>
-              <div className="rpt-resumo-value" style={{ color: '#1d4ed8' }}>{fmtBRL(totalMaoObra)}</div>
+              <div className="rpt-resumo-value" style={{ color: '#334155' }}>{fmtBRL(totalMaoObra)}</div>
               <div className="rpt-resumo-sub">{percMdo.toFixed(1)}% do total geral</div>
             </div>
             {temNaoClass && (
-              <div className="rpt-resumo-card" style={{ borderTop: '3px solid #334155' }}>
+              <div className="rpt-resumo-card" style={{ borderTop: '3px solid #cbd5e1' }}>
                 <div className="rpt-resumo-label">Não Classificado</div>
-                <div className="rpt-resumo-value" style={{ color: '#334155' }}>{fmtBRL(totalNaoClassificado)}</div>
+                <div className="rpt-resumo-value" style={{ color: '#475569' }}>{fmtBRL(totalNaoClassificado)}</div>
                 <div className="rpt-resumo-sub">{percNao.toFixed(1)}% do total geral</div>
               </div>
             )}
-            <div className="rpt-resumo-card" style={{ borderTop: '3px solid #1e0a4e', background: '#1e0a4e' }}>
-              <div className="rpt-resumo-label" style={{ color: 'rgba(255,255,255,.7)' }}>Total Geral Analisado</div>
-              <div className="rpt-resumo-value" style={{ color: '#fff' }}>{fmtBRL(totalGeral)}</div>
-              <div className="rpt-resumo-sub" style={{ color: 'rgba(255,255,255,.5)' }}>
-                {capitulos.filter(c => c.total > 0).length} capítulo{capitulos.filter(c => c.total > 0).length !== 1 ? 's' : ''} com dados
+            <div className="rpt-resumo-card" style={{ borderTop: '3px solid #0f172a', background: '#f8fafc' }}>
+              <div className="rpt-resumo-label" style={{ color: '#475569' }}>Total Geral Analisado</div>
+              <div className="rpt-resumo-value" style={{ color: '#0f172a' }}>{fmtBRL(totalGeral)}</div>
+              <div className="rpt-resumo-sub" style={{ color: '#64748b' }}>
+                {pluralizar(capitulos.filter(c => c.total > 0).length, 'capítulo', 'capítulos')} com dados
               </div>
             </div>
           </div>
@@ -395,13 +366,13 @@ export default function MaterialVsMaoDeObraView({
                         {String(idx + 1).padStart(2, '0')}
                       </td>
                       <td style={{ color: '#1e293b', lineHeight: 1.4 }}>{cap.nome}</td>
-                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#0588A6', fontWeight: 600 }}>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#0f172a', fontWeight: 600 }}>
                         {fmtBRL(cap.totalMaterial)}
                       </td>
-                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#94a3b8', fontSize: 11 }}>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#64748b', fontSize: 11 }}>
                         {pM.toFixed(0)}%
                       </td>
-                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#1d4ed8', fontWeight: 600 }}>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#334155', fontWeight: 600 }}>
                         {fmtBRL(cap.totalMaoObra)}
                       </td>
                       <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#94a3b8', fontSize: 11 }}>
@@ -481,10 +452,10 @@ export default function MaterialVsMaoDeObraView({
                     </div>
                     <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6 }}>
                       <div style={{ flex: 1, display: 'flex', height: 20, borderRadius: 4, overflow: 'hidden', background: '#f1f5f9' }}>
-                        {wM > 0 && <div style={{ width: `${wM}%`, background: '#0588A6', transition: 'width .3s' }} title={`Material: ${fmtBRL(cap.totalMaterial)}`} />}
-                        {wO > 0 && <div style={{ width: `${wO}%`, background: '#1d4ed8', transition: 'width .3s' }} title={`Mão de Obra: ${fmtBRL(cap.totalMaoObra)}`} />}
-                        {wE > 0 && <div style={{ width: `${wE}%`, background: '#64748b', transition: 'width .3s' }} title={`Equipamentos: ${fmtBRL(cap.totalEquipamento)}`} />}
-                        {wN > 0 && <div style={{ width: `${wN}%`, background: '#334155', transition: 'width .3s' }} title={`Não Classificado: ${fmtBRL(cap.totalNaoClassificado)}`} />}
+                        {wM > 0 && <div style={{ width: `${wM}%`, background: '#334155', transition: 'width .3s' }} title={`Material: ${fmtBRL(cap.totalMaterial)}`} />}
+                        {wO > 0 && <div style={{ width: `${wO}%`, background: '#64748b', transition: 'width .3s' }} title={`Mão de Obra: ${fmtBRL(cap.totalMaoObra)}`} />}
+                        {wE > 0 && <div style={{ width: `${wE}%`, background: '#94a3b8', transition: 'width .3s' }} title={`Equipamentos: ${fmtBRL(cap.totalEquipamento)}`} />}
+                        {wN > 0 && <div style={{ width: `${wN}%`, background: '#cbd5e1', transition: 'width .3s' }} title={`Não Classificado: ${fmtBRL(cap.totalNaoClassificado)}`} />}
                       </div>
                       <div style={{ fontSize: 11, color: '#475569', whiteSpace: 'nowrap', fontFamily: "'DM Mono', monospace", width: 100, textAlign: 'right' }}>
                         {fmtBRL(cap.total)}
@@ -498,22 +469,22 @@ export default function MaterialVsMaoDeObraView({
             {/* Legenda */}
             <div style={{ display: 'flex', gap: 20, alignItems: 'center', fontSize: 12, color: '#475569', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ width: 12, height: 12, borderRadius: 2, background: '#0588A6', flexShrink: 0 }} />
+                <div style={{ width: 12, height: 12, borderRadius: 2, background: '#334155', flexShrink: 0 }} />
                 Material
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ width: 12, height: 12, borderRadius: 2, background: '#1d4ed8', flexShrink: 0 }} />
+                <div style={{ width: 12, height: 12, borderRadius: 2, background: '#64748b', flexShrink: 0 }} />
                 Mão de Obra
               </div>
               {temEquip && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <div style={{ width: 12, height: 12, borderRadius: 2, background: '#64748b', flexShrink: 0 }} />
+                  <div style={{ width: 12, height: 12, borderRadius: 2, background: '#94a3b8', flexShrink: 0 }} />
                   Equipamentos
                 </div>
               )}
               {temNaoClass && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <div style={{ width: 12, height: 12, borderRadius: 2, background: '#334155', flexShrink: 0 }} />
+                  <div style={{ width: 12, height: 12, borderRadius: 2, background: '#cbd5e1', flexShrink: 0 }} />
                   Não Classificado
                 </div>
               )}
@@ -526,7 +497,7 @@ export default function MaterialVsMaoDeObraView({
               <div className="rpt-total-topo">
                 <div className="rpt-total-label">Total Geral Analisado</div>
                 <div className="rpt-total-sub">
-                  {capitulos.length} capítulo{capitulos.length !== 1 ? 's' : ''}
+                  {pluralizar(capitulos.length, 'capítulo', 'capítulos')}
                   {areaM2 ? ` · ${areaM2.toLocaleString('pt-BR')} m²` : ''} · SINAPI {sinapiStr}
                 </div>
               </div>
@@ -538,37 +509,37 @@ export default function MaterialVsMaoDeObraView({
                   <div className="rpt-total-m2">Custo/m²: {fmtBRL(custoM2mmo)}</div>
                 </div>
               ) : (
-                <div style={{ borderTop: '1px solid rgba(255,255,255,.2)', paddingTop: 8 }} />
+                <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: 8 }} />
               )}
             </div>
           </div>
 
-          {/* Observações + Assinatura */}
+          {/* Observações */}
           <div className="rpt-assinatura-bar">
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-              <div className="rpt-footer-box obs">
-                <div className="rpt-footer-title">Observações</div>
-                <ul className="rpt-obs-lista">
-                  <li>Custos estimados com base nos insumos SINAPI de cada composição, resolvidos recursivamente.</li>
-                  <li>Insumos com descrição contendo termos de mão de obra são classificados como Mão de Obra.</li>
-                  <li>Composições sem insumos resolvidos são tratadas como Equipamentos.</li>
-                  <li>
-                    Base SINAPI {sinapiStr} ({orc.estado ?? 'BR'}), modalidade{' '}
-                    {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
-                  </li>
-                </ul>
-              </div>
-              <div className="rpt-footer-box">
-                <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
-                <div className="rpt-assinatura-linha" />
-                <div className="rpt-assinatura-nome">{getNomeResponsavel()}</div>
-              </div>
+            <div className="rpt-footer-box obs">
+              <div className="rpt-footer-title">Observações</div>
+              <ul className="rpt-obs-lista">
+                <li>Custos estimados com base nos insumos SINAPI de cada composição, resolvidos recursivamente.</li>
+                <li>Insumos com descrição contendo termos de mão de obra são classificados como Mão de Obra.</li>
+                <li>Composições sem insumos resolvidos são tratadas como Equipamentos.</li>
+                <li>
+                  Base SINAPI {sinapiStr} ({orc.estado ?? 'BR'}), modalidade{' '}
+                  {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
+                </li>
+              </ul>
             </div>
           </div>
 
-          {/* Linha final */}
+          {/* Assinaturas */}
+          <RelatorioAssinaturas
+            empresa={empresa}
+            cliente={orc.cliente}
+            dataEmissaoIso={hoje}
+          />
+
+          {/* Linha final neutra */}
           <div className="rpt-doc-line">
-            Documento gerado pelo sistema OrçaLivre v1.0 · {fmtDataLonga(hoje)}
+            {formatarRodapeClean(empresa, orc, hoje)}
           </div>
 
         </div>

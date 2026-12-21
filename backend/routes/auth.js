@@ -9,6 +9,68 @@ const config = require('../lib/config');
 const router = express.Router();
 
 // ─────────────────────────────────────────────
+// PERFIL PROFISSIONAL — constantes e sanitização
+// ─────────────────────────────────────────────
+const EMAIL_LOCAL_INTERNO = 'local@orcalivre.app';
+const CONSELHOS_VALIDOS = new Set(['CREA', 'CAU', 'CRT']);
+const TIPOS_DOC_VALIDOS = new Set(['CNPJ', 'CPF']);
+const LOGO_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const LOGO_MAX_BYTES = 600 * 1024;
+
+const EMPRESA_PERFIL_SELECT = {
+  id: true,
+  nome: true,
+  email: true,
+  isAdmin: true,
+  criadoEm: true,
+  documento: true,
+  tipoDocumento: true,
+  conselhoTipo: true,
+  conselhoNumero: true,
+  responsavelTecnico: true,
+  telefone: true,
+  emailComercial: true,
+  cidadeUf: true,
+  endereco: true,
+  logoBase64: true,
+};
+
+function limparTexto(valor, maxLen, campo) {
+  if (valor === undefined) return { omit: true };
+  if (valor === null) return { valor: null };
+  if (typeof valor !== 'string') {
+    return { erro: `Campo "${campo}" deve ser um texto.` };
+  }
+  const trimmed = valor.trim();
+  if (!trimmed) return { valor: null };
+  if (trimmed.length > maxLen) {
+    return { erro: `Campo "${campo}" deve ter no máximo ${maxLen} caracteres.` };
+  }
+  return { valor: trimmed };
+}
+
+function validarLogoBase64(valor) {
+  if (valor === undefined) return { omit: true };
+  if (valor === null || valor === '') return { valor: null };
+  if (typeof valor !== 'string') {
+    return { erro: 'Logo inválida.' };
+  }
+  const trimmed = valor.trim();
+  if (!trimmed) return { valor: null };
+  if (!LOGO_DATA_URL_RE.test(trimmed)) {
+    return { erro: 'Formato de logo inválido. Use PNG, JPEG ou WebP em Data URL.' };
+  }
+  const commaIdx = trimmed.indexOf(',');
+  const base64Payload = trimmed.slice(commaIdx + 1);
+  const padding = base64Payload.endsWith('==') ? 2 : base64Payload.endsWith('=') ? 1 : 0;
+  const approxBytes = Math.floor((base64Payload.length * 3) / 4) - padding;
+  if (approxBytes > LOGO_MAX_BYTES) {
+    return { erro: 'A logo excede o limite máximo de 600 KB.' };
+  }
+  return { valor: trimmed };
+}
+
+// ─────────────────────────────────────────────
 // MODO DESKTOP — auto-empresa local em cache
 // ─────────────────────────────────────────────
 let empresaLocalCache = null;
@@ -333,13 +395,13 @@ router.put('/empresas/:id/status', apenasModoServidor, autenticar, exigirAdmin, 
 
 // ─────────────────────────────────────────────
 // GET /api/auth/me
-// Retorna dados da empresa autenticada
+// Retorna dados completos do perfil da empresa autenticada
 // ─────────────────────────────────────────────
 router.get('/me', autenticar, async (req, res) => {
   try {
     const empresa = await prisma.empresa.findUnique({
       where: { id: req.empresa.empresaId },
-      select: { id: true, nome: true, email: true, criadoEm: true },
+      select: EMPRESA_PERFIL_SELECT,
     });
     if (!empresa) {
       return res.status(404).json({ error: 'Empresa não encontrada' });
@@ -353,40 +415,143 @@ router.get('/me', autenticar, async (req, res) => {
 
 // ─────────────────────────────────────────────
 // PUT /api/auth/me
-// Atualiza nome e email da empresa autenticada
+// Atualiza dados da conta e perfil profissional para relatórios
 // ─────────────────────────────────────────────
 router.put('/me', autenticar, async (req, res) => {
   try {
-    const { nome, email } = req.body;
-    if (!nome || !email) {
-      return res.status(400).json({ error: 'Nome e email são obrigatórios' });
+    const body = req.body || {};
+    const desktop = config.isDesktopMode();
+
+    const empresaAtual = await prisma.empresa.findUnique({
+      where: { id: req.empresa.empresaId },
+      select: { id: true, email: true, conselhoTipo: true, tipoDocumento: true },
+    });
+    if (!empresaAtual) {
+      return res.status(404).json({ error: 'Empresa não encontrada' });
     }
 
-    // Verifica se o email já está em uso por outra empresa
-    const outra = await prisma.empresa.findFirst({
-      where: { email, id: { not: req.empresa.empresaId } },
-    });
-    if (outra) {
-      return res.status(400).json({ error: 'Este email já está em uso por outra conta' });
+    const nomeRes = limparTexto(body.nome, 160, 'nome');
+    if (nomeRes.erro) return res.status(400).json({ error: nomeRes.erro });
+    if (nomeRes.omit || !nomeRes.valor) {
+      return res.status(400).json({ error: 'Nome da empresa / profissional é obrigatório.' });
+    }
+
+    let emailFinal = empresaAtual.email;
+    if (!desktop) {
+      const emailRes = limparTexto(body.email, 160, 'email');
+      if (emailRes.erro) return res.status(400).json({ error: emailRes.erro });
+      if (emailRes.omit || !emailRes.valor) {
+        return res.status(400).json({ error: 'Nome e email são obrigatórios' });
+      }
+      emailFinal = emailRes.valor;
+    } else if (body.email !== undefined) {
+      const emailRes = limparTexto(body.email, 160, 'email');
+      if (emailRes.erro) return res.status(400).json({ error: emailRes.erro });
+      if (emailRes.valor) {
+        emailFinal = emailRes.valor;
+      }
+    }
+
+    if (emailFinal !== empresaAtual.email) {
+      const outra = await prisma.empresa.findFirst({
+        where: { email: emailFinal, id: { not: req.empresa.empresaId } },
+      });
+      if (outra) {
+        return res.status(400).json({ error: 'Este email já está em uso por outra conta' });
+      }
+    }
+
+    const dataUpdate = {
+      nome: nomeRes.valor,
+      email: emailFinal,
+    };
+
+    // Campos de texto simples do perfil profissional
+    const camposTexto = [
+      ['documento', 30],
+      ['conselhoNumero', 60],
+      ['responsavelTecnico', 160],
+      ['telefone', 40],
+      ['emailComercial', 160],
+      ['cidadeUf', 100],
+      ['endereco', 250],
+    ];
+    for (const [campo, maxLen] of camposTexto) {
+      const r = limparTexto(body[campo], maxLen, campo);
+      if (r.erro) return res.status(400).json({ error: r.erro });
+      if (!r.omit) {
+        dataUpdate[campo] = r.valor;
+      }
+    }
+
+    // Nunca expor nem persistir o e-mail interno local como e-mail comercial
+    if (
+      dataUpdate.emailComercial &&
+      dataUpdate.emailComercial.toLowerCase() === EMAIL_LOCAL_INTERNO
+    ) {
+      dataUpdate.emailComercial = null;
+    }
+
+    // tipoDocumento (CPF | CNPJ | null) — infere pelos dígitos quando omitido
+    if (body.tipoDocumento !== undefined) {
+      if (body.tipoDocumento === null || String(body.tipoDocumento).trim() === '') {
+        dataUpdate.tipoDocumento = null;
+      } else {
+        const tipoNorm = String(body.tipoDocumento).trim().toUpperCase();
+        if (!TIPOS_DOC_VALIDOS.has(tipoNorm)) {
+          return res.status(400).json({ error: 'tipoDocumento inválido. Use "CPF" ou "CNPJ".' });
+        }
+        dataUpdate.tipoDocumento = tipoNorm;
+      }
+    } else if (dataUpdate.documento !== undefined) {
+      if (!dataUpdate.documento) {
+        dataUpdate.tipoDocumento = null;
+      } else {
+        const digitos = dataUpdate.documento.replace(/\D/g, '');
+        if (digitos.length === 11) dataUpdate.tipoDocumento = 'CPF';
+        else if (digitos.length === 14) dataUpdate.tipoDocumento = 'CNPJ';
+      }
+    }
+
+    // conselhoTipo (CREA | CAU | CRT | null)
+    if (body.conselhoTipo !== undefined) {
+      if (body.conselhoTipo === null || String(body.conselhoTipo).trim() === '') {
+        dataUpdate.conselhoTipo = null;
+        dataUpdate.conselhoNumero = null;
+      } else {
+        const consNorm = String(body.conselhoTipo).trim().toUpperCase();
+        if (!CONSELHOS_VALIDOS.has(consNorm)) {
+          return res.status(400).json({ error: 'Tipo de conselho inválido. Use "CREA", "CAU" ou "CRT".' });
+        }
+        dataUpdate.conselhoTipo = consNorm;
+      }
+    }
+
+    // logoBase64
+    const logoRes = validarLogoBase64(body.logoBase64);
+    if (logoRes.erro) return res.status(400).json({ error: logoRes.erro });
+    if (!logoRes.omit) {
+      dataUpdate.logoBase64 = logoRes.valor;
     }
 
     const empresa = await prisma.empresa.update({
       where: { id: req.empresa.empresaId },
-      data: { nome, email },
+      data: dataUpdate,
+      select: EMPRESA_PERFIL_SELECT,
     });
 
-    if (config.isDesktopMode()) {
+    if (desktop) {
       limparCacheEmpresaLocal();
       return res.json({
         token: null,
-        empresa: { id: empresa.id, nome: empresa.nome, email: empresa.email, isAdmin: true },
+        empresa: { ...empresa, isAdmin: true },
       });
     }
 
     const token = gerarToken(empresa);
     return res.json({
       token,
-      empresa: { id: empresa.id, nome: empresa.nome, email: empresa.email, isAdmin: empresa.isAdmin },
+      empresa,
     });
   } catch (err) {
     console.error('[auth/me PUT]', err);

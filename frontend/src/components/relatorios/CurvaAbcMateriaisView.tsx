@@ -1,13 +1,13 @@
 // src/components/relatorios/CurvaAbcMateriaisView.tsx
 import { useState, useEffect, useRef } from 'react';
-import OrcaLivreLogo from '../OrcaLivreLogo';
 import { useRelatorioCache } from '../../hooks/useRelatorioCache';
+import RelatorioCabecalhoClean from './RelatorioCabecalhoClean';
+import RelatorioAssinaturas from './RelatorioAssinaturas';
 import {
-  getNomeResponsavel,
   fmtBRL,
-  fmtData,
-  fmtDataLonga,
   fmtDataCache,
+  formatarRodapeClean,
+  pluralizar,
   getItensNivel3,
   isDescricaoMaterial,
   resolverInsumosRecursivo,
@@ -18,7 +18,7 @@ import { gerarExcelCurvaAbcMateriais } from './relatorioExcel';
 import { RELATORIO_CSS } from './relatorioStyles';
 
 export default function CurvaAbcMateriaisView({
-  orc, versaoSinapi, onVoltar, onExportarExcel, excelLoading,
+  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading,
 }: ResumoPorCapituloProps) {
   const cache = useRelatorioCache<MaterialAgrupado[]>('curva-abc-materiais-v5', orc.id, orc.updatedAt);
   const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle');
@@ -274,46 +274,17 @@ export default function CurvaAbcMateriaisView({
       <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
         <div className="rpt-wrap">
 
-          {/* Cabeçalho roxo */}
-          <div className="rpt-header">
-            <div className="rpt-logo-row">
-              <OrcaLivreLogo size={38} />
-              <div>
-                <div className="rpt-logo-text">OrçaLivre · Sistema de Orçamento de Obras</div>
-                <div className="rpt-logo-sub">Documento gerado automaticamente</div>
-              </div>
-            </div>
-            <div className="rpt-title">{orc.nome}</div>
-            <div className="rpt-subtitle">
-              Curva ABC dos Materiais · Emitido em {fmtDataLonga(hoje)}
-            </div>
-            <div className="rpt-meta-grid">
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Cliente</div>
-                <div className="rpt-meta-value">{orc.cliente?.nome ?? '—'}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Área da Obra</div>
-                <div className="rpt-meta-value">
-                  {areaM2 ? `${areaM2.toLocaleString('pt-BR')} m²` : '—'}
-                </div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Data de Emissão</div>
-                <div className="rpt-meta-value">{fmtData(hoje)}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Versão SINAPI</div>
-                <div className="rpt-meta-value">{sinapiStr}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Nº do Orçamento</div>
-                <div className="rpt-meta-value" style={{ fontFamily: 'monospace', letterSpacing: '.5px' }}>
-                  {orc.numeroOrcamento ?? '—'}
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Cabeçalho clean / white-label */}
+          <RelatorioCabecalhoClean
+            empresa={empresa}
+            tituloObra={orc.nome}
+            tipoRelatorio="Curva ABC dos Materiais"
+            dataEmissaoIso={hoje}
+            clienteNome={orc.cliente?.nome}
+            areaM2={areaM2}
+            sinapiStr={sinapiStr}
+            numeroOrcamento={orc.numeroOrcamento}
+          />
 
           {/* Resumo executivo */}
           <div className="rpt-resumo" style={{ gridTemplateColumns: `repeat(${custoM2mat ? 4 : 3}, 1fr)` }}>
@@ -418,7 +389,7 @@ export default function CurvaAbcMateriaisView({
                       <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
                         {fmtBRL(mat.custoTotal)}
                       </td>
-                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
+                      <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#334155' }}>
                         {mat.percentual.toFixed(1)}%
                       </td>
                       <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 600, color: '#334155' }}>
@@ -458,7 +429,7 @@ export default function CurvaAbcMateriaisView({
               <div className="rpt-total-topo">
                 <div className="rpt-total-label">Total de Materiais do Orçamento</div>
                 <div className="rpt-total-sub">
-                  {materiais.length} insumo{materiais.length !== 1 ? 's' : ''} · {arvore.length} capítulo{arvore.length !== 1 ? 's' : ''}
+                  {pluralizar(materiais.length, 'insumo', 'insumos')} · {pluralizar(arvore.length, 'capítulo', 'capítulos')}
                   {areaM2 ? ` · ${areaM2.toLocaleString('pt-BR')} m²` : ''} · SINAPI {sinapiStr}
                 </div>
               </div>
@@ -470,37 +441,37 @@ export default function CurvaAbcMateriaisView({
                   <div className="rpt-total-m2">Material/m²: {fmtBRL(custoM2mat)}</div>
                 </div>
               ) : (
-                <div style={{ borderTop: '1px solid rgba(255,255,255,.2)', paddingTop: 8 }} />
+                <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: 8 }} />
               )}
             </div>
           </div>
 
-          {/* Observações + Assinatura */}
+          {/* Observações */}
           <div className="rpt-assinatura-bar">
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-              <div className="rpt-footer-box obs">
-                <div className="rpt-footer-title">Observações</div>
-                <ul className="rpt-obs-lista">
-                  <li>Custo de materiais estimado proporcionalmente ao custo total de cada composição SINAPI.</li>
-                  <li>Itens classe A representam aprox. 80% do custo de materiais — prioridade no controle de compras.</li>
-                  <li>Mão de obra excluída com base nas descrições dos insumos SINAPI.</li>
-                  <li>
-                    Base SINAPI {sinapiStr} ({orc.estado ?? 'BR'}), modalidade{' '}
-                    {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
-                  </li>
-                </ul>
-              </div>
-              <div className="rpt-footer-box">
-                <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
-                <div className="rpt-assinatura-linha" />
-                <div className="rpt-assinatura-nome">{getNomeResponsavel()}</div>
-              </div>
+            <div className="rpt-footer-box obs">
+              <div className="rpt-footer-title">Observações</div>
+              <ul className="rpt-obs-lista">
+                <li>Custo de materiais estimado proporcionalmente ao custo total de cada composição SINAPI.</li>
+                <li>Itens classe A representam aprox. 80% do custo de materiais — prioridade no controle de compras.</li>
+                <li>Mão de obra excluída com base nas descrições dos insumos SINAPI.</li>
+                <li>
+                  Base SINAPI {sinapiStr} ({orc.estado ?? 'BR'}), modalidade{' '}
+                  {orc.desonerado ? 'Com desoneração' : 'Sem desoneração'}.
+                </li>
+              </ul>
             </div>
           </div>
 
-          {/* Linha final */}
+          {/* Assinaturas */}
+          <RelatorioAssinaturas
+            empresa={empresa}
+            cliente={orc.cliente}
+            dataEmissaoIso={hoje}
+          />
+
+          {/* Linha final neutra */}
           <div className="rpt-doc-line">
-            Documento gerado pelo sistema OrçaLivre v1.0 · {fmtDataLonga(hoje)}
+            {formatarRodapeClean(empresa, orc, hoje)}
           </div>
 
         </div>

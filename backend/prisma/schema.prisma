@@ -96,6 +96,10 @@ model Orcamento {
   numeroOrcamento    String?        @unique
   mesReferenceSinapi Int?          // mês da versão SINAPI vigente ao criar/atualizar o orçamento
   anoReferenceSinapi Int?          // ano da versão SINAPI vigente ao criar/atualizar o orçamento
+  bdiDetalhesJson    String?       // JSON serializado das parcelas TCU do BDI
+  validadeDias       Int?          @default(30)
+  condicoesPagamento String?
+  prazoExecucao      String?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
@@ -441,6 +445,18 @@ model Empresa {
   ativo        Boolean  @default(true)
   isAdmin      Boolean  @default(false)
   criadoEm    DateTime @default(now())
+
+  // Perfil profissional (exibido nos relatórios white-label)
+  documento          String?
+  tipoDocumento      String?
+  conselhoTipo       String?
+  conselhoNumero     String?
+  responsavelTecnico String?
+  telefone           String?
+  emailComercial     String?
+  cidadeUf           String?
+  endereco           String?
+  logoBase64         String?
 
   clientes              Cliente[]
   orcamentos            Orcamento[]

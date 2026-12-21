@@ -11,6 +11,7 @@ import { pdf } from '@react-pdf/renderer';
 import { orcamentosApi, clientesApi, cubApi } from '../lib/api';
 import type { Orcamento, StatusOrcamento, TipoObra, EstimativaCub, EstimativaParametrosCub, Cliente } from '../lib/api';
 import EstimativaCubPDF from '../components/calculadora/EstimativaCubPDF';
+import { useEmpresaPerfil } from '../hooks/useEmpresaPerfil';
 import type { ProjetoPadrao, CalculadoraResultado, CalculadoraInput } from '../types/cub';
 
 // ─── Constantes ────────────────────────────────────────────
@@ -591,6 +592,7 @@ interface SecaoEstimativasProps {
 
 function SecaoEstimativasCub({ clienteId, addToast }: SecaoEstimativasProps) {
   const qc = useQueryClient();
+  const { empresa: empresaPerfil } = useEmpresaPerfil();
   const [deletandoId,  setDeletandoId]  = useState<string | null>(null);
   const [confirmId,    setConfirmId]    = useState<string | null>(null);
   const [pdfGerandoId, setPdfGerandoId] = useState<string | null>(null);
@@ -611,7 +613,13 @@ function SecaoEstimativasCub({ clienteId, addToast }: SecaoEstimativasProps) {
     setPdfGerandoId(est.id);
     try {
       const blob = await pdf(
-        <EstimativaCubPDF resultado={resultado} projetoSelecionado={projeto} input={input} cliente={cliente} />
+        <EstimativaCubPDF
+          resultado={resultado}
+          projetoSelecionado={projeto}
+          input={input}
+          cliente={cliente}
+          empresa={empresaPerfil}
+        />
       ).toBlob();
       const url  = URL.createObjectURL(blob);
       const link = document.createElement('a');

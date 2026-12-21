@@ -1,11 +1,17 @@
 // src/components/calculadora/EstimativaCubPDF.tsx
-// Documento PDF da estimativa paramétrica CUB — @react-pdf/renderer
-import React from 'react';
+// Documento PDF da estimativa paramétrica CUB — 100% clean / white-label (@react-pdf/renderer)
 import {
-  Document, Page, View, Text, StyleSheet,
+  Document, Page, View, Text, Image, StyleSheet,
 } from '@react-pdf/renderer';
-import type { Cliente } from '../../lib/api';
+import type { Cliente, EmpresaPerfil } from '../../lib/api';
 import type { ProjetoPadrao, CalculadoraInput, CalculadoraResultado } from '../../types/cub';
+import {
+  formatarDocumentoCliente,
+  formatarDocumentoPerfil,
+  formatarRegistroProfissional,
+  montarLinhaSecundariaEmissor,
+  obterEmailComercial,
+} from '../../hooks/useEmpresaPerfil';
 
 // ─── Helpers ──────────────────────────────────────────────────
 
@@ -27,15 +33,16 @@ function fmtData(d: Date): string {
 
 const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
-// ─── Paleta ───────────────────────────────────────────────────
+// ─── Paleta 100% clean / neutra ───────────────────────────────
 
 const C = {
   slate900: '#0f172a',
   slate700: '#334155',
   slate500: '#64748b',
   slate300: '#cbd5e1',
+  slate200: '#e2e8f0',
   slate100: '#f1f5f9',
-  amber600: '#d97706',
+  slate50:  '#f8fafc',
   white:    '#ffffff',
 };
 
@@ -46,61 +53,93 @@ const s = StyleSheet.create({
     fontFamily: 'Helvetica',
     fontSize: 9,
     color: C.slate700,
-    paddingTop: 40,
-    paddingBottom: 48,
-    paddingHorizontal: 40,
+    paddingTop: 34,
+    paddingBottom: 46,
+    paddingHorizontal: 38,
     backgroundColor: C.white,
   },
 
-  // ── Cabeçalho do documento
-  header: { marginBottom: 20 },
+  // ── Cabeçalho clean / white-label
+  emissorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  emissorLogo: {
+    maxHeight: 42,
+    maxWidth: 130,
+    objectFit: 'contain',
+    marginRight: 12,
+  },
+  emissorInfo: { flex: 1 },
+  emissorNome: {
+    fontSize: 12,
+    fontFamily: 'Helvetica-Bold',
+    color: C.slate900,
+  },
+  emissorMeta: {
+    fontSize: 7.5,
+    color: C.slate500,
+    marginTop: 2,
+  },
+  emissorDivider: {
+    borderBottomWidth: 0.75,
+    borderBottomColor: C.slate200,
+    marginBottom: 10,
+  },
+  header: { marginBottom: 16 },
   headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   docTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: 'Helvetica-Bold',
     color: C.slate900,
   },
   docSubtitle: { fontSize: 8, color: C.slate500, marginTop: 2 },
   dataGeracao: { fontSize: 8, color: C.slate500, textAlign: 'right', marginTop: 4 },
-  separator: { borderBottomWidth: 1.5, borderBottomColor: C.slate700, marginBottom: 14 },
+  separator: { borderBottomWidth: 1, borderBottomColor: C.slate300, marginBottom: 12 },
 
   // ── Bloco de informações (grid 2 colunas)
-  infoGrid: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  infoGrid: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   infoBlock: {
     flex: 1,
-    backgroundColor: C.slate100,
+    backgroundColor: C.slate50,
+    borderWidth: 0.75,
+    borderColor: C.slate200,
     borderRadius: 4,
-    padding: 10,
+    padding: 9,
   },
-  infoLabel: { fontSize: 7, color: C.slate500, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 },
+  infoLabel: { fontSize: 7, color: C.slate500, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 3 },
   infoValue: { fontSize: 9, color: C.slate900, fontFamily: 'Helvetica-Bold' },
-  infoValueNormal: { fontSize: 9, color: C.slate700 },
+  infoValueNormal: { fontSize: 8.5, color: C.slate700 },
 
   // ── Tabela de composição
   sectionTitle: {
-    fontSize: 9,
+    fontSize: 8.5,
     fontFamily: 'Helvetica-Bold',
-    color: C.slate900,
-    marginBottom: 6,
+    color: C.slate700,
+    marginBottom: 5,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  table: { marginBottom: 14 },
+  table: { marginBottom: 12 },
   tableHead: {
     flexDirection: 'row',
-    backgroundColor: C.slate900,
-    borderRadius: 3,
+    backgroundColor: C.slate100,
+    borderTopWidth: 0.75,
+    borderTopColor: C.slate300,
+    borderBottomWidth: 1,
+    borderBottomColor: C.slate500,
     paddingVertical: 5,
     paddingHorizontal: 8,
   },
   tableHeadCell: {
-    fontSize: 8,
-    color: C.white,
+    fontSize: 7.5,
+    color: C.slate900,
     fontFamily: 'Helvetica-Bold',
     textTransform: 'uppercase',
   },
@@ -109,13 +148,12 @@ const s = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 8,
     borderBottomWidth: 0.5,
-    borderBottomColor: C.slate300,
+    borderBottomColor: C.slate200,
   },
-  tableRowAlt: { backgroundColor: C.slate100 },
-  tableCell: { fontSize: 9, color: C.slate700 },
-  tableCellMono: { fontSize: 9, color: C.slate700, fontFamily: 'Helvetica' },
+  tableRowAlt: { backgroundColor: C.slate50 },
+  tableCell: { fontSize: 8.5, color: C.slate700 },
+  tableCellMono: { fontSize: 8.5, color: C.slate700, fontFamily: 'Helvetica' },
 
-  // Colunas da tabela composição
   colComponente: { flex: 2 },
   colM2:         { flex: 2, textAlign: 'right' },
   colTotal:      { flex: 2, textAlign: 'right' },
@@ -123,63 +161,110 @@ const s = StyleSheet.create({
 
   // ── Resumo financeiro
   resumoBox: {
-    backgroundColor: C.slate100,
+    backgroundColor: C.white,
+    borderWidth: 0.75,
+    borderColor: C.slate300,
     borderRadius: 4,
     overflow: 'hidden',
-    marginBottom: 14,
+    marginBottom: 10,
   },
   resumoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 6,
+    paddingVertical: 5.5,
     paddingHorizontal: 10,
     borderBottomWidth: 0.5,
-    borderBottomColor: C.slate300,
+    borderBottomColor: C.slate200,
   },
-  resumoLabel: { fontSize: 9, color: C.slate700 },
-  resumoValor: { fontSize: 9, color: C.slate900, fontFamily: 'Helvetica' },
+  resumoLabel: { fontSize: 8.5, color: C.slate700 },
+  resumoValor: { fontSize: 8.5, color: C.slate900, fontFamily: 'Helvetica' },
   resumoTotalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 8,
+    paddingVertical: 7.5,
     paddingHorizontal: 10,
     backgroundColor: C.slate100,
-    borderTopWidth: 1.5,
+    borderTopWidth: 1,
     borderTopColor: C.slate700,
   },
   resumoTotalLabel: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontFamily: 'Helvetica-Bold',
     color: C.slate900,
   },
   resumoTotalValor: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontFamily: 'Helvetica-Bold',
     color: C.slate900,
   },
 
-  // ── Aviso
+  // ── Aviso neutro
   aviso: {
-    borderWidth: 0.5,
-    borderColor: '#fbbf24',
-    backgroundColor: '#fffbeb',
+    borderWidth: 0.75,
+    borderColor: C.slate300,
+    backgroundColor: C.slate50,
     borderRadius: 4,
     padding: 8,
-    marginBottom: 14,
+    marginBottom: 18,
   },
-  avisoText: { fontSize: 7.5, color: '#92400e', lineHeight: 1.5 },
+  avisoText: { fontSize: 7.5, color: C.slate500, lineHeight: 1.45 },
+
+  // ── Bloco de 2 assinaturas
+  assinaturasWrap: { marginTop: 10 },
+  localData: {
+    textAlign: 'center',
+    fontSize: 8,
+    color: C.slate500,
+    marginBottom: 28,
+  },
+  assinaturasGrid: {
+    flexDirection: 'row',
+    gap: 28,
+  },
+  assinaturaCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  assinaturaLinha: {
+    width: '90%',
+    borderBottomWidth: 0.85,
+    borderBottomColor: C.slate700,
+    marginBottom: 5,
+    height: 12,
+  },
+  assinaturaCargo: {
+    fontSize: 6.5,
+    fontFamily: 'Helvetica-Bold',
+    color: C.slate500,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+    marginBottom: 2,
+    textAlign: 'center',
+  },
+  assinaturaNome: {
+    fontSize: 8.5,
+    fontFamily: 'Helvetica-Bold',
+    color: C.slate900,
+    textAlign: 'center',
+  },
+  assinaturaDetalhe: {
+    fontSize: 7.5,
+    color: C.slate500,
+    textAlign: 'center',
+    marginTop: 1,
+  },
 
   // ── Rodapé
   footer: {
     position: 'absolute',
-    bottom: 24,
-    left: 40,
-    right: 40,
+    bottom: 22,
+    left: 38,
+    right: 38,
     flexDirection: 'row',
     justifyContent: 'space-between',
     borderTopWidth: 0.5,
     borderTopColor: C.slate300,
-    paddingTop: 6,
+    paddingTop: 5,
   },
   footerText: { fontSize: 7, color: C.slate500 },
 });
@@ -191,12 +276,13 @@ interface Props {
   projetoSelecionado: ProjetoPadrao;
   input:              CalculadoraInput;
   cliente:            Cliente | null;
+  empresa?:           EmpresaPerfil | null;
 }
 
 // ─── Componente ───────────────────────────────────────────────
 
 export default function EstimativaCubPDF({
-  resultado, projetoSelecionado, input, cliente,
+  resultado, projetoSelecionado, input, cliente, empresa,
 }: Props) {
   const {
     materiais, maoDeObra, despesasAdm, equipamentos,
@@ -207,6 +293,9 @@ export default function EstimativaCubPDF({
   const dataStr = fmtData(hoje);
   const periodo = `${MESES[input.mes - 1]}/${input.ano}`;
 
+  const areaEqSegura = areaEquivalente > 0 ? areaEquivalente : 0;
+  const areaSegura = input.area > 0 ? input.area : 0;
+
   const linhasComp = [
     { label: 'Materiais',     val: materiais,    pct: subtotal > 0 ? (materiais    / subtotal) * 100 : 0 },
     { label: 'Mão de obra',   val: maoDeObra,   pct: subtotal > 0 ? (maoDeObra   / subtotal) * 100 : 0 },
@@ -214,25 +303,68 @@ export default function EstimativaCubPDF({
     { label: 'Equipamentos',  val: equipamentos, pct: subtotal > 0 ? (equipamentos / subtotal) * 100 : 0 },
   ];
 
+  // Emissor (white-label)
+  const nomeEmissor = empresa?.nome?.trim() || null;
+  const linhaSecundaria = montarLinhaSecundariaEmissor(empresa);
+  const logoValida = Boolean(
+    empresa?.logoBase64 &&
+    (empresa.logoBase64.startsWith('data:image/png;base64,') ||
+      empresa.logoBase64.startsWith('data:image/jpeg;base64,')),
+  );
+  const temBlocoEmissor = Boolean(logoValida || nomeEmissor || linhaSecundaria);
+
+  // Dados das assinaturas
+  const cidadeUf = empresa?.cidadeUf?.trim() || null;
+  const localData = cidadeUf ? `${cidadeUf}, ${dataStr}` : dataStr;
+  const respTecnico = empresa?.responsavelTecnico?.trim() || null;
+  const nomePrincipalResp = respTecnico || nomeEmissor || 'Responsável Técnico';
+  const registro = formatarRegistroProfissional(empresa);
+  const docEmissor = formatarDocumentoPerfil(empresa);
+  const telefone = empresa?.telefone?.trim() || null;
+  const emailComercial = obterEmailComercial(empresa);
+  const linhaRazaoDoc =
+    respTecnico && nomeEmissor && respTecnico.toLowerCase() !== nomeEmissor.toLowerCase()
+      ? [nomeEmissor, docEmissor].filter(Boolean).join(' · ')
+      : docEmissor || '';
+  const linhaContato = [telefone, emailComercial].filter(Boolean).join(' · ');
+  const docCliente = formatarDocumentoCliente(cliente?.cnpjCpf);
+
   return (
     <Document>
       <Page size="A4" style={s.page}>
 
-        {/* Cabeçalho */}
+        {/* Bloco Emissor (white-label) */}
+        {temBlocoEmissor && (
+          <>
+            <View style={s.emissorRow}>
+              {logoValida && (
+                <Image src={empresa!.logoBase64!} style={s.emissorLogo} />
+              )}
+              <View style={s.emissorInfo}>
+                {nomeEmissor && <Text style={s.emissorNome}>{nomeEmissor}</Text>}
+                {linhaSecundaria ? (
+                  <Text style={s.emissorMeta}>{linhaSecundaria}</Text>
+                ) : null}
+              </View>
+            </View>
+            <View style={s.emissorDivider} />
+          </>
+        )}
+
+        {/* Cabeçalho do documento */}
         <View style={s.header}>
           <View style={s.headerTop}>
             <View>
               <Text style={s.docTitle}>Estimativa Paramétrica CUB</Text>
               <Text style={s.docSubtitle}>ABNT NBR 12721 — Custo Unitário Básico de Construção</Text>
             </View>
-            <Text style={s.dataGeracao}>Gerado em: {dataStr}</Text>
+            <Text style={s.dataGeracao}>Emitido em: {dataStr}</Text>
           </View>
           <View style={s.separator} />
         </View>
 
         {/* Grid: Cliente + Parâmetros */}
         <View style={s.infoGrid}>
-          {/* Bloco cliente */}
           <View style={s.infoBlock}>
             <Text style={s.infoLabel}>Cliente</Text>
             {cliente ? (
@@ -241,8 +373,8 @@ export default function EstimativaCubPDF({
                 {cliente.endereco && (
                   <Text style={[s.infoValueNormal, { marginTop: 3 }]}>{cliente.endereco}</Text>
                 )}
-                {cliente.cnpjCpf && (
-                  <Text style={[s.infoValueNormal, { marginTop: 2 }]}>CPF/CNPJ: {cliente.cnpjCpf}</Text>
+                {docCliente && (
+                  <Text style={[s.infoValueNormal, { marginTop: 2 }]}>{docCliente}</Text>
                 )}
               </>
             ) : (
@@ -250,7 +382,6 @@ export default function EstimativaCubPDF({
             )}
           </View>
 
-          {/* Bloco parâmetros */}
           <View style={s.infoBlock}>
             <Text style={s.infoLabel}>Parâmetros do cálculo</Text>
             <Text style={s.infoValue}>{projetoSelecionado.codigo} — {projetoSelecionado.nome}</Text>
@@ -267,7 +398,7 @@ export default function EstimativaCubPDF({
         </View>
 
         {/* CUB utilizado */}
-        <View style={[s.resumoRow, { backgroundColor: C.slate100, borderWidth: 0.5, borderColor: C.slate300, borderRadius: 4, marginBottom: 10 }]}>
+        <View style={[s.resumoRow, { backgroundColor: C.slate50, borderWidth: 0.75, borderColor: C.slate300, borderRadius: 4, marginBottom: 10 }]}>
           <Text style={[s.resumoLabel, { fontFamily: 'Helvetica-Bold', color: C.slate900 }]}>
             CUB/m² utilizado ({periodo})
           </Text>
@@ -279,7 +410,6 @@ export default function EstimativaCubPDF({
         {/* Tabela de composições */}
         <Text style={s.sectionTitle}>Composição do custo direto</Text>
         <View style={s.table}>
-          {/* Cabeçalho */}
           <View style={s.tableHead}>
             <Text style={[s.tableHeadCell, s.colComponente]}>Componente</Text>
             <Text style={[s.tableHeadCell, s.colM2]}>CUB/m²</Text>
@@ -287,27 +417,25 @@ export default function EstimativaCubPDF({
             <Text style={[s.tableHeadCell, s.colPct]}>%</Text>
           </View>
 
-          {/* Linhas */}
           {linhasComp.map((l, i) => (
             <View key={l.label} style={[s.tableRow, i % 2 === 1 ? s.tableRowAlt : {}]}>
               <Text style={[s.tableCell, s.colComponente]}>{l.label}</Text>
               <Text style={[s.tableCellMono, s.colM2]}>
-                {fmtBRL(l.val / areaEquivalente)}/m²
+                {areaEqSegura > 0 ? `${fmtBRL(l.val / areaEqSegura)}/m²` : '—'}
               </Text>
               <Text style={[s.tableCellMono, s.colTotal]}>{fmtBRL(l.val)}</Text>
               <Text style={[s.tableCell, s.colPct]}>{fmtN(l.pct, 1)}%</Text>
             </View>
           ))}
 
-          {/* Linha subtotal */}
           <View style={[s.tableRow, { backgroundColor: C.slate100 }]}>
-            <Text style={[s.tableCell, s.colComponente, { fontFamily: 'Helvetica-Bold' }]}>
+            <Text style={[s.tableCell, s.colComponente, { fontFamily: 'Helvetica-Bold', color: C.slate900 }]}>
               Custo direto
             </Text>
             <Text style={[s.tableCellMono, s.colM2]}>
               {fmtBRL(cubUtilizado)}/m²
             </Text>
-            <Text style={[s.tableCellMono, s.colTotal, { fontFamily: 'Helvetica-Bold' }]}>
+            <Text style={[s.tableCellMono, s.colTotal, { fontFamily: 'Helvetica-Bold', color: C.slate900 }]}>
               {fmtBRL(subtotal)}
             </Text>
             <Text style={[s.tableCell, s.colPct]}>100%</Text>
@@ -323,7 +451,7 @@ export default function EstimativaCubPDF({
           </View>
           <View style={s.resumoRow}>
             <Text style={s.resumoLabel}>BDI ({fmtN(input.bdi, 1)}%)</Text>
-            <Text style={[s.resumoValor, { color: C.amber600 }]}>{fmtBRL(bdiValor)}</Text>
+            <Text style={[s.resumoValor, { color: C.slate700 }]}>{fmtBRL(bdiValor)}</Text>
           </View>
           <View style={s.resumoTotalRow}>
             <Text style={s.resumoTotalLabel}>Estimativa total com BDI</Text>
@@ -332,14 +460,14 @@ export default function EstimativaCubPDF({
         </View>
 
         {/* Custo/m² final */}
-        <View style={[s.resumoRow, { backgroundColor: C.slate100, borderRadius: 4, marginBottom: 14 }]}>
+        <View style={[s.resumoRow, { backgroundColor: C.slate50, borderWidth: 0.75, borderColor: C.slate200, borderRadius: 4, marginBottom: 12 }]}>
           <Text style={s.resumoLabel}>Custo por m² construído (com BDI)</Text>
           <Text style={[s.resumoValor, { fontFamily: 'Helvetica-Bold' }]}>
-            {fmtBRL(total / input.area)}/m²
+            {areaSegura > 0 ? `${fmtBRL(total / areaSegura)}/m²` : '—'}
           </Text>
         </View>
 
-        {/* Aviso metodológico */}
+        {/* Aviso metodológico neutro */}
         <View style={s.aviso}>
           <Text style={s.avisoText}>
             AVISO: Esta estimativa é baseada no CUB ABNT NBR 12721 e NÃO inclui: projeto arquitetônico e
@@ -350,10 +478,33 @@ export default function EstimativaCubPDF({
           </Text>
         </View>
 
-        {/* Rodapé */}
+        {/* Bloco de 2 assinaturas */}
+        <View style={s.assinaturasWrap} wrap={false}>
+          <Text style={s.localData}>{localData}</Text>
+          <View style={s.assinaturasGrid}>
+            <View style={s.assinaturaCol}>
+              <View style={s.assinaturaLinha} />
+              <Text style={s.assinaturaCargo}>Responsável Técnico / Contratada</Text>
+              <Text style={s.assinaturaNome}>{nomePrincipalResp}</Text>
+              {registro && <Text style={s.assinaturaDetalhe}>{registro}</Text>}
+              {linhaRazaoDoc && <Text style={s.assinaturaDetalhe}>{linhaRazaoDoc}</Text>}
+              {linhaContato && <Text style={s.assinaturaDetalhe}>{linhaContato}</Text>}
+            </View>
+            <View style={s.assinaturaCol}>
+              <View style={s.assinaturaLinha} />
+              <Text style={s.assinaturaCargo}>De acordo — Cliente / Contratante</Text>
+              <Text style={s.assinaturaNome}>{cliente?.nome?.trim() || 'Cliente / Contratante'}</Text>
+              {docCliente && <Text style={s.assinaturaDetalhe}>{docCliente}</Text>}
+            </View>
+          </View>
+        </View>
+
+        {/* Rodapé neutro */}
         <View style={s.footer} fixed>
-          <Text style={s.footerText}>OrçaLivre — Calculadora Paramétrica CUB</Text>
-          <Text style={s.footerText}>Gerado em {dataStr}</Text>
+          <Text style={s.footerText}>
+            {nomeEmissor || 'Estimativa Paramétrica CUB — ABNT NBR 12721'}
+          </Text>
+          <Text style={s.footerText}>Emitido em {dataStr}</Text>
         </View>
 
       </Page>

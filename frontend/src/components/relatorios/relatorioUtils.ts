@@ -1,7 +1,7 @@
 // src/components/relatorios/relatorioUtils.ts
 import type React from 'react';
 import { sinapiApi } from '../../lib/api';
-import type { OrcamentoDetalhe, OrcamentoItemNode, FonteInsumo } from '../../lib/api';
+import type { OrcamentoDetalhe, OrcamentoItemNode, FonteInsumo, EmpresaPerfil } from '../../lib/api';
 import { decodificarJwt, obterToken } from '../../lib/auth';
 import { obterEmpresaLocalCache } from '../../lib/appConfig';
 
@@ -13,6 +13,7 @@ export interface VersaoSinapiSimples {
 export interface RelatorioProps {
   orc: OrcamentoDetalhe;
   versaoSinapi: VersaoSinapiSimples | null;
+  empresa?: EmpresaPerfil | null;
   onVoltar: () => void;
   onExportarExcel: () => void;
   excelLoading: boolean;
@@ -21,6 +22,7 @@ export interface RelatorioProps {
 export interface ResumoPorCapituloProps {
   orc: OrcamentoDetalhe;
   versaoSinapi: VersaoSinapiSimples | null;
+  empresa?: EmpresaPerfil | null;
   onVoltar: () => void;
   onExportarExcel: () => void;
   excelLoading: boolean;
@@ -36,6 +38,24 @@ export interface CurvaAbcProps extends ResumoPorCapituloProps {
 
 export function getNomeResponsavel(): string {
   return decodificarJwt(obterToken())?.nome || obterEmpresaLocalCache()?.nome || 'Responsável Técnico';
+}
+
+export function pluralizar(n: number, singular: string, plural: string): string {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+export function formatarRodapeClean(
+  empresa: Partial<EmpresaPerfil> | null | undefined,
+  orc: Pick<OrcamentoDetalhe, 'numeroOrcamento'>,
+  dataIso: string,
+): string {
+  const nomeEmpresa = empresa?.nome?.trim();
+  const partes = [
+    nomeEmpresa || null,
+    orc.numeroOrcamento ? `Orçamento ${orc.numeroOrcamento}` : null,
+    `Emitido em ${fmtDataLonga(dataIso)}`,
+  ].filter((p): p is string => Boolean(p));
+  return partes.join(' · ');
 }
 
 // ─── Helpers ────────────────────────────────────────────────
@@ -85,9 +105,9 @@ export function badgeFonte(fonte: FonteInsumo | undefined | null): string {
 
 export function corBadgeFonte(fonte: FonteInsumo | undefined | null): React.CSSProperties {
   const f = badgeFonte(fonte);
-  if (f === 'SINAPI') return { background: '#d0eef4', color: '#037a96' };
-  if (f === 'TCPO')   return { background: '#dbeafe', color: '#1d4ed8' };
-  return { background: '#f1f5f9', color: '#475569' };
+  if (f === 'SINAPI') return { background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1' };
+  if (f === 'TCPO')   return { background: '#f8fafc', color: '#334155', border: '1px solid #cbd5e1' };
+  return { background: '#f8fafc', color: '#475569', border: '1px solid #e2e8f0' };
 }
 
 export const PALAVRAS_MAO_DE_OBRA = [
@@ -297,7 +317,7 @@ export async function resolverHierarquia(
 }
 
 export const TIPO_COR: Record<string, string> = {
-  MATERIAL:    '#16a34a',
-  MAO_DE_OBRA: '#1d4ed8',
-  EQUIPAMENTO: '#d97706',
+  MATERIAL:    '#334155',
+  MAO_DE_OBRA: '#64748b',
+  EQUIPAMENTO: '#94a3b8',
 };

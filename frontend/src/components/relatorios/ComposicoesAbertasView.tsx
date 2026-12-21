@@ -1,13 +1,13 @@
 // src/components/relatorios/ComposicoesAbertasView.tsx
 import { Fragment, useState, useEffect, useRef } from 'react';
-import OrcaLivreLogo from '../OrcaLivreLogo';
 import { useRelatorioCache } from '../../hooks/useRelatorioCache';
+import RelatorioCabecalhoClean from './RelatorioCabecalhoClean';
+import RelatorioAssinaturas from './RelatorioAssinaturas';
 import {
-  getNomeResponsavel,
   fmtBRL,
-  fmtData,
-  fmtDataLonga,
   fmtDataCache,
+  formatarRodapeClean,
+  pluralizar,
   getItensNivel3,
   PALAVRAS_MAO_DE_OBRA,
   TIPO_COR,
@@ -72,18 +72,18 @@ function renderNodos(
           <td style={{ paddingLeft: indentBase }}>
             {temFilhos && <span className="rpt-ca-icon">{subAberto ? '▼' : '▶'}</span>}
           </td>
-          <td style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: '#037a96' }}>
+          <td style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: '#475569' }}>
             {nodo.codigo}
           </td>
-          <td style={{ color: '#013a47', fontWeight: 600, lineHeight: 1.3 }}>{nodo.descricao}</td>
+          <td style={{ color: '#0f172a', fontWeight: 600, lineHeight: 1.3 }}>{nodo.descricao}</td>
           <td style={{ color: '#64748b' }}>{nodo.unidade}</td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#475569' }}>
             {nodo.quantidadeReal.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}
           </td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#475569' }}>
             {fmtBRL(nodo.precoUnitario)}
           </td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#037a96' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#1e293b' }}>
             {fmtBRL(nodo.custoTotal)}
           </td>
         </tr>,
@@ -100,7 +100,7 @@ function renderNodos(
 }
 
 export default function ComposicoesAbertasView({
-  orc, versaoSinapi, onVoltar, onExportarExcel, excelLoading,
+  orc, versaoSinapi, empresa, onVoltar, onExportarExcel: _onExportarExcel, excelLoading,
 }: ResumoPorCapituloProps) {
   const cache = useRelatorioCache<DadosAbertasCache>('composicoes-abertas-v3', orc.id, orc.updatedAt);
   const [status, setStatus]     = useState<'idle' | 'loading' | 'done'>('idle');
@@ -355,46 +355,17 @@ export default function ComposicoesAbertasView({
       <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
         <div className="rpt-wrap">
 
-          {/* Cabeçalho roxo */}
-          <div className="rpt-header">
-            <div className="rpt-logo-row">
-              <OrcaLivreLogo size={38} />
-              <div>
-                <div className="rpt-logo-text">OrçaLivre · Sistema de Orçamento de Obras</div>
-                <div className="rpt-logo-sub">Documento gerado automaticamente</div>
-              </div>
-            </div>
-            <div className="rpt-title">{orc.nome}</div>
-            <div className="rpt-subtitle">
-              Composições Abertas · Emitido em {fmtDataLonga(hoje)}
-            </div>
-            <div className="rpt-meta-grid">
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Cliente</div>
-                <div className="rpt-meta-value">{orc.cliente?.nome ?? '—'}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Área da Obra</div>
-                <div className="rpt-meta-value">
-                  {areaM2 ? `${areaM2.toLocaleString('pt-BR')} m²` : '—'}
-                </div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Data de Emissão</div>
-                <div className="rpt-meta-value">{fmtData(hoje)}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Versão SINAPI</div>
-                <div className="rpt-meta-value">{sinapiStr}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Nº do Orçamento</div>
-                <div className="rpt-meta-value" style={{ fontFamily: 'monospace', letterSpacing: '.5px' }}>
-                  {orc.numeroOrcamento ?? '—'}
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Cabeçalho clean / white-label */}
+          <RelatorioCabecalhoClean
+            empresa={empresa}
+            tituloObra={orc.nome}
+            tipoRelatorio="Composições Abertas"
+            dataEmissaoIso={hoje}
+            clienteNome={orc.cliente?.nome}
+            areaM2={areaM2}
+            sinapiStr={sinapiStr}
+            numeroOrcamento={orc.numeroOrcamento}
+          />
 
           {/* Resumo executivo */}
           <div
@@ -404,7 +375,7 @@ export default function ComposicoesAbertasView({
             <div className="rpt-resumo-card">
               <div className="rpt-resumo-label">Total sem BDI</div>
               <div className="rpt-resumo-value">{fmtBRL(totalSemBdi)}</div>
-              <div className="rpt-resumo-sub">{arvore.length} capítulo{arvore.length !== 1 ? 's' : ''}</div>
+              <div className="rpt-resumo-sub">{pluralizar(arvore.length, 'capítulo', 'capítulos')}</div>
             </div>
             <div className="rpt-resumo-card">
               <div className="rpt-resumo-label">BDI</div>
@@ -507,7 +478,7 @@ export default function ComposicoesAbertasView({
                               <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace" }}>
                                 {fmtBRL(item.precoUnitario)}
                               </td>
-                              <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#013a47' }}>
+                              <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#0f172a' }}>
                                 {fmtBRL(item.totalOrcamento)}
                               </td>
                             </tr>
@@ -543,9 +514,16 @@ export default function ComposicoesAbertasView({
             </table>
           </div>
 
-          {/* Linha final */}
+          {/* Assinaturas */}
+          <RelatorioAssinaturas
+            empresa={empresa}
+            cliente={orc.cliente}
+            dataEmissaoIso={hoje}
+          />
+
+          {/* Linha final neutra */}
           <div className="rpt-doc-line">
-            Documento gerado pelo sistema OrçaLivre v1.0 · {fmtDataLonga(hoje)}
+            {formatarRodapeClean(empresa, orc, hoje)}
           </div>
 
         </div>

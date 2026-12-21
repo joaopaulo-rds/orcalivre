@@ -5,10 +5,12 @@
 // ============================================================
 
 import { Fragment, useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { orcamentosApi, sinapiApi } from '../lib/api';
 import type { Orcamento, OrcamentoDetalhe } from '../lib/api';
 import type { VersaoSinapi } from '../types/sinapi';
+import { useEmpresaPerfil, perfilProfissionalIncompleto } from '../hooks/useEmpresaPerfil';
 import { fmtBRL, fmtData } from '../components/relatorios/relatorioUtils';
 import { gerarExcel } from '../components/relatorios/relatorioExcel';
 import { PAGE_CSS, RELATORIO_CSS } from '../components/relatorios/relatorioStyles';
@@ -22,6 +24,9 @@ import ComposicoesAbertasView from '../components/relatorios/ComposicoesAbertasV
 // ─── Componente principal ───────────────────────────────────
 
 export default function RelatoriosPage() {
+  const navigate = useNavigate();
+  const { empresa: empresaPerfil, isLoading: isLoadingPerfil } = useEmpresaPerfil();
+
   // ── Busca com debounce ────────────────────────────────────
   const [buscaInput, setBuscaInput]         = useState('');
   const [buscaDebounced, setBuscaDebounced] = useState('');
@@ -105,7 +110,7 @@ export default function RelatoriosPage() {
       const versaoStr = versao
         ? `${String(versao.mesReferencia ?? 0).padStart(2, '0')}/${versao.anoReferencia ?? 0}`
         : '—';
-      gerarExcel(detalhe, versaoStr);
+      gerarExcel(detalhe, versaoStr, empresaPerfil);
       mostrarToast('Arquivo Excel gerado com sucesso!', 'ok');
     } catch {
       mostrarToast('Erro ao gerar o arquivo Excel. Tente novamente.', 'erro');
@@ -201,6 +206,7 @@ export default function RelatoriosPage() {
           <ResumoPorCapituloView
             orc={detalheRel!}
             versaoSinapi={versaoFormatada}
+            empresa={empresaPerfil}
             onVoltar={voltarParaLista}
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
@@ -218,6 +224,7 @@ export default function RelatoriosPage() {
           <CurvaAbcView
             orc={detalheRel!}
             versaoSinapi={versaoFormatada}
+            empresa={empresaPerfil}
             onVoltar={voltarParaLista}
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
@@ -235,6 +242,7 @@ export default function RelatoriosPage() {
           <CurvaAbcMateriaisView
             orc={detalheRel!}
             versaoSinapi={versaoFormatada}
+            empresa={empresaPerfil}
             onVoltar={voltarParaLista}
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
@@ -251,6 +259,7 @@ export default function RelatoriosPage() {
           <MaterialVsMaoDeObraView
             orc={detalheRel!}
             versaoSinapi={versaoFormatada}
+            empresa={empresaPerfil}
             onVoltar={voltarParaLista}
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
@@ -267,6 +276,7 @@ export default function RelatoriosPage() {
           <ComposicoesAbertasView
             orc={detalheRel!}
             versaoSinapi={versaoFormatada}
+            empresa={empresaPerfil}
             onVoltar={voltarParaLista}
             onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
             excelLoading={!!excelLoading}
@@ -307,6 +317,7 @@ export default function RelatoriosPage() {
         <RelatorioAnaliticoView
           orc={detalheRel!}
           versaoSinapi={versaoFormatada}
+          empresa={empresaPerfil}
           onVoltar={voltarParaLista}
           onExportarExcel={() => exportarExcel(relatorioAberto.orcamento)}
           excelLoading={!!excelLoading}
@@ -379,6 +390,22 @@ export default function RelatoriosPage() {
           {!isLoading && `${orcamentos.length} orçamento${orcamentos.length !== 1 ? 's' : ''}`}
         </div>
       </div>
+
+      {/* ── Aviso sutil para personalizar perfil (somente tela) ── */}
+      {!isLoadingPerfil && perfilProfissionalIncompleto(empresaPerfil) && (
+        <div className="rel-perfil-banner no-print">
+          <span>
+            Personalize os relatórios com sua logo, CNPJ/CPF e CREA/CAU em <strong>Minha Conta</strong>.
+          </span>
+          <button
+            type="button"
+            className="rel-perfil-banner-link"
+            onClick={() => navigate('/minha-conta')}
+          >
+            Ir para Minha Conta
+          </button>
+        </div>
+      )}
 
       {/* ── Barra de busca ── */}
       <div style={{

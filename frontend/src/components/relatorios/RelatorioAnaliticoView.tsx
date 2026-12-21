@@ -1,12 +1,11 @@
 // src/components/relatorios/RelatorioAnaliticoView.tsx
-import { useState } from 'react';
 import { Fragment } from 'react';
-import OrcaLivreLogo from '../OrcaLivreLogo';
+import RelatorioCabecalhoClean from './RelatorioCabecalhoClean';
+import RelatorioAssinaturas from './RelatorioAssinaturas';
 import {
-  getNomeResponsavel,
   fmtBRL,
-  fmtData,
-  fmtDataLonga,
+  formatarRodapeClean,
+  pluralizar,
   getItensNivel3,
   subtotalCapitulo,
   badgeFonte,
@@ -15,7 +14,7 @@ import {
 } from './relatorioUtils';
 import { RELATORIO_CSS } from './relatorioStyles';
 
-export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, onExportarExcel, excelLoading }: RelatorioProps) {
+export default function RelatorioAnaliticoView({ orc, versaoSinapi, empresa, onVoltar, onExportarExcel, excelLoading }: RelatorioProps) {
   const hoje = new Date().toISOString();
   const arvore = orc.arvore ?? [];
 
@@ -74,46 +73,17 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, on
       <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
         <div className="rpt-wrap">
 
-          {/* ── Cabeçalho roxo ── */}
-          <div className="rpt-header">
-            <div className="rpt-logo-row">
-              <OrcaLivreLogo size={38} />
-              <div>
-                <div className="rpt-logo-text">OrçaLivre · Sistema de Orçamento de Obras</div>
-                <div className="rpt-logo-sub">Documento gerado automaticamente</div>
-              </div>
-            </div>
-            <div className="rpt-title">{orc.nome}</div>
-            <div className="rpt-subtitle">
-              Orçamento Analítico de Obra · Emitido em {fmtDataLonga(hoje)}
-            </div>
-            <div className="rpt-meta-grid">
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Cliente</div>
-                <div className="rpt-meta-value">{orc.cliente?.nome ?? '—'}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Área da Obra</div>
-                <div className="rpt-meta-value">
-                  {areaM2 ? `${areaM2.toLocaleString('pt-BR')} m²` : '—'}
-                </div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Data de Emissão</div>
-                <div className="rpt-meta-value">{fmtData(hoje)}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Versão SINAPI</div>
-                <div className="rpt-meta-value">{sinapiStr}</div>
-              </div>
-              <div className="rpt-meta-card">
-                <div className="rpt-meta-label">Nº do Orçamento</div>
-                <div className="rpt-meta-value" style={{ fontFamily: 'monospace', letterSpacing: '.5px' }}>
-                  {orc.numeroOrcamento ?? '—'}
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* ── Cabeçalho clean / white-label ── */}
+          <RelatorioCabecalhoClean
+            empresa={empresa}
+            tituloObra={orc.nome}
+            tipoRelatorio="Orçamento Analítico de Obra"
+            dataEmissaoIso={hoje}
+            clienteNome={orc.cliente?.nome}
+            areaM2={areaM2}
+            sinapiStr={sinapiStr}
+            numeroOrcamento={orc.numeroOrcamento}
+          />
 
           {/* ── Resumo executivo ── */}
           <div
@@ -124,7 +94,7 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, on
               <div className="rpt-resumo-label">Total sem BDI</div>
               <div className="rpt-resumo-value">{fmtBRL(totalSemBdi)}</div>
               <div className="rpt-resumo-sub">
-                {arvore.length} cap. · {totalItens} iten{totalItens !== 1 ? 's' : ''}
+                {arvore.length} cap. · {pluralizar(totalItens, 'item', 'itens')}
               </div>
             </div>
             <div className="rpt-resumo-card">
@@ -192,8 +162,8 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, on
                           </div>
                         </td>
                         <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontSize: 12, whiteSpace: 'nowrap' }}>
-                          <div style={{ fontSize: 10, color: '#0588A6', marginBottom: 2, fontFamily: "'DM Sans', sans-serif", fontWeight: 400 }}>
-                            {itens.length} iten{itens.length !== 1 ? 's' : ''} · {percCap.toFixed(1)}% do total
+                          <div style={{ fontSize: 10, color: '#64748b', marginBottom: 2, fontFamily: "'DM Sans', sans-serif", fontWeight: 400 }}>
+                            {pluralizar(itens.length, 'item', 'itens')} · {percCap.toFixed(1)}% do total
                           </div>
                           {fmtBRL(subtotal)}
                         </td>
@@ -249,14 +219,14 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, on
             {/* Coluna esquerda: total geral + observações */}
             <div className="rpt-rodape-col-esq">
 
-              {/* Card roxo do total geral */}
+              {/* Card clean do total geral */}
               <div className="rpt-total-box">
                 <div className="rpt-total-topo">
                   <div className="rpt-total-label">
                     Total Geral do Orçamento (com BDI {bdi.toFixed(2).replace('.', ',')}%)
                   </div>
                   <div className="rpt-total-sub">
-                    {arvore.length} capítulo{arvore.length !== 1 ? 's' : ''} · {totalItens} iten{totalItens !== 1 ? 's' : ''}
+                    {pluralizar(arvore.length, 'capítulo', 'capítulos')} · {pluralizar(totalItens, 'item', 'itens')}
                     {areaM2 ? ` · ${areaM2.toLocaleString('pt-BR')} m²` : ''} · SINAPI {sinapiStr}
                   </div>
                 </div>
@@ -268,7 +238,7 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, on
                     <div className="rpt-total-m2">Custo/m²: {fmtBRL(custoM2)}</div>
                   </div>
                 ) : (
-                  <div style={{ borderTop: '1px solid rgba(255,255,255,.2)', paddingTop: 8 }} />
+                  <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: 8 }} />
                 )}
               </div>
 
@@ -309,7 +279,7 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, on
                   </tr>
                   <tr>
                     <td>Percentual de BDI aplicado</td>
-                    <td className="right" style={{ color: '#0588A6', fontWeight: 600 }}>
+                    <td className="right" style={{ color: '#0f172a', fontWeight: 600 }}>
                       {bdi.toFixed(2).replace('.', ',')}%
                     </td>
                   </tr>
@@ -323,25 +293,20 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, onVoltar, on
                   </tr>
                 </tbody>
               </table>
-              <div style={{ fontSize: 10, color: '#64748b', marginTop: 10, lineHeight: 1.45 }}>
-                O percentual global acima reflete o BDI configurado neste orçamento (metodologia TCU). O detalhamento por parcela (AC, SG, R, DF, L e tributos) pode ser parametrizado futuramente.
-              </div>
             </div>
 
           </div>
 
-          {/* ── Barra de assinatura (100% largura) ── */}
-          <div className="rpt-assinatura-bar">
-            <div className="rpt-footer-box">
-              <div className="rpt-footer-title">Assinatura do Responsável Técnico</div>
-              <div className="rpt-assinatura-linha" />
-              <div className="rpt-assinatura-nome">{getNomeResponsavel()}</div>
-            </div>
-          </div>
+          {/* ── Bloco de 2 assinaturas (clean / white-label) ── */}
+          <RelatorioAssinaturas
+            empresa={empresa}
+            cliente={orc.cliente}
+            dataEmissaoIso={hoje}
+          />
 
-          {/* Linha final */}
+          {/* Linha final neutra */}
           <div className="rpt-doc-line">
-            Documento gerado pelo sistema OrçaLivre v1.0 · {fmtDataLonga(hoje)}
+            {formatarRodapeClean(empresa, orc, hoje)}
           </div>
 
         </div>

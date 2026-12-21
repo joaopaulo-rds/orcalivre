@@ -203,6 +203,7 @@ router.post('/restaurar', (req, res, next) => {
     removerSeExistir(`${dbPath}-shm`);
     fs.copyFileSync(uploadPath, dbPath);
     await prisma.reconnectPrisma();
+    await prisma.aplicarMigracoesSqlite();
 
     // 4. Valida estrutura mínima do banco restaurado
     try {
