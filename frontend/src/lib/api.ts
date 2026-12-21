@@ -658,6 +658,8 @@ import type {
   CubManualPayload,
   ImportarPacoteCubResultado,
   PacoteCubV1,
+  ReleaseCubItem,
+  ReleasesCubResponse,
 } from '../types/cub';
 
 // Re-exporta os tipos para que consumidores possam importar tudo de api.ts
@@ -673,6 +675,8 @@ export type {
   CubManualPayload,
   ImportarPacoteCubResultado,
   PacoteCubV1,
+  ReleaseCubItem,
+  ReleasesCubResponse,
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -773,6 +777,27 @@ export const cubApi = {
   exportarPacoteCub: (params?: { estado?: string; mes?: number; ano?: number; desonerado?: boolean }): Promise<PacoteCubV1> =>
     api.get<PacoteCubV1>('/cub/exportar-pacote', { params }).then(r => r.data),
 
+  /** Exporta os valores CUB como arquivo blob preservando o nome sugerido pelo servidor (cub-AAAA-MM.json) */
+  exportarPacoteCubArquivo: async (params?: { estado?: string; mes?: number; ano?: number; desonerado?: boolean }): Promise<{ blob: Blob; filename: string | null }> => {
+    const res = await api.get<Blob>('/cub/exportar-pacote', { params, responseType: 'blob' });
+    const disposition = String(res.headers?.['content-disposition'] || '');
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    return {
+      blob: res.data,
+      filename: match ? match[1] : null,
+    };
+  },
+
+  /** Lista pacotes CUB disponíveis nas Releases oficiais do GitHub */
+  releasesDisponiveis: (refresh = false): Promise<ReleasesCubResponse> =>
+    api.get<ReleasesCubResponse>('/cub/releases-disponiveis', {
+      params: refresh ? { refresh: 'true' } : undefined,
+    }).then(r => r.data),
+
+  /** Baixa e importa um pacote CUB oficial diretamente das Releases do GitHub */
+  importarGithub: (downloadUrl: string): Promise<ImportarPacoteCubResultado> =>
+    api.post<ImportarPacoteCubResultado>('/cub/importar-github', { downloadUrl }).then(r => r.data),
+
   /** Salva uma estimativa CUB no banco */
   salvarResultadoCub: (payload: {
     tipoObra:      string;
@@ -847,6 +872,7 @@ import type {
   VersaoSinapi,
   StatsSinapi,
   RespostaPaginada,
+  ReleasesSinapiResponse,
 } from '../types/sinapi'
 
 export interface BuscarInsumosParams {
@@ -938,6 +964,25 @@ export const sinapiApi = {
   async ativarVersao(id: string): Promise<{ message: string; versao: VersaoSinapi }> {
     const { data } = await api.put<{ message: string; versao: VersaoSinapi }>(`/sinapi/versoes/${id}/ativar`)
     return data
+  },
+
+  async releasesDisponiveis(refresh = false): Promise<ReleasesSinapiResponse> {
+    const { data } = await api.get<ReleasesSinapiResponse>('/sinapi/releases-disponiveis', {
+      params: refresh ? { refresh: 'true' } : undefined,
+    })
+    return data
+  },
+
+  async exportarPacote(versaoId: string): Promise<{ blob: Blob; filename: string | null }> {
+    const res = await api.get<Blob>(`/sinapi/versoes/${versaoId}/exportar-pacote`, {
+      responseType: 'blob',
+    })
+    const disposition = String(res.headers?.['content-disposition'] || '')
+    const match = disposition.match(/filename="?([^";]+)"?/i)
+    return {
+      blob: res.data,
+      filename: match ? match[1] : null,
+    }
   },
 }
 

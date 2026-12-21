@@ -13,6 +13,7 @@ import type { Orcamento, StatusOrcamento, TipoObra, EstimativaCub, EstimativaPar
 import EstimativaCubPDF from '../components/calculadora/EstimativaCubPDF';
 import StatusOrcamentoBadge, { STATUS_LIST } from '../components/orcamento/StatusOrcamentoBadge';
 import ModalImportarOrcamento from '../components/orcamento/ModalImportarOrcamento';
+import BannerOnboardingSinapi from '../components/BannerOnboardingSinapi';
 import { baixarBlobArquivo, gerarNomeFallbackOrcaLivre } from '../lib/orcamentoArquivo';
 import { useEmpresaPerfil } from '../hooks/useEmpresaPerfil';
 import type { ProjetoPadrao, CalculadoraResultado, CalculadoraInput } from '../types/cub';
@@ -1120,6 +1121,8 @@ export default function OrcamentosPage() {
 
       {/* Conteúdo — sem overflow próprio, scroll via AppShell .main */}
       <div className="orc-content">
+
+        <BannerOnboardingSinapi style={{ marginBottom: 16 }} />
 
         {/* Campo de busca + Filtro de Status */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>

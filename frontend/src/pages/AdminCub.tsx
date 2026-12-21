@@ -8,6 +8,7 @@ import type {
   ImportarPacoteCubResultado,
   ProjetoPadrao,
   CubManualItemInput,
+  ReleaseCubItem,
 } from '../types/cub';
 
 // ─── Constantes ───────────────────────────────────────────────
@@ -1034,7 +1035,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
                 disabled={exportando}
                 className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:border-cyan-400 hover:bg-cyan-50 hover:text-cyan-800 disabled:opacity-50 transition-colors"
               >
-                {exportando ? 'Exportando…' : '⬇ Exportar .json'}
+                {exportando ? 'Exportando…' : '↓ Exportar cub.json'}
               </button>
             )}
             {carregando && (
@@ -1182,6 +1183,12 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
 
 // ─── Componente principal ─────────────────────────────────────
 
+function fmtTamanhoCub(bytes: number): string {
+  if (!bytes || bytes <= 0) return '—';
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2).replace('.', ',')} MB`;
+}
+
 type Aba = 'pacote' | 'manual' | 'upload' | 'texto';
 
 export default function AdminCub() {
@@ -1190,6 +1197,13 @@ export default function AdminCub() {
   const [abaAtiva,   setAbaAtiva]   = useState<Aba>('pacote');
   const [alvoManual, setAlvoManual] = useState<AlvoManual | null>(null);
   const [exportando, setExportando] = useState(false);
+
+  // Releases do GitHub (CUB)
+  const [releases, setReleases] = useState<ReleaseCubItem[]>([]);
+  const [carregandoReleases, setCarregandoReleases] = useState(false);
+  const [erroReleases, setErroReleases] = useState<string | null>(null);
+  const [baixandoUrl, setBaixandoUrl] = useState<string | null>(null);
+
   const { toasts, toast }           = useToast();
 
   const carregarDados = useCallback(async () => {
@@ -1204,10 +1218,49 @@ export default function AdminCub() {
     }
   }, []);
 
-  useEffect(() => { carregarDados(); }, [carregarDados]);
+  const carregarReleases = useCallback(async (refresh = false) => {
+    setCarregandoReleases(true);
+    setErroReleases(null);
+    try {
+      const res = await cubApi.releasesDisponiveis(refresh);
+      setReleases(res.releases ?? []);
+    } catch (e) {
+      setReleases([]);
+      setErroReleases(
+        e instanceof Error
+          ? e.message
+          : 'Não foi possível consultar as Releases do GitHub no momento.'
+      );
+    } finally {
+      setCarregandoReleases(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    carregarDados();
+    carregarReleases(false);
+  }, [carregarDados, carregarReleases]);
+
+  async function handleBaixarRelease(rel: ReleaseCubItem) {
+    setBaixandoUrl(rel.downloadUrl);
+    try {
+      const res = await cubApi.importarGithub(rel.downloadUrl);
+      toast(
+        `CUB atualizado via GitHub: ${res.totalTabelas} tabela(s), ${res.inseridos} inseridos, ${res.atualizados} atualizados.`,
+        res.inseridos + res.atualizados > 0 ? 'success' : 'warning'
+      );
+      await carregarDados();
+      await carregarReleases(false);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Erro ao baixar pacote CUB do GitHub.', 'error');
+    } finally {
+      setBaixandoUrl(null);
+    }
+  }
 
   function handleImportado() {
     carregarDados();
+    carregarReleases(false);
   }
 
   function handleEditarLinha(row: EstadoDisponivel) {
@@ -1226,23 +1279,26 @@ export default function AdminCub() {
   async function handleExportarPacote() {
     setExportando(true);
     try {
-      const pacote = await cubApi.exportarPacoteCub();
-      const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json;charset=utf-8' });
+      const { blob, filename } = await cubApi.exportarPacoteCubArquivo();
+      const nomeFallback = `cub-${new Date().toISOString().slice(0, 7)}.json`;
+      const finalName = filename || nomeFallback;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `orcalivre-cub-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = finalName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast('Pacote CUB (.json) exportado com sucesso.', 'success');
+      toast(`Pacote "${finalName}" exportado localmente com sucesso.`, 'success');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Erro ao exportar pacote CUB.', 'error');
     } finally {
       setExportando(false);
     }
   }
+
+  const releaseMaisRecente = releases[0] ?? null;
 
   return (
     <div className="min-h-full bg-gray-50 flex flex-col">
@@ -1256,11 +1312,95 @@ export default function AdminCub() {
           <div className="topbar-title">Admin CUB</div>
         </div>
         <div className="topbar-actions">
-          <span className="text-xs text-slate-500">Relatório 5 · Pacotes · Manual</span>
+          <span className="text-xs text-slate-500">GitHub Releases · Relatório 5 · Pacotes · Manual</span>
         </div>
       </div>
 
-      <div className="w-full mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+      <div className="w-full mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+
+        {/* Card compacto — Baixar CUB das Releases do GitHub */}
+        <div className="rounded-2xl border border-cyan-300 bg-white shadow-sm overflow-hidden">
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 text-white"
+            style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+          >
+            <div>
+              <h2 className="text-sm font-bold">Baixar CUB das Releases do GitHub</h2>
+              <p className="text-xs text-white/80">Atualização automática em 1 clique quando um pacote oficial estiver publicado</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => carregarReleases(true)}
+              disabled={carregandoReleases || baixandoUrl !== null}
+              className="rounded-lg border border-white/40 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/25 disabled:opacity-50 transition-colors"
+            >
+              {carregandoReleases ? 'Verificando…' : '↺ Verificar'}
+            </button>
+          </div>
+          <div className="px-6 py-4">
+            {carregandoReleases && releases.length === 0 && !erroReleases ? (
+              <p className="text-xs text-gray-500">Consultando Releases do GitHub…</p>
+            ) : erroReleases ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                <strong>Modo offline ou indisponível:</strong> {erroReleases} Use as abas manuais abaixo normalmente.
+              </div>
+            ) : !releaseMaisRecente ? (
+              <p className="text-xs text-gray-500">
+                Nenhum pacote CUB publicado nas Releases do GitHub ainda. Use o importador de pacote, cadastro manual ou upload de PDF abaixo.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-sm text-gray-800">
+                    <span className="font-bold text-cyan-900">{releaseMaisRecente.nome}</span>
+                    <span className="ml-2 text-xs text-gray-500">
+                      {releaseMaisRecente.mes && releaseMaisRecente.ano
+                        ? `${MESES[releaseMaisRecente.mes - 1]}/${releaseMaisRecente.ano} · `
+                        : ''}
+                      {fmtTamanhoCub(releaseMaisRecente.tamanhoBytes)} · {releaseMaisRecente.tag}
+                    </span>
+                    {releaseMaisRecente.jaImportada && (
+                      <span className="ml-2 inline-flex rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700">
+                        ✓ Já importada
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={baixandoUrl !== null}
+                    onClick={() => handleBaixarRelease(releaseMaisRecente)}
+                    className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
+                  >
+                    {baixandoUrl === releaseMaisRecente.downloadUrl
+                      ? 'Baixando e importando…'
+                      : '↓ Baixar CUB mais recente'}
+                  </button>
+                </div>
+
+                {releases.length > 1 && (
+                  <div className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-gray-50 px-3">
+                    {releases.slice(1).map(rel => (
+                      <div key={rel.downloadUrl} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+                        <div>
+                          <span className="font-semibold text-gray-800">{rel.nome}</span>
+                          <span className="ml-2 text-gray-500">{fmtTamanhoCub(rel.tamanhoBytes)} · {rel.tag}</span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={baixandoUrl !== null}
+                          onClick={() => handleBaixarRelease(rel)}
+                          className="rounded-md border border-brand-600 bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50"
+                        >
+                          {baixandoUrl === rel.downloadUrl ? 'Baixando…' : 'Baixar'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Card com abas de importação */}
         <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">

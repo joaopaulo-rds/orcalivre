@@ -1,6 +1,7 @@
 ﻿// pages/Sinapi.tsx — Tela de consulta à base SINAPI
 import { useState, useEffect, useCallback } from 'react'
 import { sinapiApi } from '../lib/api'
+import BannerOnboardingSinapi from '../components/BannerOnboardingSinapi'
 import type { Insumo, Composicao, StatsSinapi } from '../types/sinapi'
 import { UFS_BRASIL, NOMES_UFS } from '../types/sinapi'
 
@@ -331,6 +332,11 @@ export default function Sinapi() {
             <span className="text-slate-500">{desonerado ? 'Com desoneração' : 'Sem desoneração'}</span>
           </div>
         </div>
+      </div>
+
+      {/* Banner de primeiro uso quando ainda não há SINAPI importado */}
+      <div className="px-6 pt-3 bg-slate-50">
+        <BannerOnboardingSinapi />
       </div>
 
       {/* Filtros — 2 linhas */}

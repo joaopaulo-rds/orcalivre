@@ -1,0 +1,498 @@
+'use strict';
+// lib/githubReleases.js — Consulta e download seguro de pacotes das Releases oficiais do GitHub
+const fs = require('fs');
+const path = require('path');
+
+const GITHUB_OWNER = 'joaopaulo-rds';
+const GITHUB_REPO = 'orcalivre';
+const GITHUB_API_RELEASES_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
+const ALLOWED_DOWNLOAD_PREFIX = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/`;
+const ALLOWED_REDIRECT_HOSTS = new Set([
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com',
+  'github-releases.githubusercontent.com',
+]);
+const CACHE_TTL_MS = 15 * 60 * 1000;
+const MAX_REDIRECTS = 5;
+
+const RE_ASSET_SINAPI = /^(?:(?:orcalivre|obrasmais)-)?sinapi-(\d{4})-(\d{2})\.json(?:\.gz)?$/i;
+const RE_ASSET_CUB = /^(?:(?:orcalivre|obrasmais)-)?cub(?:[-_](\d{4})[-_](\d{2}))?\.json(?:\.gz)?$/i;
+
+let cacheReleases = {
+  dados: null,
+  expiraEm: 0,
+};
+
+function erroComStatus(mensagem, status, extra = {}) {
+  const err = new Error(mensagem);
+  err.status = status;
+  Object.assign(err, extra);
+  return err;
+}
+
+function limparCacheReleases() {
+  cacheReleases = { dados: null, expiraEm: 0 };
+}
+
+function validarCaminhoSemTraversal(rawUrl) {
+  if (rawUrl.includes('\\')) {
+    throw erroComStatus('URL de download inválida.', 400);
+  }
+  const lower = rawUrl.toLowerCase();
+  if (lower.includes('%2e') || lower.includes('%5c')) {
+    throw erroComStatus('URL de download contém sequência não permitida.', 400);
+  }
+  if (rawUrl.includes('..')) {
+    throw erroComStatus('URL de download contém navegação de diretório não permitida.', 400);
+  }
+}
+
+/**
+ * Valida estritamente se a URL pertence ao prefixo oficial de Releases do repositório OrçaLivre.
+ * Protege contra SSRF, downgrade HTTP, credenciais embutidas, portas customizadas e traversal.
+ */
+function validarUrlDownloadGithub(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    throw erroComStatus('URL de download não informada.', 400);
+  }
+
+  const trimmed = rawUrl.trim();
+  validarCaminhoSemTraversal(trimmed);
+
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw erroComStatus('URL de download inválida.', 400);
+  }
+
+  if (parsed.protocol !== 'https:') {
+    throw erroComStatus('Apenas downloads via HTTPS são permitidos.', 400);
+  }
+  if (parsed.username || parsed.password) {
+    throw erroComStatus('Credenciais na URL não são permitidas.', 400);
+  }
+  if (parsed.hostname.toLowerCase() !== 'github.com') {
+    throw erroComStatus('Host não permitido. Use apenas as Releases oficiais do OrçaLivre no GitHub.', 400);
+  }
+  if (parsed.port !== '') {
+    throw erroComStatus('Porta customizada não é permitida na URL de download.', 400);
+  }
+
+  let decodedPath = parsed.pathname;
+  try {
+    decodedPath = decodeURIComponent(parsed.pathname);
+  } catch {
+    throw erroComStatus('Caminho da URL inválido.', 400);
+  }
+  if (decodedPath.includes('..') || decodedPath.includes('\\')) {
+    throw erroComStatus('Caminho de download inválido.', 400);
+  }
+
+  if (!parsed.href.startsWith(ALLOWED_DOWNLOAD_PREFIX)) {
+    throw erroComStatus(
+      `URL não autorizada. Apenas assets de ${ALLOWED_DOWNLOAD_PREFIX} são permitidos.`,
+      400
+    );
+  }
+
+  const resto = parsed.href.slice(ALLOWED_DOWNLOAD_PREFIX.length);
+  const semQuery = resto.split('?')[0].split('#')[0];
+  const partes = semQuery.split('/').filter(Boolean);
+  if (partes.length < 2) {
+    throw erroComStatus('URL de release incompleta (esperado <tag>/<arquivo>).', 400);
+  }
+
+  return parsed.href;
+}
+
+/**
+ * Valida URLs de redirect HTTPS durante o download de assets das Releases do GitHub.
+ */
+function validarUrlRedirectGithub(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    throw erroComStatus('Redirect inválido durante o download.', 400);
+  }
+
+  const trimmed = rawUrl.trim();
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw erroComStatus('URL de redirect inválida.', 400);
+  }
+
+  if (parsed.protocol !== 'https:') {
+    throw erroComStatus('Redirect inseguro (não HTTPS) bloqueado.', 400);
+  }
+  if (parsed.username || parsed.password) {
+    throw erroComStatus('Redirect com credenciais bloqueado.', 400);
+  }
+  if (parsed.port !== '') {
+    throw erroComStatus('Redirect com porta customizada bloqueado.', 400);
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'github.com') {
+    return validarUrlDownloadGithub(parsed.href);
+  }
+  if (!ALLOWED_REDIRECT_HOSTS.has(host)) {
+    throw erroComStatus(`Redirect para host não autorizado bloqueado (${host}).`, 400);
+  }
+
+  return parsed.href;
+}
+
+/**
+ * Consulta as Releases públicas do repositório oficial no GitHub com cache em memória (15 min).
+ */
+async function buscarReleasesGithub({
+  forcarAtualizacao = false,
+  fetchImpl = global.fetch,
+  timeoutMs = 10000,
+} = {}) {
+  const agora = Date.now();
+  if (!forcarAtualizacao && cacheReleases.dados && agora < cacheReleases.expiraEm) {
+    return cacheReleases.dados;
+  }
+
+  if (typeof fetchImpl !== 'function') {
+    throw erroComStatus('Cliente HTTP indisponível neste ambiente Node.js.', 500);
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response;
+  try {
+    response = await fetchImpl(GITHUB_API_RELEASES_URL, {
+      method: 'GET',
+      headers: {
+        'User-Agent': 'OrcaLivre-App',
+        Accept: 'application/vnd.github+json',
+      },
+      signal: controller.signal,
+    });
+  } catch (err) {
+    clearTimeout(timer);
+    if (err && (err.name === 'AbortError' || String(err.message).toLowerCase().includes('abort'))) {
+      throw erroComStatus(
+        'Tempo esgotado ao consultar as Releases do GitHub. Verifique sua conexão com a internet.',
+        503,
+        { offline: true }
+      );
+    }
+    throw erroComStatus(
+      'Sem conexão com a internet ou GitHub indisponível no momento.',
+      503,
+      { offline: true }
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (response.status === 403 || response.status === 429) {
+    throw erroComStatus(
+      'Limite de consultas à API do GitHub atingido temporariamente. Aguarde alguns minutos e tente novamente.',
+      429
+    );
+  }
+  if (!response.ok) {
+    throw erroComStatus(
+      `Não foi possível consultar as Releases do GitHub (HTTP ${response.status}).`,
+      502
+    );
+  }
+
+  const json = await response.json();
+  const releases = Array.isArray(json)
+    ? json.filter((r) => r && !r.draft && Array.isArray(r.assets))
+    : [];
+
+  cacheReleases = {
+    dados: releases,
+    expiraEm: Date.now() + CACHE_TTL_MS,
+  };
+
+  return releases;
+}
+
+/**
+ * Filtra e ordena assets SINAPI (orcalivre-sinapi-AAAA-MM.json.gz) das releases.
+ */
+function extrairAssetsSinapi(releases) {
+  if (!Array.isArray(releases)) return [];
+
+  const porReferencia = new Map();
+
+  for (const release of releases) {
+    if (!release || release.draft || !Array.isArray(release.assets)) continue;
+    const tag = String(release.tag_name || '').trim();
+    const publicadaEm = release.published_at || release.created_at || null;
+
+    for (const asset of release.assets) {
+      if (!asset || typeof asset.name !== 'string') continue;
+      const nome = asset.name.trim();
+      const match = nome.match(RE_ASSET_SINAPI);
+      if (!match) continue;
+
+      const ano = parseInt(match[1], 10);
+      const mes = parseInt(match[2], 10);
+      if (!Number.isInteger(ano) || ano < 2000 || ano > 2100) continue;
+      if (!Number.isInteger(mes) || mes < 1 || mes > 12) continue;
+
+      let downloadUrl;
+      try {
+        downloadUrl = validarUrlDownloadGithub(asset.browser_download_url);
+      } catch {
+        continue;
+      }
+
+      const chave = `${ano}-${String(mes).padStart(2, '0')}`;
+      const ehGz = nome.toLowerCase().endsWith('.gz');
+      const item = {
+        nome,
+        tag,
+        mes,
+        ano,
+        tamanhoBytes: Number(asset.size) || 0,
+        downloadUrl,
+        publicadaEm,
+      };
+
+      const existente = porReferencia.get(chave);
+      if (!existente) {
+        porReferencia.set(chave, item);
+      } else {
+        const existenteEhGz = existente.nome.toLowerCase().endsWith('.gz');
+        if (ehGz && !existenteEhGz) {
+          porReferencia.set(chave, item);
+        }
+      }
+    }
+  }
+
+  return Array.from(porReferencia.values()).sort((a, b) => {
+    if (b.ano !== a.ano) return b.ano - a.ano;
+    if (b.mes !== a.mes) return b.mes - a.mes;
+    const da = a.publicadaEm ? Date.parse(a.publicadaEm) : 0;
+    const db = b.publicadaEm ? Date.parse(b.publicadaEm) : 0;
+    return db - da;
+  });
+}
+
+/**
+ * Filtra e ordena assets CUB (cub*.json / cub*.json.gz) das releases.
+ */
+function extrairAssetsCub(releases) {
+  if (!Array.isArray(releases)) return [];
+
+  const porNome = new Map();
+
+  for (const release of releases) {
+    if (!release || release.draft || !Array.isArray(release.assets)) continue;
+    const tag = String(release.tag_name || '').trim();
+    const publicadaEm = release.published_at || release.created_at || null;
+
+    for (const asset of release.assets) {
+      if (!asset || typeof asset.name !== 'string') continue;
+      const nome = asset.name.trim();
+      const match = nome.match(RE_ASSET_CUB);
+      if (!match) continue;
+
+      let downloadUrl;
+      try {
+        downloadUrl = validarUrlDownloadGithub(asset.browser_download_url);
+      } catch {
+        continue;
+      }
+
+      const ano = match[1] ? parseInt(match[1], 10) : null;
+      const mes = match[2] ? parseInt(match[2], 10) : null;
+      if (ano !== null && (ano < 2000 || ano > 2100)) continue;
+      if (mes !== null && (mes < 1 || mes > 12)) continue;
+
+      const chave = nome.toLowerCase();
+      if (!porNome.has(chave)) {
+        porNome.set(chave, {
+          nome,
+          tag,
+          mes,
+          ano,
+          tamanhoBytes: Number(asset.size) || 0,
+          downloadUrl,
+          publicadaEm,
+        });
+      }
+    }
+  }
+
+  return Array.from(porNome.values()).sort((a, b) => {
+    const anoA = a.ano ?? 0;
+    const anoB = b.ano ?? 0;
+    if (anoB !== anoA) return anoB - anoA;
+    const mesA = a.mes ?? 0;
+    const mesB = b.mes ?? 0;
+    if (mesB !== mesA) return mesB - mesA;
+    const da = a.publicadaEm ? Date.parse(a.publicadaEm) : 0;
+    const db = b.publicadaEm ? Date.parse(b.publicadaEm) : 0;
+    return db - da;
+  });
+}
+
+function apagarArquivoSilencioso(caminho) {
+  if (caminho && fs.existsSync(caminho)) {
+    try { fs.unlinkSync(caminho); } catch { /* ignora erro de limpeza */ }
+  }
+}
+
+/**
+ * Baixa um asset oficial das Releases do GitHub seguindo apenas redirects HTTPS legítimos.
+ */
+async function baixarArquivoGithub(
+  downloadUrl,
+  destPath,
+  {
+    maxBytes = 100 * 1024 * 1024,
+    timeoutMs = 120000,
+    onProgress,
+    fetchImpl = global.fetch,
+  } = {}
+) {
+  let currentUrl = validarUrlDownloadGithub(downloadUrl);
+  if (typeof fetchImpl !== 'function') {
+    throw erroComStatus('Cliente HTTP indisponível neste ambiente Node.js.', 500);
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let writeStream = null;
+  try {
+    let response = null;
+    for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+      response = await fetchImpl(currentUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          'User-Agent': 'OrcaLivre-App',
+          Accept: 'application/octet-stream, */*',
+        },
+        signal: controller.signal,
+      });
+
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers?.get?.('location');
+        if (!location) {
+          throw erroComStatus('Redirect sem destino recebido durante o download.', 502);
+        }
+        if (redirects === MAX_REDIRECTS) {
+          throw erroComStatus('Número excessivo de redirecionamentos durante o download.', 502);
+        }
+        const resolved = new URL(location, currentUrl).href;
+        currentUrl = validarUrlRedirectGithub(resolved);
+        continue;
+      }
+
+      break;
+    }
+
+    if (!response) {
+      throw erroComStatus('Não foi possível obter resposta do servidor de download.', 502);
+    }
+    if (response.status === 403 || response.status === 429) {
+      throw erroComStatus('Limite de downloads do GitHub atingido temporariamente.', 429);
+    }
+    if (!response.ok) {
+      throw erroComStatus(`Falha ao baixar arquivo da Release (HTTP ${response.status}).`, 502);
+    }
+
+    const contentLengthHeader = response.headers?.get?.('content-length');
+    const totalBytes = contentLengthHeader ? parseInt(contentLengthHeader, 10) : 0;
+    if (Number.isFinite(totalBytes) && totalBytes > maxBytes) {
+      throw erroComStatus('O arquivo da Release excede o tamanho máximo permitido.', 400);
+    }
+
+    fs.mkdirSync(path.dirname(destPath), { recursive: true });
+    writeStream = fs.createWriteStream(destPath);
+    let bytesBaixados = 0;
+
+    if (response.body && typeof response.body.getReader === 'function') {
+      const reader = response.body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const buf = Buffer.from(value);
+        bytesBaixados += buf.length;
+        if (bytesBaixados > maxBytes) {
+          await reader.cancel().catch(() => null);
+          throw erroComStatus('O arquivo baixado excedeu o limite máximo permitido.', 400);
+        }
+        writeStream.write(buf);
+        if (typeof onProgress === 'function') {
+          const percentual = totalBytes > 0
+            ? Math.min(100, Math.round((bytesBaixados / totalBytes) * 100))
+            : 0;
+          onProgress({ bytesBaixados, totalBytes, percentual });
+        }
+      }
+    } else if (typeof response.arrayBuffer === 'function') {
+      const ab = await response.arrayBuffer();
+      const buf = Buffer.from(ab);
+      bytesBaixados = buf.length;
+      if (bytesBaixados > maxBytes) {
+        throw erroComStatus('O arquivo baixado excedeu o limite máximo permitido.', 400);
+      }
+      writeStream.write(buf);
+      if (typeof onProgress === 'function') {
+        onProgress({ bytesBaixados, totalBytes: bytesBaixados, percentual: 100 });
+      }
+    } else {
+      throw erroComStatus('Resposta HTTP sem corpo legível.', 502);
+    }
+
+    await new Promise((resolve, reject) => {
+      writeStream.end((err) => (err ? reject(err) : resolve()));
+      writeStream.once('error', reject);
+    });
+    writeStream = null;
+
+    return { caminho: destPath, bytesBaixados, totalBytes: totalBytes || bytesBaixados };
+  } catch (err) {
+    if (writeStream) {
+      await new Promise((resolve) => {
+        writeStream.destroy();
+        resolve();
+      });
+    }
+    apagarArquivoSilencioso(destPath);
+
+    if (err && err.status) throw err;
+    if (err && (err.name === 'AbortError' || String(err.message).toLowerCase().includes('abort'))) {
+      throw erroComStatus('Tempo esgotado ao baixar o arquivo da Release do GitHub.', 503, { offline: true });
+    }
+    throw erroComStatus(
+      `Falha de rede ao baixar o arquivo da Release: ${err.message || 'erro desconhecido'}`,
+      503,
+      { offline: true }
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+module.exports = {
+  GITHUB_OWNER,
+  GITHUB_REPO,
+  GITHUB_API_RELEASES_URL,
+  ALLOWED_DOWNLOAD_PREFIX,
+  ALLOWED_REDIRECT_HOSTS,
+  CACHE_TTL_MS,
+  limparCacheReleases,
+  validarUrlDownloadGithub,
+  validarUrlRedirectGithub,
+  buscarReleasesGithub,
+  extrairAssetsSinapi,
+  extrairAssetsCub,
+  baixarArquivoGithub,
+};

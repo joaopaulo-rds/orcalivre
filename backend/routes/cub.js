@@ -11,6 +11,14 @@ const { autenticar, exigirAdmin } = require('./auth');
 const { TIPOS_OBRA, resolverCubDataDir } = require('../lib/config');
 const { descompactarEParsearJson, validarPacoteCub, round2 } = require('../lib/pacoteSchema');
 const { garantirProjetosPadrao, importarTabelasCub, exportarPacoteCub } = require('../lib/cubPacoteImporter');
+const {
+  validarUrlDownloadGithub,
+  buscarReleasesGithub,
+  extrairAssetsCub,
+  baixarArquivoGithub,
+} = require('../lib/githubReleases');
+const crypto = require('crypto');
+const { resolverUploadTempDir } = require('../lib/config');
 
 const UFS_VALIDAS = new Set([
   'AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT',
@@ -991,6 +999,89 @@ router.post('/manual', autenticar, exigirAdmin, async (req, res) => {
   }
 });
 
+// ─── GET /api/cub/releases-disponiveis ───────────────────────
+// Consulta pacotes CUB publicados nas Releases oficiais do GitHub.
+router.get('/releases-disponiveis', autenticar, async (req, res) => {
+  try {
+    const forcarAtualizacao = req.query.refresh === 'true';
+    const [releasesBrutas, periodosDb] = await Promise.all([
+      buscarReleasesGithub({ forcarAtualizacao }),
+      prisma.cubValor.groupBy({ by: ['mesReferencia'] }),
+    ]);
+
+    const periodosSet = new Set(
+      periodosDb.map((g) => {
+        const d = new Date(g.mesReferencia);
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      })
+    );
+
+    const assets = extrairAssetsCub(releasesBrutas).map((asset) => {
+      const chave = asset.ano && asset.mes
+        ? `${asset.ano}-${String(asset.mes).padStart(2, '0')}`
+        : null;
+      return {
+        ...asset,
+        jaImportada: chave ? periodosSet.has(chave) : false,
+      };
+    });
+
+    res.json({ releases: assets });
+  } catch (err) {
+    console.error('[cub] releases-disponiveis:', err.message);
+    res.status(err.status || 503).json({
+      error: err.message || 'Não foi possível consultar as Releases do GitHub.',
+      offline: Boolean(err.offline),
+      releases: [],
+    });
+  }
+});
+
+// ─── POST /api/cub/importar-github ───────────────────────────
+// Baixa um pacote CUB oficial das Releases do GitHub (anti-SSRF) e importa no banco.
+router.post('/importar-github', autenticar, exigirAdmin, async (req, res) => {
+  let downloadUrl;
+  try {
+    downloadUrl = validarUrlDownloadGithub(req.body?.downloadUrl);
+  } catch (err) {
+    return res.status(err.status || 400).json({ error: err.message });
+  }
+
+  const uploadDir = resolverUploadTempDir();
+  if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+  const ext = downloadUrl.toLowerCase().endsWith('.gz') ? '.json.gz' : '.json';
+  const caminhoTemp = path.join(uploadDir, `cub_gh_${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`);
+
+  try {
+    await baixarArquivoGithub(downloadUrl, caminhoTemp, {
+      maxBytes: 20 * 1024 * 1024,
+    });
+
+    const buffer = fs.readFileSync(caminhoTemp);
+    const pacoteBruto = descompactarEParsearJson(buffer);
+    const validacao = validarPacoteCub(pacoteBruto);
+    if (!validacao.valido) {
+      return res.status(400).json({
+        error: `Pacote CUB inválido: ${validacao.erros.slice(0, 5).join('; ')}`,
+        erros: validacao.erros,
+      });
+    }
+
+    const resumo = await importarTabelasCub(prisma, validacao.pacoteNormalizado.tabelas);
+    res.status(200).json(resumo);
+  } catch (err) {
+    console.error('[cub] importar-github:', err);
+    res.status(err.status || 500).json({
+      error: err.message || 'Erro ao baixar ou importar pacote CUB do GitHub.',
+      offline: Boolean(err.offline),
+    });
+  } finally {
+    if (fs.existsSync(caminhoTemp)) {
+      try { fs.unlinkSync(caminhoTemp); } catch { /* ignora erro de limpeza */ }
+    }
+  }
+});
+
 // ─── GET /api/cub/exportar-pacote ────────────────────────────
 // Exporta os valores CUB do banco no formato aberto orcalivre-cub v1.
 router.get('/exportar-pacote', autenticar, exigirAdmin, async (req, res) => {
@@ -1003,8 +1094,23 @@ router.get('/exportar-pacote', autenticar, exigirAdmin, async (req, res) => {
       return res.status(400).json({ error: 'Mês ou ano inválidos' });
     }
     const pacote = await exportarPacoteCub(prisma, { estado, mes, ano, desonerado });
+
+    let anoArquivo = ano ? parseInt(ano, 10) : null;
+    let mesArquivo = mes ? parseInt(mes, 10) : null;
+    if ((!anoArquivo || !mesArquivo) && pacote.tabelas.length > 0) {
+      const maisRecente = [...pacote.tabelas].sort((a, b) => (b.ano - a.ano) || (b.mes - a.mes))[0];
+      anoArquivo = maisRecente.ano;
+      mesArquivo = maisRecente.mes;
+    }
+    if (!anoArquivo || !mesArquivo) {
+      const agora = new Date();
+      anoArquivo = agora.getUTCFullYear();
+      mesArquivo = agora.getUTCMonth() + 1;
+    }
+    const nomeArquivo = `cub-${anoArquivo}-${String(mesArquivo).padStart(2, '0')}.json`;
+
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="orcalivre-cub.json"');
+    res.setHeader('Content-Disposition', `attachment; filename="${nomeArquivo}"`);
     res.send(JSON.stringify(pacote, null, 2));
   } catch (err) {
     console.error('[cub] exportar-pacote:', err);

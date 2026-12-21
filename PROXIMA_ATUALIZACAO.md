@@ -18,7 +18,7 @@
 - [x] **Etapa 3** — Editor de Orçamento Pro: Calculadora BDI (TCU), Observações/Validade Editáveis, Reordenação (`↑/↓`) e Status do Orçamento
 - [x] **Etapa 4** — Exportações Avançadas: Excel Dedicado por Relatório (com Planilha de Cotação) e Cronograma Físico-Financeiro (PDF e Excel)
 - [x] **Etapa 5** — Compartilhamento de Orçamento Editável (Exportar e Importar arquivo `.orcalivre`)
-- [ ] **Etapa 6** — Automação SINAPI & CUB (Zero PowerShell: GitHub Releases, Upload `.zip` da Caixa e Exportação de Pacotes)
+- [x] **Etapa 6** — Automação SINAPI & CUB (Zero PowerShell: GitHub Releases, Upload `.zip` da Caixa e Exportação de Pacotes)
 - [ ] **Etapa 7** — Desktop Confiável (Backup Automático Rotativo + Aviso de Nova Versão), Atualização de CI/CD e Publicação da `v1.1.0`
 
 ### Release Futura `v1.2.0` (2 Etapas Planejadas)
@@ -378,38 +378,38 @@
 > **Objetivo:** Eliminar completamente o uso de terminal/PowerShell para atualizar bases SINAPI e CUB, permitindo baixar tabelas oficiais prontas em 1 clique direto das Releases do GitHub, subir o `.zip` direto da Caixa sem extrair e exportar pacotes padronizados localmente.
 
 ### 6.1 Baixar SINAPI e CUB das Releases do GitHub (`backend/routes/sinapiImport.js` e `backend/routes/cub.js`)
-- [ ] **Endpoint `GET /api/sinapi/releases-disponiveis`:**
+- [x] **Endpoint `GET /api/sinapi/releases-disponiveis`:**
   - Consulta a API pública gratuita do GitHub (`https://api.github.com/repos/joaopaulo-rds/orcalivre/releases`, com `User-Agent: OrcaLivre-App` e cache em memória de ~15 min para evitar rate-limit).
   - Filtra assets no padrão `orcalivre-sinapi-AAAA-MM.json.gz` (e opcionalmente `cub*.json` / `cub*.json.gz`), cruzando com as versões já importadas no banco.
   - Retorna lista ordenada da mais recente para a mais antiga: `{ nome, tag, mes, ano, tamanhoBytes, downloadUrl, jaImportada, publicadaEm }`.
   - Trata erros graciosamente (sem internet, timeout de 10s, rate-limit HTTP 403/429 → mensagem clara em português).
-- [ ] **Endpoint `POST /api/sinapi/importar-github` (SSE):**
+- [x] **Endpoint `POST /api/sinapi/importar-github` (SSE):**
   - Protegido por `autenticar` + `isAdmin` (em desktop o usuário local já é admin).
   - **Segurança contra SSRF:** validar `downloadUrl` estritamente contra o prefixo `https://github.com/joaopaulo-rds/orcalivre/releases/download/` (seguindo apenas redirects HTTPS legítimos do GitHub/objects.githubusercontent.com).
   - Baixa o `.json.gz` para `UPLOAD_TEMP_DIR`, valida com `validarPacoteSinapi`, executa `importarPacoteSinapi` (`backend/lib/sinapiPacoteImporter.js`) emitindo eventos SSE em tempo real (`baixando` → `validando` → `insumos` → `composicoes` → `analitico` → `concluido`) e apaga o arquivo temporário no `finally`.
-- [ ] **Fluxo equivalente para CUB (`backend/routes/cub.js`):**
+- [x] **Fluxo equivalente para CUB (`backend/routes/cub.js`):**
   - Endpoints `GET /api/cub/releases-disponiveis` e `POST /api/cub/importar-github` reutilizando `cubPacoteImporter.js` e a mesma validação estrita de URL do GitHub.
 
 ### 6.2 Aceitar Upload Direto do `.zip` Oficial da Caixa
-- [ ] Instalar biblioteca leve de leitura ZIP em `backend/` (ex.: `adm-zip`, atualizando `package-lock.json`).
-- [ ] Em `backend/routes/sinapiImport.js`:
+- [x] Instalar biblioteca leve de leitura ZIP em `backend/` (ex.: `adm-zip`, atualizando `package-lock.json`).
+- [x] Em `backend/routes/sinapiImport.js`:
   - Permitir upload `.zip` (além de `.xlsx` e `.json.gz`), limite até 100 MB.
   - Abrir o `.zip` com proteção contra **Zip Slip** e limite de tamanho descomprimido; localizar automaticamente o arquivo `SINAPI_Referência_*.xlsx` (case/acento-insensitive) dentro do zip, extrair para a pasta temporária, sugerir/inferir `mes` e `ano` pelo nome do arquivo quando não informados, executar o importador XLSX normal e limpar todos os temporários ao final.
   - Se o layout das abas da Caixa mudar no futuro e o parser falhar, retornar mensagem clara orientando o usuário a usar o botão **`Baixar SINAPI mais recente`**.
-- [ ] Em `frontend/src/pages/AdminSinapiImport.tsx`: aceitar `.zip` na aba de planilha da Caixa, preenchendo automaticamente mês/ano como sugestão ao selecionar o arquivo.
+- [x] Em `frontend/src/pages/AdminSinapiImport.tsx`: aceitar `.zip` na aba de planilha da Caixa, preenchendo automaticamente mês/ano como sugestão ao selecionar o arquivo.
 
 ### 6.3 Exportar Pacote Pronto Localmente (Download — Nunca Publica no GitHub)
-- [ ] **SINAPI (`GET /api/sinapi/versoes/:id/exportar-pacote`):**
+- [x] **SINAPI (`GET /api/sinapi/versoes/:id/exportar-pacote`):**
   - Lê do banco todos os insumos, composições, preços por UF/desoneração e composições analíticas daquela versão SINAPI, monta o JSON no formato oficial (`pacoteSchema.js`), compacta com `zlib.gzipSync` e envia para download local como `orcalivre-sinapi-AAAA-MM.json.gz`.
-- [ ] **CUB (`GET /api/cub/exportar-pacote`):**
+- [x] **CUB (`GET /api/cub/exportar-pacote`):**
   - Exporta os valores CUB cadastrados no banco no formato `cub-AAAA-MM.json` para download local.
-- [ ] **Regra de controle:** o aplicativo **nunca** faz upload nem publica nada no GitHub; apenas baixa o pacote para a pasta Downloads do usuário para que somente o dono do repositório suba na Release do GitHub pelo navegador.
-- [ ] **UI:** botão **`Exportar pacote (.json.gz)`** em cada linha da tabela de versões em `AdminSinapiImport.tsx` e botão **`Exportar cub.json`** em `AdminCub.tsx`.
+- [x] **Regra de controle:** o aplicativo **nunca** faz upload nem publica nada no GitHub; apenas baixa o pacote para a pasta Downloads do usuário para que somente o dono do repositório suba na Release do GitHub pelo navegador.
+- [x] **UI:** botão **`Exportar pacote (.json.gz)`** em cada linha da tabela de versões em `AdminSinapiImport.tsx` e botão **`Exportar cub.json`** em `AdminCub.tsx`.
 
 ### 6.4 Experiência Visual + Onboarding de Primeiro Uso
-- [ ] **`AdminSinapiImport.tsx`:** card principal em destaque no topo com botão **`Baixar SINAPI mais recente`**, exibindo versão disponível no GitHub (ex.: `Novembro/2026 — 2,87 MB`) × versão instalada, lista de versões anteriores disponíveis se quiser escolher, e barra de progresso SSE em tempo real.
-- [ ] **`AdminCub.tsx`:** card compacto equivalente para baixar o pacote CUB mais recente da Release (quando disponível).
-- [ ] **Banner de Onboarding (Primeiro Uso):** quando `GET /api/sinapi/versao/ativa` retornar `ativa: null`, exibir banner amigável no topo de `OrcamentosPage.tsx` e `Sinapi.tsx` explicando que nenhuma tabela SINAPI foi baixada ainda, com botão direto para `/admin/sinapi-import` (ou iniciar o download em 1 clique).
+- [x] **`AdminSinapiImport.tsx`:** card principal em destaque no topo com botão **`Baixar SINAPI mais recente`**, exibindo versão disponível no GitHub (ex.: `Novembro/2026 — 2,87 MB`) × versão instalada, lista de versões anteriores disponíveis se quiser escolher, e barra de progresso SSE em tempo real.
+- [x] **`AdminCub.tsx`:** card compacto equivalente para baixar o pacote CUB mais recente da Release (quando disponível).
+- [x] **Banner de Onboarding (Primeiro Uso):** quando `GET /api/sinapi/versao/ativa` retornar `ativa: null`, exibir banner amigável no topo de `OrcamentosPage.tsx` e `Sinapi.tsx` explicando que nenhuma tabela SINAPI foi baixada ainda, com botão direto para `/admin/sinapi-import` (ou iniciar o download em 1 clique).
 
 ### Critérios de Aceite da Etapa 6
 - Teste unitário da validação anti-SSRF (bloqueia qualquer URL fora do repositório oficial) e da extração `.zip` segura.

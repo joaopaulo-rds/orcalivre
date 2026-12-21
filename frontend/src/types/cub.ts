@@ -158,3 +158,18 @@ export interface PacoteCubV1 {
     valores: CubManualItemInput[];
   }>;
 }
+
+export interface ReleaseCubItem {
+  nome: string;
+  tag: string;
+  mes: number | null;
+  ano: number | null;
+  tamanhoBytes: number;
+  downloadUrl: string;
+  jaImportada: boolean;
+  publicadaEm: string | null;
+}
+
+export interface ReleasesCubResponse {
+  releases: ReleaseCubItem[];
+}

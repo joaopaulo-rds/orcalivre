@@ -103,6 +103,27 @@ export interface ImportarPacoteSinapiResultado {
   duracaoMs: number
 }
 
+export interface ReleaseSinapiItem {
+  nome: string
+  tag: string
+  mes: number
+  ano: number
+  tamanhoBytes: number
+  downloadUrl: string
+  jaImportada: boolean
+  publicadaEm: string | null
+}
+
+export interface ReleasesSinapiResponse {
+  releases: ReleaseSinapiItem[]
+  versaoInstalada: {
+    id: string
+    mes: number | null
+    ano: number | null
+    executadoEm: string
+  } | null
+}
+
 export interface PaginaMeta {
   total: number
   page: number

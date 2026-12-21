@@ -592,8 +592,176 @@ async function importarPacoteSinapi(prisma, pacoteRaw, { onProgress, origemObser
   }
 }
 
+/**
+ * Exporta uma versão SINAPI cadastrada no banco para o formato oficial orcalivre-sinapi v1.
+ * Usa queries planas em memória para evitar limite de bind params no SQLite e otimizar performance.
+ */
+async function exportarPacoteSinapi(prisma, versaoId) {
+  const versao = await prisma.sinapiAtualizacao.findUnique({ where: { id: versaoId } });
+  if (!versao) {
+    const err = new Error('Versão SINAPI não encontrada.');
+    err.status = 404;
+    throw err;
+  }
+
+  const mes = Number(versao.mesReferencia);
+  const ano = Number(versao.anoReferencia);
+  if (!Number.isInteger(mes) || mes < 1 || mes > 12 || !Number.isInteger(ano) || ano < 2000 || ano > 2100) {
+    const err = new Error('Versão SINAPI sem mês/ano de referência válidos para exportação.');
+    err.status = 400;
+    throw err;
+  }
+
+  const [insumosDb, insumoPrecosDb, composicoesDb, composicaoPrecosDb, composicaoItensDb] = await Promise.all([
+    prisma.insumo.findMany({
+      where: { ativo: true, fonte: 'SINAPI' },
+      select: {
+        id: true,
+        codigo: true,
+        descricao: true,
+        unidade: true,
+        classificacao: true,
+        origemPreco: true,
+      },
+      orderBy: { codigo: 'asc' },
+    }),
+    prisma.insumoPreco.findMany({
+      select: {
+        insumoId: true,
+        uf: true,
+        desonerado: true,
+        precoUnitario: true,
+      },
+    }),
+    prisma.composicao.findMany({
+      where: { mesReferencia: mes, anoReferencia: ano },
+      select: {
+        id: true,
+        codigoSinapi: true,
+        descricao: true,
+        unidade: true,
+        classificacao: true,
+      },
+      orderBy: { codigoSinapi: 'asc' },
+    }),
+    prisma.composicaoPreco.findMany({
+      select: {
+        composicaoId: true,
+        uf: true,
+        desonerado: true,
+        precoUnitario: true,
+      },
+    }),
+    prisma.composicaoInsumo.findMany({
+      select: {
+        composicaoId: true,
+        itemCodigo: true,
+        itemTipo: true,
+        itemDescricao: true,
+        unidade: true,
+        coeficiente: true,
+      },
+    }),
+  ]);
+
+  const ufsEncontradas = new Set();
+
+  const insumoPrecosMap = new Map();
+  for (const p of insumoPrecosDb) {
+    if (p.precoUnitario === null || p.precoUnitario === undefined) continue;
+    const val = Number(p.precoUnitario);
+    if (!Number.isFinite(val) || val < 0) continue;
+    let bucket = insumoPrecosMap.get(p.insumoId);
+    if (!bucket) {
+      bucket = { naoDesonerado: {}, desonerado: {} };
+      insumoPrecosMap.set(p.insumoId, bucket);
+    }
+    const chave = p.desonerado ? 'desonerado' : 'naoDesonerado';
+    bucket[chave][p.uf] = val;
+    ufsEncontradas.add(p.uf);
+  }
+
+  const compIdsSet = new Set(composicoesDb.map((c) => c.id));
+
+  const compPrecosMap = new Map();
+  for (const p of composicaoPrecosDb) {
+    if (!compIdsSet.has(p.composicaoId)) continue;
+    if (p.precoUnitario === null || p.precoUnitario === undefined) continue;
+    const val = Number(p.precoUnitario);
+    if (!Number.isFinite(val) || val < 0) continue;
+    let bucket = compPrecosMap.get(p.composicaoId);
+    if (!bucket) {
+      bucket = { naoDesonerado: {}, desonerado: {} };
+      compPrecosMap.set(p.composicaoId, bucket);
+    }
+    const chave = p.desonerado ? 'desonerado' : 'naoDesonerado';
+    bucket[chave][p.uf] = val;
+    ufsEncontradas.add(p.uf);
+  }
+
+  const compItensMap = new Map();
+  for (const it of composicaoItensDb) {
+    if (!compIdsSet.has(it.composicaoId)) continue;
+    const coef = Number(it.coeficiente);
+    if (!Number.isFinite(coef) || coef < 0) continue;
+    let lista = compItensMap.get(it.composicaoId);
+    if (!lista) {
+      lista = [];
+      compItensMap.set(it.composicaoId, lista);
+    }
+    lista.push({
+      itemCodigo: it.itemCodigo,
+      itemTipo: it.itemTipo,
+      itemDescricao: it.itemDescricao || '',
+      unidade: it.unidade || '',
+      coeficiente: coef,
+    });
+  }
+
+  const pacoteBruto = {
+    format: SINAPI_FORMAT,
+    schemaVersion: SCHEMA_VERSION,
+    geradoEm: new Date().toISOString(),
+    origem: 'OrçaLivre Export',
+    referencia: { mes, ano },
+    ufs: ufsEncontradas.size > 0 ? UFS.filter((u) => ufsEncontradas.has(u)) : [...UFS],
+    insumos: insumosDb.map((ins) => ({
+      codigo: ins.codigo,
+      descricao: ins.descricao,
+      unidade: ins.unidade || '',
+      classificacao: ins.classificacao || null,
+      origemPreco: ins.origemPreco || null,
+      precos: insumoPrecosMap.get(ins.id) || { naoDesonerado: {}, desonerado: {} },
+    })),
+    composicoes: composicoesDb.map((comp) => ({
+      codigoSinapi: comp.codigoSinapi,
+      descricao: comp.descricao,
+      unidade: comp.unidade || '',
+      classificacao: comp.classificacao || null,
+      precos: compPrecosMap.get(comp.id) || { naoDesonerado: {}, desonerado: {} },
+      itens: compItensMap.get(comp.id) || [],
+    })),
+  };
+
+  const validacao = validarPacoteSinapi(pacoteBruto);
+  if (!validacao.valido) {
+    const err = new Error(`Pacote exportado inválido: ${validacao.erros.slice(0, 5).join('; ')}`);
+    err.status = 500;
+    throw err;
+  }
+
+  const filename = `orcalivre-sinapi-${ano}-${String(mes).padStart(2, '0')}.json.gz`;
+  return {
+    pacote: validacao.pacoteNormalizado,
+    mes,
+    ano,
+    filename,
+  };
+}
+
 module.exports = {
   isImportacaoSinapiEmAndamento,
   converterWorkbookSinapiParaPacote,
   importarPacoteSinapi,
+  exportarPacoteSinapi,
 };
