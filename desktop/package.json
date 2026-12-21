@@ -1,6 +1,6 @@
 {
   "name": "orcalivre-desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "OrçaLivre — Orçamento e Gestão de Obras Civis (Desktop)",
   "author": "OrçaLivre Contributors",
   "license": "MIT",
@@ -9,6 +9,7 @@
   "scripts": {
     "icons": "node scripts/generateIcons.js",
     "prepare:bundle": "node scripts/prepare.js",
+    "test": "node --test tests/desktopHelpers.test.js",
     "dev": "electron .",
     "pack": "node scripts/prepare.js && electron-builder --config electron-builder.yml --dir",
     "dist:win": "node scripts/prepare.js && electron-builder --config electron-builder.yml --win nsis"

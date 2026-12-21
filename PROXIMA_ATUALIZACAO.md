@@ -19,7 +19,7 @@
 - [x] **Etapa 4** — Exportações Avançadas: Excel Dedicado por Relatório (com Planilha de Cotação) e Cronograma Físico-Financeiro (PDF e Excel)
 - [x] **Etapa 5** — Compartilhamento de Orçamento Editável (Exportar e Importar arquivo `.orcalivre`)
 - [x] **Etapa 6** — Automação SINAPI & CUB (Zero PowerShell: GitHub Releases, Upload `.zip` da Caixa e Exportação de Pacotes)
-- [ ] **Etapa 7** — Desktop Confiável (Backup Automático Rotativo + Aviso de Nova Versão), Atualização de CI/CD e Publicação da `v1.1.0`
+- [ ] **Etapa 7** — Desktop Confiável (Backup Automático Rotativo + Aviso de Nova Versão), Atualização de CI/CD e Publicação da `v1.1.0` *(implementada e empacotada; aguardando validação local do `.exe` e autorização para merge/tag/push)*
 
 ### Release Futura `v1.2.0` (2 Etapas Planejadas)
 - [ ] **Etapa 8 (`v1.2.0`)** — Módulo Boletim de Medição de Obra (Previsto × Realizado)
@@ -423,7 +423,7 @@
 > **Objetivo:** Blindar os dados locais do usuário Desktop com backup automático rotativo, avisar discretamente quando houver uma nova versão no GitHub, atualizar os workflows do GitHub Actions e realizar a bateria final de validação e empacotamento da **`v1.1.0`**.
 
 ### 7.1 Backup Automático Rotativo (Silencioso no Modo Desktop)
-- [ ] **Preferências locais (`desktop/main.js` + `desktop/preload.js`):**
+- [x] **Preferências locais (`desktop/main.js` + `desktop/preload.js`):**
   - Salvar configurações em `%APPDATA%\OrcaLivre\desktop-settings.json`:
     - `autoBackupEnabled`: `true` (padrão ligado)
     - `autoBackupRetention`: `5` (opções `5`, `10`, `15`)
@@ -436,11 +436,11 @@
     - `abrirUrlExterna(url)` (validada estritamente para `https://github.com/joaopaulo-rds/orcalivre/...`)
     - `baixarEInstalarAtualizacao(downloadUrl)` + listener `onUpdateDownloadProgress(cb)` (baixa o instalador oficial `OrcaLivre-Setup-*.exe` direto pelo Electron com barra de progresso, faz backup automático de segurança antes, abre o instalador e encerra o app para o NSIS substituir a versão antiga limpamente)
     - `getAppVersion()`
-- [ ] **Rotina de backup consistente ao encerrar (`desktop/main.js` + `backend/routes/backup.js`):**
+- [x] **Rotina de backup consistente ao encerrar (`desktop/main.js` + `backend/routes/backup.js`):**
   - Antes de encerrar o backend no `before-quit`, se `autoBackupEnabled === true` e o banco foi modificado desde o último backup automático:
     - Aciona endpoint local de snapshot consistente (ex.: `POST /api/backup/executar-automatico` usando `VACUUM INTO` do SQLite ou cópia segura após checkpoint WAL) gravando `orcalivre-auto-AAAA-MM-DD_HH-mm.db` na pasta configurada.
     - Aplica rotação automática removendo os arquivos `orcalivre-auto-*.db` mais antigos além do limite `autoBackupRetention`.
-- [ ] **Interface em `frontend/src/pages/BackupPage.tsx`:**
+- [x] **Interface em `frontend/src/pages/BackupPage.tsx`:**
   - Novo card **`Backup Automático`** contendo:
     - Switch ligar/desligar (*"Fazer backup automático ao fechar o aplicativo"*).
     - Seletor de quantidade mantida (`Últimos 5`, `Últimos 10`, `Últimos 15`).
@@ -448,30 +448,30 @@
     - Tabela/lista dos últimos backups automáticos encontrados (data/hora, tamanho) com botão **`Restaurar este`** (com modal de confirmação de segurança).
 
 ### 7.2 Aviso Discreto de Nova Versão + Atualização 1-Clique (GitHub Releases)
-- [ ] **Backend (`GET /api/config/atualizacao` ou rota dedicada) / Frontend (`useAppUpdate`):**
+- [x] **Backend (`GET /api/config/atualizacao` ou rota dedicada) / Frontend (`useAppUpdate`):**
   - Consulta silenciosamente em segundo plano `https://api.github.com/repos/joaopaulo-rds/orcalivre/releases/latest` (com cache de 24 horas em `localStorage`/memória e timeout curto de 6s).
   - Compara versão semântica (`versaoAtual` do `package.json` vs. `tag_name` da Release) e identifica o asset oficial do instalador Windows (`OrcaLivre-Setup-*.exe`) e seu `tamanhoBytes` / `downloadUrl`.
   - Se sem internet ou erro de rede: **silêncio total** (nunca exibir erro nem pop-up).
-- [ ] **Download + Execução Direta do Instalador no Modo Desktop (`desktop/main.js`):**
+- [x] **Download + Execução Direta do Instalador no Modo Desktop (`desktop/main.js`):**
   - **Segurança obrigatória:** validar estritamente que `downloadUrl` começa com `https://github.com/joaopaulo-rds/orcalivre/releases/download/` e termina com `.exe` (seguindo apenas redirects HTTPS legítimos do GitHub/objects.githubusercontent.com).
   - Baixa o `OrcaLivre-Setup-X.Y.Z.exe` para a pasta temporária do sistema enviando progresso em tempo real (`percentual`, `bytesBaixados`, `totalBytes`) para a interface.
   - Ao concluir o download: executa o **backup automático de segurança** do `orcalivre.db`, abre o instalador baixado (`shell.openPath` / `spawn` desacoplado) e encerra o OrçaLivre de forma limpa para o instalador NSIS substituir a versão anterior preservando 100% dos dados em `%APPDATA%\OrcaLivre\`.
   - **Fallback seguro:** se o download falhar ou o usuário preferir baixar manualmente, manter link secundário **`Abrir página no navegador`**.
-- [ ] **Onde aparece na UI (sem pop-up intrusivo):**
+- [x] **Onde aparece na UI (sem pop-up intrusivo):**
   1. **Barra lateral (`AppShell.tsx`):** pílula clicável discreta logo abaixo de `v1.1 · Desktop` (ex.: `Nova versão v1.2 disponível`) que leva para **Minha Conta**.
   2. **Página `Minha Conta` (`MinhaContaPage.tsx`):** card discreto `Atualizações do OrçaLivre` mostrando versão instalada × versão mais recente, resumo das novidades, barra de progresso durante o download, botão principal **`Baixar e instalar nova versão`** (no Desktop) e link secundário **`Abrir no navegador`**.
   3. **Menu Electron `Ajuda → Sobre o OrçaLivre` (`desktop/main.js`):** exibe versão atual e atalho para verificar/abrir a página de Releases.
 
 ### 7.3 Atualização de CI/CD, Versões e Checklist de Publicação da `v1.1.0`
-- [ ] **Atualizar GitHub Actions (`.github/workflows/ci.yml` e `.github/workflows/release.yml`):**
+- [x] **Atualizar GitHub Actions (`.github/workflows/ci.yml` e `.github/workflows/release.yml`):**
   - Atualizar versões das actions (`actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `softprops/action-gh-release`, etc.) para versões compatíveis com o runtime atual dos runners (eliminando avisos de depreciação do Node.js 20).
-- [ ] **Sincronizar versão dinamicamente:**
+- [x] **Sincronizar versão dinamicamente:**
   - `backend/server.js` (`/health`): ler `version` diretamente de `backend/package.json` em vez de `'1.0.0'` hardcoded.
   - Atualizar `"version": "1.1.0"` em `frontend/package.json`, `backend/package.json` e `desktop/package.json`.
 - [ ] **Validação final completa (pré-release `v1.1.0`):**
-  - [ ] Rodar `npm test` em `backend/` e `importers/`.
-  - [ ] Rodar `npx tsc --noEmit` e `npm run build` em `frontend/` (0 erros).
-  - [ ] Gerar e testar localmente o instalador `OrcaLivre-Setup-1.1.0.exe` no Windows:
+  - [x] Rodar `npm test` em `backend/` e `importers/`.
+  - [x] Rodar `npx tsc --noEmit` e `npm run build` em `frontend/` (0 erros).
+  - [ ] Gerar e testar localmente o instalador `OrcaLivre-Setup-1.1.0.exe` no Windows: *(gerado em `desktop/release/OrcaLivre-Setup-1.1.0.exe`; aguardando teste manual abaixo)*
     - Verificar **ícone Opção D** na barra de tarefas, barra de título, atalho da Área de Trabalho, Menu Iniciar e instalador.
     - Testar abertura sobre um `orcalivre.db` antigo da `v1.0.0` (upgrade real sem perda de dados).
     - Testar fluxo completo: Perfil em Minha Conta → Orçamento com BDI TCU + Observações + Reordenação + Status → Exportar/Importar `.orcalivre` → Relatórios White-Label (PDF A4 + Excel com Cotação) → Cronograma Físico-Financeiro → Download SINAPI do GitHub → Backup Automático ao fechar.

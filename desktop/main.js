@@ -1,9 +1,27 @@
 'use strict';
 // desktop/main.js — Processo principal Electron do OrçaLivre Desktop
-const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const {
+  ALLOWED_REPO_URL_PREFIX,
+  getDefaultSettings,
+  getSettingsPath,
+  lerSettings,
+  salvarSettings,
+  validarUrlExternaGithub,
+  validarUrlInstaladorExe,
+  validarUrlRedirectGithub,
+  caminhoPermitidoParaAbrir,
+  listarBackupsNaPasta,
+} = require('./lib/desktopHelpers');
+
+const RELEASES_PAGE_URL = `${ALLOWED_REPO_URL_PREFIX}/releases`;
+const MAX_UPDATE_BYTES = 300 * 1024 * 1024; // 300 MB
+const MAX_UPDATE_REDIRECTS = 5;
+const UPDATE_DOWNLOAD_TIMEOUT_MS = 5 * 60 * 1000;
 
 app.setName('OrcaLivre');
 if (process.platform === 'win32') {
@@ -14,6 +32,9 @@ let mainWindow = null;
 let backendProcess = null;
 let backendOrigin = null;
 let encerrando = false;
+let backupJaExecutadoNoQuit = false;
+let atualizacaoEmAndamento = false;
+let ipcRegistrado = false;
 
 const singleLock = app.requestSingleInstanceLock();
 if (!singleLock) {
@@ -49,6 +70,14 @@ function garantirBancoInicial(userDataDir, backendDir) {
     }
   }
   return dbPath;
+}
+
+function garantirSettingsIniciais(userDataDir) {
+  const settingsPath = getSettingsPath(userDataDir);
+  if (!fs.existsSync(settingsPath)) {
+    return salvarSettings(userDataDir, getDefaultSettings(userDataDir));
+  }
+  return lerSettings(userDataDir);
 }
 
 function criarTelaSplash() {
@@ -111,7 +140,8 @@ function iniciarBackend(caminhos, userDataDir) {
     const cubDir = path.join(userDataDir, 'dados-cub');
     const logsDir = path.join(userDataDir, 'logs');
     const uploadTempDir = path.join(userDataDir, 'temp-uploads');
-    for (const dir of [cubDir, logsDir, uploadTempDir]) {
+    const settings = garantirSettingsIniciais(userDataDir);
+    for (const dir of [cubDir, logsDir, uploadTempDir, settings.autoBackupDir]) {
       fs.mkdirSync(dir, { recursive: true });
     }
 
@@ -131,6 +161,7 @@ function iniciarBackend(caminhos, userDataDir) {
       DATABASE_URL: `file:${dbPath.replace(/\\/g, '/')}`,
       CUB_DATA_DIR: cubDir,
       UPLOAD_TEMP_DIR: uploadTempDir,
+      DESKTOP_SETTINGS_PATH: getSettingsPath(userDataDir),
       SERVE_FRONTEND_DIR: caminhos.frontendDistDir,
     };
 
@@ -190,6 +221,40 @@ function iniciarBackend(caminhos, userDataDir) {
   });
 }
 
+async function executarBackupAutomaticoNoBackend(userDataDir, { forcar = false } = {}) {
+  if (!backendOrigin || !backendProcess || backendProcess.killed) {
+    return { ok: false, motivo: 'backend_indisponivel' };
+  }
+
+  const settings = lerSettings(userDataDir);
+  if (!forcar && !settings.autoBackupEnabled) {
+    return { ok: true, executado: false, motivo: 'desativado' };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${backendOrigin}/api/backup/executar-automatico`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        destinoDir: settings.autoBackupDir,
+        retencao: settings.autoBackupRetention,
+        forcar,
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      return { ok: false, motivo: `http_${res.status}` };
+    }
+    return await res.json();
+  } catch {
+    return { ok: false, motivo: 'erro_rede' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function encerrarBackend() {
   return new Promise((resolve) => {
     if (!backendProcess || backendProcess.killed) {
@@ -215,6 +280,282 @@ function encerrarBackend() {
     } catch {
       clearTimeout(timeout);
       resolve();
+    }
+  });
+}
+
+function emitirProgressoUpdate(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('desktop:update-download-progress', payload);
+  }
+}
+
+function removerArquivoSilencioso(caminho) {
+  if (caminho && fs.existsSync(caminho)) {
+    try {
+      fs.unlinkSync(caminho);
+    } catch {
+      // ignora erro de limpeza
+    }
+  }
+}
+
+function validarCabecalhoPE(caminho) {
+  const stat = fs.statSync(caminho);
+  if (stat.size < 1024) return false;
+  const fd = fs.openSync(caminho, 'r');
+  try {
+    const header = Buffer.alloc(2);
+    const bytesLidos = fs.readSync(fd, header, 0, 2, 0);
+    return bytesLidos === 2 && header[0] === 0x4d && header[1] === 0x5a; // 'MZ'
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+async function baixarInstaladorSeguro(downloadUrl, destPath) {
+  let currentUrl = validarUrlInstaladorExe(downloadUrl);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPDATE_DOWNLOAD_TIMEOUT_MS);
+  let writeStream = null;
+
+  try {
+    let response = null;
+    for (let redirects = 0; redirects <= MAX_UPDATE_REDIRECTS; redirects++) {
+      response = await fetch(currentUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          'User-Agent': 'OrcaLivre-Desktop',
+          Accept: 'application/octet-stream, */*',
+        },
+        signal: controller.signal,
+      });
+
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers?.get?.('location');
+        if (!location) {
+          throw new Error('Redirecionamento inválido ao baixar o instalador.');
+        }
+        if (redirects === MAX_UPDATE_REDIRECTS) {
+          throw new Error('Número excessivo de redirecionamentos ao baixar o instalador.');
+        }
+        currentUrl = validarUrlRedirectGithub(new URL(location, currentUrl).href);
+        continue;
+      }
+      break;
+    }
+
+    if (!response || !response.ok) {
+      throw new Error(`Falha ao baixar o instalador (HTTP ${response ? response.status : 'sem resposta'}).`);
+    }
+
+    const totalHeader = response.headers?.get?.('content-length');
+    const totalBytes = totalHeader ? parseInt(totalHeader, 10) : 0;
+    if (Number.isFinite(totalBytes) && totalBytes > MAX_UPDATE_BYTES) {
+      throw new Error('O arquivo do instalador excede o tamanho máximo permitido.');
+    }
+
+    writeStream = fs.createWriteStream(destPath);
+    let bytesBaixados = 0;
+    let ultimoEmit = 0;
+
+    if (response.body && typeof response.body.getReader === 'function') {
+      const reader = response.body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const buf = Buffer.from(value);
+        bytesBaixados += buf.length;
+        if (bytesBaixados > MAX_UPDATE_BYTES) {
+          await reader.cancel().catch(() => null);
+          throw new Error('O instalador baixado excedeu o limite máximo permitido.');
+        }
+        writeStream.write(buf);
+
+        const agora = Date.now();
+        if (agora - ultimoEmit >= 150) {
+          ultimoEmit = agora;
+          emitirProgressoUpdate({
+            etapa: 'baixando',
+            bytesBaixados,
+            totalBytes,
+            percentual: totalBytes > 0 ? Math.min(100, Math.round((bytesBaixados / totalBytes) * 100)) : 0,
+            mensagem: 'Baixando nova versão…',
+          });
+        }
+      }
+    } else {
+      const ab = await response.arrayBuffer();
+      const buf = Buffer.from(ab);
+      if (buf.length > MAX_UPDATE_BYTES) {
+        throw new Error('O instalador baixado excedeu o limite máximo permitido.');
+      }
+      bytesBaixados = buf.length;
+      writeStream.write(buf);
+    }
+
+    await new Promise((resolve, reject) => {
+      writeStream.end((err) => (err ? reject(err) : resolve()));
+      writeStream.once('error', reject);
+    });
+    writeStream = null;
+
+    emitirProgressoUpdate({
+      etapa: 'baixando',
+      bytesBaixados,
+      totalBytes: totalBytes || bytesBaixados,
+      percentual: 100,
+      mensagem: 'Download concluído.',
+    });
+
+    if (!validarCabecalhoPE(destPath)) {
+      throw new Error('O arquivo baixado não é um instalador Windows válido.');
+    }
+
+    return destPath;
+  } catch (err) {
+    if (writeStream) {
+      await new Promise((resolve) => {
+        writeStream.destroy();
+        resolve();
+      });
+    }
+    removerArquivoSilencioso(destPath);
+    if (err && (err.name === 'AbortError' || String(err.message).toLowerCase().includes('abort'))) {
+      throw new Error('Tempo esgotado ao baixar a nova versão. Tente novamente ou abra no navegador.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function registrarIpcHandlers(userDataDir) {
+  if (ipcRegistrado) return;
+  ipcRegistrado = true;
+
+  ipcMain.handle('desktop:get-app-version', () => app.getVersion());
+
+  ipcMain.handle('desktop:get-settings', () => {
+    const settings = lerSettings(userDataDir);
+    const defaults = getDefaultSettings(userDataDir);
+    return {
+      ...settings,
+      defaultAutoBackupDir: defaults.autoBackupDir,
+      userDataDir,
+    };
+  });
+
+  ipcMain.handle('desktop:save-settings', (_event, partial) => {
+    return salvarSettings(userDataDir, partial);
+  });
+
+  ipcMain.handle('desktop:escolher-pasta-backup', async () => {
+    const atual = lerSettings(userDataDir);
+    const resultado = await dialog.showOpenDialog(mainWindow, {
+      title: 'Escolher pasta para backups automáticos',
+      defaultPath: atual.autoBackupDir,
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (resultado.canceled || !resultado.filePaths || resultado.filePaths.length === 0) {
+      return { canceled: true, caminho: null };
+    }
+    return { canceled: false, caminho: resultado.filePaths[0] };
+  });
+
+  ipcMain.handle('desktop:abrir-pasta', async (_event, caminho) => {
+    const atual = lerSettings(userDataDir);
+    const resolved = caminhoPermitidoParaAbrir(caminho, userDataDir, atual.autoBackupDir);
+    fs.mkdirSync(resolved, { recursive: true });
+    const erro = await shell.openPath(resolved);
+    if (erro) {
+      throw new Error(`Não foi possível abrir a pasta: ${erro}`);
+    }
+    return { ok: true };
+  });
+
+  ipcMain.handle('desktop:listar-backups-automaticos', () => {
+    const atual = lerSettings(userDataDir);
+    return listarBackupsNaPasta(atual.autoBackupDir);
+  });
+
+  ipcMain.handle('desktop:abrir-url-externa', async (_event, url) => {
+    const validUrl = validarUrlExternaGithub(url);
+    await shell.openExternal(validUrl);
+    return { ok: true };
+  });
+
+  ipcMain.handle('desktop:baixar-e-instalar-atualizacao', async (_event, downloadUrl) => {
+    if (atualizacaoEmAndamento) {
+      return { ok: false, error: 'Já existe uma atualização em andamento.' };
+    }
+    atualizacaoEmAndamento = true;
+
+    let destPath = null;
+    try {
+      const validUrl = validarUrlInstaladorExe(downloadUrl);
+      const parsed = new URL(validUrl);
+      const nomeBruto = path.basename(decodeURIComponent(parsed.pathname));
+      const nomeLimpo = nomeBruto.replace(/[^a-zA-Z0-9._-]/g, '_') || 'OrcaLivre-Setup.exe';
+      destPath = path.join(os.tmpdir(), `orcalivre-update-${Date.now()}-${nomeLimpo}`);
+
+      emitirProgressoUpdate({
+        etapa: 'baixando',
+        bytesBaixados: 0,
+        totalBytes: 0,
+        percentual: 0,
+        mensagem: 'Iniciando download da nova versão…',
+      });
+
+      await baixarInstaladorSeguro(validUrl, destPath);
+
+      emitirProgressoUpdate({
+        etapa: 'backup',
+        bytesBaixados: 0,
+        totalBytes: 0,
+        percentual: 100,
+        mensagem: 'Criando backup automático de segurança…',
+      });
+      await executarBackupAutomaticoNoBackend(userDataDir, { forcar: true });
+      backupJaExecutadoNoQuit = true;
+
+      emitirProgressoUpdate({
+        etapa: 'instalando',
+        bytesBaixados: 0,
+        totalBytes: 0,
+        percentual: 100,
+        mensagem: 'Abrindo o instalador e encerrando o OrçaLivre…',
+      });
+
+      const erroOpen = await shell.openPath(destPath);
+      if (erroOpen) {
+        const proc = spawn(destPath, [], {
+          detached: true,
+          stdio: 'ignore',
+        });
+        proc.unref();
+      }
+
+      setTimeout(async () => {
+        encerrando = true;
+        await encerrarBackend();
+        app.quit();
+      }, 350);
+
+      return { ok: true };
+    } catch (err) {
+      const msg = err && err.message ? err.message : 'Erro desconhecido ao baixar a atualização.';
+      removerArquivoSilencioso(destPath);
+      emitirProgressoUpdate({
+        etapa: 'erro',
+        bytesBaixados: 0,
+        totalBytes: 0,
+        percentual: 0,
+        mensagem: msg,
+      });
+      atualizacaoEmAndamento = false;
+      return { ok: false, error: msg };
     }
   });
 }
@@ -266,16 +607,34 @@ function montarMenu(userDataDir) {
       label: 'Ajuda',
       submenu: [
         {
-          label: 'Sobre o OrçaLivre',
+          label: 'Verificar atualizações...',
           click: () => {
-            dialog.showMessageBox(mainWindow, {
+            if (mainWindow && !mainWindow.isDestroyed() && backendOrigin) {
+              mainWindow.loadURL(`${backendOrigin}/minha-conta#atualizacoes`).catch(() => {
+                shell.openExternal(RELEASES_PAGE_URL).catch(() => null);
+              });
+            } else {
+              shell.openExternal(RELEASES_PAGE_URL).catch(() => null);
+            }
+          },
+        },
+        { type: 'separator' },
+        {
+          label: 'Sobre o OrçaLivre',
+          click: async () => {
+            const res = await dialog.showMessageBox(mainWindow, {
               type: 'info',
               title: 'Sobre o OrçaLivre',
               message: `OrçaLivre Desktop v${app.getVersion()}`,
               detail:
                 'Sistema gratuito e open-source de orçamentação, planejamento e gestão de custos de obras civis.\n\n' +
                 `Seus dados ficam armazenados localmente em:\n${userDataDir}`,
+              buttons: ['OK', 'Ver Releases no GitHub'],
+              defaultId: 0,
             });
+            if (res.response === 1) {
+              shell.openExternal(RELEASES_PAGE_URL).catch(() => null);
+            }
           },
         },
       ],
@@ -309,7 +668,12 @@ function criarJanela(userDataDir) {
     if (backendOrigin && url.startsWith(backendOrigin)) {
       return { action: 'allow' };
     }
-    shell.openExternal(url).catch(() => null);
+    try {
+      const valid = validarUrlExternaGithub(url);
+      shell.openExternal(valid).catch(() => null);
+    } catch {
+      // ignora URLs externas não autorizadas
+    }
     return { action: 'deny' };
   });
 
@@ -324,6 +688,7 @@ function criarJanela(userDataDir) {
 app.whenReady().then(async () => {
   const userDataDir = app.getPath('userData');
   fs.mkdirSync(userDataDir, { recursive: true });
+  registrarIpcHandlers(userDataDir);
   criarJanela(userDataDir);
 
   try {
@@ -347,14 +712,18 @@ app.on('before-quit', async (event) => {
   if (backendProcess) {
     event.preventDefault();
     encerrando = true;
+    const userDataDir = app.getPath('userData');
+    if (!backupJaExecutadoNoQuit) {
+      backupJaExecutadoNoQuit = true;
+      await executarBackupAutomaticoNoBackend(userDataDir, { forcar: false });
+    }
     await encerrarBackend();
     app.quit();
   }
 });
 
-app.on('window-all-closed', async () => {
+app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
-    await encerrarBackend();
     app.quit();
   }
 });

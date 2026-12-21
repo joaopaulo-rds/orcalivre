@@ -1171,12 +1171,64 @@ export interface BackupInfo {
   };
 }
 
+export interface ExecutarBackupAutoResultado {
+  ok: boolean;
+  executado: boolean;
+  motivo?: string;
+  arquivo?: string;
+  caminho?: string;
+  tamanhoBytes?: number;
+  removidos?: string[];
+  totalMantidos: number;
+}
+
+export interface AtualizacaoInfo {
+  ok: boolean;
+  offline: boolean;
+  versaoAtual: string;
+  versaoMaisRecente: string | null;
+  temAtualizacao: boolean;
+  tagName: string | null;
+  nomeRelease: string | null;
+  notas: string | null;
+  publicadaEm: string | null;
+  releaseUrl: string;
+  instalador: {
+    nome: string;
+    tamanhoBytes: number;
+    downloadUrl: string;
+  } | null;
+}
+
+export const configApi = {
+  verificarAtualizacao: (forcar = false, versaoAtual?: string): Promise<AtualizacaoInfo> =>
+    api
+      .get<AtualizacaoInfo>('/config/atualizacao', {
+        params: {
+          ...(forcar ? { forcar: '1' } : {}),
+          ...(versaoAtual ? { versaoAtual } : {}),
+        },
+        timeout: 8000,
+      })
+      .then(r => r.data),
+};
+
 export const backupApi = {
   info: (): Promise<BackupInfo> =>
     api.get<BackupInfo>('/backup/info').then(r => r.data),
 
   exportar: (): Promise<Blob> =>
     api.get<Blob>('/backup/exportar', { responseType: 'blob' }).then(r => r.data),
+
+  executarAutomatico: (payload?: {
+    destinoDir?: string;
+    retencao?: number;
+    forcar?: boolean;
+  }): Promise<ExecutarBackupAutoResultado> =>
+    api.post<ExecutarBackupAutoResultado>('/backup/executar-automatico', payload ?? {}).then(r => r.data),
+
+  restaurarAutomatico: (nomeArquivo: string): Promise<{ ok: boolean; mensagem: string; contagens: BackupInfo['contagens'] }> =>
+    api.post('/backup/restaurar-automatico', { nomeArquivo }).then(r => r.data),
 
   restaurar: (arquivo: File): Promise<{ ok: boolean; mensagem: string; contagens: BackupInfo['contagens'] }> => {
     const form = new FormData();

@@ -1,10 +1,12 @@
 ﻿// src/pages/MinhaContaPage.tsx
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, empresaApi, type EmpresaPerfil } from '../lib/api';
 import { obterToken, salvarToken, decodificarJwt } from '../lib/auth';
 import { useAppConfig } from '../lib/appConfig';
+import { useAppUpdate } from '../hooks/useAppUpdate';
+import { getDesktopBridge, type UpdateDownloadProgress } from '../lib/desktopBridge';
 import {
   EMPRESA_PERFIL_QUERY_KEY,
   useEmpresaPerfil,
@@ -100,11 +102,83 @@ function carregarDadosIniciais() {
 
 export default function MinhaContaPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { config, recarregarConfig } = useAppConfig();
   const { empresa: perfil } = useEmpresaPerfil();
+  const { atualizacao, verificando, verificarAgora } = useAppUpdate();
+  const desktopBridge = getDesktopBridge();
   const inicial = carregarDadosIniciais();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const atualizacoesRef = useRef<HTMLDivElement | null>(null);
+
+  const [progressoUpdate, setProgressoUpdate] = useState<UpdateDownloadProgress | null>(null);
+  const [baixandoUpdate, setBaixandoUpdate] = useState(false);
+  const [erroUpdate, setErroUpdate] = useState<string | null>(null);
+  const [msgVerificacao, setMsgVerificacao] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (location.hash === '#atualizacoes' && atualizacoesRef.current) {
+      atualizacoesRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [location.hash]);
+
+  useEffect(() => {
+    if (!desktopBridge) return;
+    return desktopBridge.onUpdateDownloadProgress((data) => {
+      setProgressoUpdate(data);
+      if (data.etapa === 'erro') {
+        setErroUpdate(data.mensagem);
+        setBaixandoUpdate(false);
+      }
+    });
+  }, [desktopBridge]);
+
+  async function handleVerificarAtualizacao() {
+    setErroUpdate(null);
+    setMsgVerificacao(null);
+    const info = await verificarAgora();
+    if (!info.ok || info.offline) {
+      setMsgVerificacao('Não foi possível consultar o GitHub agora. Verifique sua conexão.');
+    } else if (info.temAtualizacao && info.versaoMaisRecente) {
+      setMsgVerificacao(`Nova versão v${info.versaoMaisRecente} encontrada!`);
+    } else {
+      setMsgVerificacao('Você já está usando a versão mais recente.');
+    }
+  }
+
+  async function handleBaixarEInstalar() {
+    if (!desktopBridge || !atualizacao?.instalador?.downloadUrl) return;
+    setErroUpdate(null);
+    setMsgVerificacao(null);
+    setBaixandoUpdate(true);
+    setProgressoUpdate({
+      etapa: 'baixando',
+      bytesBaixados: 0,
+      totalBytes: atualizacao.instalador.tamanhoBytes,
+      percentual: 0,
+      mensagem: 'Preparando download…',
+    });
+    const res = await desktopBridge.baixarEInstalarAtualizacao(atualizacao.instalador.downloadUrl);
+    if (!res.ok) {
+      setErroUpdate(res.error || 'Falha ao baixar e instalar a nova versão.');
+      setBaixandoUpdate(false);
+    }
+  }
+
+  async function handleAbrirReleasesNavegador() {
+    const url = atualizacao?.releaseUrl || 'https://github.com/joaopaulo-rds/orcalivre/releases';
+    if (desktopBridge) {
+      await desktopBridge.abrirUrlExterna(url).catch(() => null);
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  function formatarMb(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '—';
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
 
   // ── Seção 1: Perfil Profissional / Dados da conta ──
   const [nome, setNome] = useState(config.authEnabled ? inicial.nome : (config.empresa?.nome ?? ''));
@@ -631,6 +705,158 @@ export default function MinhaContaPage() {
             </button>
           </div>
         ) : null}
+
+        {/* ── Seção 3: Atualizações do OrçaLivre ── */}
+        <div id="atualizacoes" ref={atualizacoesRef} style={cardStyle}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
+            <div>
+              <h2 style={{ ...cardTitleStyle, marginBottom: 4 }}>Atualizações do OrçaLivre</h2>
+              <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>
+                Versão instalada:{' '}
+                <strong style={{ color: '#0f172a', fontFamily: "'DM Mono', monospace" }}>
+                  {`v${__APP_VERSION__}`}
+                </strong>
+                {atualizacao?.ok && atualizacao.versaoMaisRecente && (
+                  <>
+                    {' · '}Última disponível:{' '}
+                    <strong
+                      style={{
+                        color: atualizacao.temAtualizacao ? '#0588A6' : '#15803d',
+                        fontFamily: "'DM Mono', monospace",
+                      }}
+                    >
+                      {`v${atualizacao.versaoMaisRecente}`}
+                    </strong>
+                  </>
+                )}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleVerificarAtualizacao}
+              disabled={verificando || baixandoUpdate}
+              style={{
+                ...btnSecondaryStyle,
+                opacity: verificando || baixandoUpdate ? 0.6 : 1,
+                cursor: verificando || baixandoUpdate ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {verificando ? 'Verificando…' : 'Verificar atualizações'}
+            </button>
+          </div>
+
+          {atualizacao?.temAtualizacao && atualizacao.versaoMaisRecente ? (
+            <div style={{
+              background: '#f0f9fb',
+              border: '1px solid #a3dce8',
+              borderRadius: 12,
+              padding: '16px 18px',
+            }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#025a6e', marginBottom: 6 }}>
+                {`Nova versão disponível: v${atualizacao.versaoMaisRecente}`}
+                {atualizacao.instalador && (
+                  <span style={{ fontWeight: 500, fontSize: 12, color: '#475569', marginLeft: 8 }}>
+                    {`(${formatarMb(atualizacao.instalador.tamanhoBytes)})`}
+                  </span>
+                )}
+              </div>
+
+              {atualizacao.notas && (
+                <div style={{
+                  fontSize: 12.5,
+                  color: '#334155',
+                  lineHeight: 1.55,
+                  whiteSpace: 'pre-wrap',
+                  maxHeight: 180,
+                  overflowY: 'auto',
+                  background: '#ffffff',
+                  border: '1px solid #d0eef4',
+                  borderRadius: 8,
+                  padding: '10px 12px',
+                  marginBottom: 14,
+                }}>
+                  {atualizacao.notas}
+                </div>
+              )}
+
+              {progressoUpdate && (baixandoUpdate || progressoUpdate.etapa === 'instalando') && (
+                <div style={{ marginBottom: 14 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#025a6e', fontWeight: 600, marginBottom: 6 }}>
+                    <span>{progressoUpdate.mensagem}</span>
+                    {progressoUpdate.etapa === 'baixando' && progressoUpdate.totalBytes > 0 && (
+                      <span style={{ fontFamily: "'DM Mono', monospace" }}>
+                        {`${progressoUpdate.percentual}% (${formatarMb(progressoUpdate.bytesBaixados)} / ${formatarMb(progressoUpdate.totalBytes)})`}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{
+                    height: 8,
+                    background: '#d0eef4',
+                    borderRadius: 999,
+                    overflow: 'hidden',
+                  }}>
+                    <div style={{
+                      height: '100%',
+                      width: `${Math.max(4, Math.min(100, progressoUpdate.percentual))}%`,
+                      background: 'linear-gradient(90deg, #025a6e, #0588A6)',
+                      transition: 'width 0.15s ease',
+                    }} />
+                  </div>
+                </div>
+              )}
+
+              {erroUpdate && (
+                <div style={{ marginBottom: 12 }}>
+                  <MsgFeedback msg={{ tipo: 'erro', texto: erroUpdate }} />
+                </div>
+              )}
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                {desktopBridge && atualizacao.instalador && (
+                  <button
+                    type="button"
+                    onClick={handleBaixarEInstalar}
+                    disabled={baixandoUpdate}
+                    style={btnPrimaryStyle(baixandoUpdate)}
+                  >
+                    {baixandoUpdate ? 'Atualizando…' : 'Baixar e instalar nova versão'}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleAbrirReleasesNavegador}
+                  style={btnSecondaryStyle}
+                >
+                  Abrir no navegador
+                </button>
+              </div>
+              {desktopBridge && atualizacao.instalador && (
+                <p style={{ fontSize: 11.5, color: '#475569', marginTop: 10, marginBottom: 0 }}>
+                  Um backup automático de segurança do seu banco local será criado antes de abrir o instalador. Todos os seus dados serão preservados.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {msgVerificacao ? (
+                <p style={{ fontSize: 13, color: atualizacao?.offline ? '#64748b' : '#15803d', margin: 0 }}>
+                  {msgVerificacao}
+                </p>
+              ) : (
+                <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>
+                  O OrçaLivre verifica silenciosamente novas versões no GitHub a cada 24 horas, sem interromper seu trabalho.
+                </p>
+              )}
+              <div>
+                <button type="button" onClick={handleAbrirReleasesNavegador} style={btnSecondaryStyle}>
+                  Abrir página de Releases
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -8,8 +8,10 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 
 // Rotas e configuração dual
+const { version: APP_VERSION } = require('./package.json');
 const config              = require('./lib/config');
 const prisma              = require('./lib/prisma');
+const { buscarUltimaReleaseApp } = require('./lib/githubReleases');
 const { seedProjetosPadrao } = require('./src/scripts/seedProjetosPadrao');
 const authRouter          = require('./routes/auth');
 const clientesRouter      = require('./routes/clientes');
@@ -63,7 +65,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     timestamp: new Date().toISOString(),
-    version: '1.0.0',
+    version: APP_VERSION,
   });
 });
 
@@ -73,6 +75,7 @@ app.get('/api/config', async (req, res) => {
     const desktop = config.isDesktopMode();
     const empresa = desktop ? await authRouter.garantirEmpresaLocal() : null;
     res.json({
+      version: APP_VERSION,
       appMode: config.getAppMode(),
       dbProvider: config.getDbProvider(),
       authEnabled: !desktop,
@@ -85,6 +88,21 @@ app.get('/api/config', async (req, res) => {
     console.error('[config GET /api/config]', err);
     res.status(500).json({ error: 'Erro ao carregar configurações do aplicativo' });
   }
+});
+
+// ─── Verificação silenciosa de nova versão (GitHub Releases) ─
+app.get('/api/config/atualizacao', async (req, res) => {
+  const forcar = req.query.forcar === '1' || req.query.forcar === 'true';
+  const versaoAtual =
+    typeof req.query.versaoAtual === 'string' && req.query.versaoAtual.trim() !== ''
+      ? req.query.versaoAtual.trim()
+      : APP_VERSION;
+
+  const info = await buscarUltimaReleaseApp({
+    versaoAtual,
+    forcarAtualizacao: forcar,
+  });
+  return res.status(200).json(info);
 });
 
 // ─── Rotas da API ──────────────────────────────────────────

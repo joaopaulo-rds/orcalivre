@@ -9,6 +9,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { removerToken, obterToken, decodificarJwt } from '../lib/auth';
 import { useAppConfig } from '../lib/appConfig';
+import { useAppUpdate } from '../hooks/useAppUpdate';
 import OrcaLivreLogo from './OrcaLivreLogo';
 
 // ─── Itens de navegação ────────────────────────────────────
@@ -50,6 +51,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { config } = useAppConfig();
+  const { atualizacao } = useAppUpdate();
   const [empresa, setEmpresa] = useState<EmpresaLogada | null>(null);
 
   useEffect(() => {
@@ -100,11 +102,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <div className="sidebar-logo-icon">
               <OrcaLivreLogo size={36} />
             </div>
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div className="sidebar-logo-text">OrçaLivre</div>
               <div className="sidebar-logo-sub">
                 {`v${__APP_VERSION__} · ${config.authEnabled ? 'Servidor' : 'Desktop'}`}
               </div>
+              {atualizacao?.temAtualizacao && atualizacao.versaoMaisRecente && (
+                <button
+                  type="button"
+                  className="sidebar-update-pill"
+                  onClick={() => navigate('/minha-conta#atualizacoes')}
+                  title={`Nova versão v${atualizacao.versaoMaisRecente} disponível`}
+                >
+                  {`Nova v${atualizacao.versaoMaisRecente}`}
+                </button>
+              )}
             </div>
           </div>
 
@@ -224,6 +236,8 @@ const CSS = `
   .sidebar-logo-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 4px 12px rgba(2,77,94,.45); }
   .sidebar-logo-text { font-size:15px; font-weight:700; color:white; letter-spacing:-.3px; }
   .sidebar-logo-sub  { font-size:10px; color:var(--brand-300); }
+  .sidebar-update-pill { display:inline-flex; align-items:center; gap:4px; margin-top:5px; padding:2px 7px; border-radius:999px; font-size:10px; font-weight:700; color:#d1fae5; background:rgba(16,185,129,.22); border:1px solid rgba(52,211,153,.45); cursor:pointer; font-family:inherit; white-space:nowrap; max-width:104px; overflow:hidden; text-overflow:ellipsis; transition:background .15s, border-color .15s; }
+  .sidebar-update-pill:hover { background:rgba(16,185,129,.34); border-color:rgba(110,231,183,.7); }
   .sidebar-section { padding:16px 12px 6px; font-size:10px; font-weight:600; color:var(--brand-400); letter-spacing:1px; text-transform:uppercase; }
   .sidebar-nav { flex:1; overflow-y:auto; padding:4px 7px; }
   .sidebar-item { display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:8px; font-size:14px; font-weight:500; letter-spacing:-0.1px; color:rgba(255,255,255,.72); cursor:pointer; transition:all .15s; margin-bottom:2px; background:none; border:none; width:100%; text-align:left; font-family:inherit; white-space:nowrap; }

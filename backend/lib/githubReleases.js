@@ -6,6 +6,8 @@ const path = require('path');
 const GITHUB_OWNER = 'joaopaulo-rds';
 const GITHUB_REPO = 'orcalivre';
 const GITHUB_API_RELEASES_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
+const GITHUB_API_LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
+const GITHUB_RELEASES_PAGE_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
 const ALLOWED_DOWNLOAD_PREFIX = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/`;
 const ALLOWED_REDIRECT_HOSTS = new Set([
   'objects.githubusercontent.com',
@@ -13,12 +15,20 @@ const ALLOWED_REDIRECT_HOSTS = new Set([
   'github-releases.githubusercontent.com',
 ]);
 const CACHE_TTL_MS = 15 * 60 * 1000;
+const CACHE_APP_UPDATE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_REDIRECTS = 5;
 
 const RE_ASSET_SINAPI = /^(?:(?:orcalivre|obrasmais)-)?sinapi-(\d{4})-(\d{2})\.json(?:\.gz)?$/i;
 const RE_ASSET_CUB = /^(?:(?:orcalivre|obrasmais)-)?cub(?:[-_](\d{4})[-_](\d{2}))?\.json(?:\.gz)?$/i;
+const RE_ASSET_INSTALADOR_WIN = /^OrcaLivre-Setup-.*\.exe$/i;
 
 let cacheReleases = {
+  dados: null,
+  expiraEm: 0,
+};
+
+let cacheAtualizacaoApp = {
+  versaoAtual: null,
   dados: null,
   expiraEm: 0,
 };
@@ -32,6 +42,197 @@ function erroComStatus(mensagem, status, extra = {}) {
 
 function limparCacheReleases() {
   cacheReleases = { dados: null, expiraEm: 0 };
+}
+
+function limparCacheAtualizacaoApp() {
+  cacheAtualizacaoApp = { versaoAtual: null, dados: null, expiraEm: 0 };
+}
+
+function parsearSemver(versao) {
+  if (typeof versao !== 'string') return null;
+  const limpo = versao.trim().replace(/^v/i, '');
+  const match = limpo.match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/);
+  if (!match) return null;
+  return {
+    major: parseInt(match[1], 10),
+    minor: parseInt(match[2], 10),
+    patch: parseInt(match[3], 10),
+    prerelease: match[4] || null,
+  };
+}
+
+/**
+ * Compara duas versões semânticas.
+ * Retorna 1 se a > b, -1 se a < b, 0 se iguais (estável > prerelease da mesma versão).
+ */
+function compararVersoesSemver(a, b) {
+  const pa = parsearSemver(a);
+  const pb = parsearSemver(b);
+  if (!pa || !pb) return 0;
+
+  if (pa.major !== pb.major) return pa.major > pb.major ? 1 : -1;
+  if (pa.minor !== pb.minor) return pa.minor > pb.minor ? 1 : -1;
+  if (pa.patch !== pb.patch) return pa.patch > pb.patch ? 1 : -1;
+
+  if (!pa.prerelease && pb.prerelease) return 1;
+  if (pa.prerelease && !pb.prerelease) return -1;
+  if (!pa.prerelease && !pb.prerelease) return 0;
+
+  return pa.prerelease.localeCompare(pb.prerelease);
+}
+
+/**
+ * Valida estritamente URL de instalador oficial Windows (.exe) nas Releases do repositório.
+ */
+function validarUrlInstaladorGithub(rawUrl) {
+  const validada = validarUrlDownloadGithub(rawUrl);
+  const semQuery = validada.split('?')[0].split('#')[0];
+  if (!semQuery.toLowerCase().endsWith('.exe')) {
+    throw erroComStatus('Apenas instaladores oficiais .exe são permitidos.', 400);
+  }
+  return validada;
+}
+
+function extrairInfoAtualizacaoApp(release, versaoAtual) {
+  const versaoAtualLimpa = String(versaoAtual || '').trim().replace(/^v/i, '');
+  if (!release || typeof release !== 'object' || release.draft) {
+    return {
+      versaoAtual: versaoAtualLimpa,
+      versaoMaisRecente: null,
+      temAtualizacao: false,
+      tagName: null,
+      nomeRelease: null,
+      notas: null,
+      publicadaEm: null,
+      releaseUrl: GITHUB_RELEASES_PAGE_URL,
+      instalador: null,
+    };
+  }
+
+  const tagName = String(release.tag_name || '').trim() || null;
+  const versaoMaisRecente = tagName ? tagName.replace(/^v/i, '') : null;
+  const temAtualizacao = Boolean(
+    versaoMaisRecente && compararVersoesSemver(versaoMaisRecente, versaoAtualLimpa) > 0
+  );
+
+  const assets = Array.isArray(release.assets) ? release.assets : [];
+  let assetEscolhido = assets.find(
+    (a) => a && typeof a.name === 'string' && RE_ASSET_INSTALADOR_WIN.test(a.name.trim())
+  );
+  if (!assetEscolhido) {
+    assetEscolhido = assets.find(
+      (a) => a && typeof a.name === 'string' && a.name.trim().toLowerCase().endsWith('.exe')
+    );
+  }
+
+  let instalador = null;
+  if (assetEscolhido && assetEscolhido.browser_download_url) {
+    try {
+      const downloadUrl = validarUrlInstaladorGithub(assetEscolhido.browser_download_url);
+      instalador = {
+        nome: String(assetEscolhido.name || '').trim(),
+        tamanhoBytes: Number(assetEscolhido.size) || 0,
+        downloadUrl,
+      };
+    } catch {
+      instalador = null;
+    }
+  }
+
+  let releaseUrl = GITHUB_RELEASES_PAGE_URL;
+  if (typeof release.html_url === 'string' && release.html_url.startsWith(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/`)) {
+    releaseUrl = release.html_url;
+  }
+
+  return {
+    versaoAtual: versaoAtualLimpa,
+    versaoMaisRecente,
+    temAtualizacao,
+    tagName,
+    nomeRelease: typeof release.name === 'string' && release.name.trim() ? release.name.trim() : tagName,
+    notas: typeof release.body === 'string' ? release.body.trim() : null,
+    publicadaEm: release.published_at || release.created_at || null,
+    releaseUrl,
+    instalador,
+  };
+}
+
+/**
+ * Consulta silenciosamente a última release oficial no GitHub (cache 24h, timeout 6s).
+ * Nunca lança erro — em falha de rede/offline retorna ok: false, offline: true.
+ */
+async function buscarUltimaReleaseApp({
+  versaoAtual,
+  forcarAtualizacao = false,
+  fetchImpl = global.fetch,
+  timeoutMs = 6000,
+} = {}) {
+  const versaoAtualLimpa = String(versaoAtual || '').trim().replace(/^v/i, '');
+  const agora = Date.now();
+
+  if (
+    !forcarAtualizacao &&
+    cacheAtualizacaoApp.dados &&
+    cacheAtualizacaoApp.versaoAtual === versaoAtualLimpa &&
+    agora < cacheAtualizacaoApp.expiraEm
+  ) {
+    return cacheAtualizacaoApp.dados;
+  }
+
+  const fallbackOffline = {
+    ok: false,
+    offline: true,
+    versaoAtual: versaoAtualLimpa,
+    versaoMaisRecente: null,
+    temAtualizacao: false,
+    tagName: null,
+    nomeRelease: null,
+    notas: null,
+    publicadaEm: null,
+    releaseUrl: GITHUB_RELEASES_PAGE_URL,
+    instalador: null,
+  };
+
+  if (typeof fetchImpl !== 'function') {
+    return fallbackOffline;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetchImpl(GITHUB_API_LATEST_RELEASE_URL, {
+      method: 'GET',
+      headers: {
+        'User-Agent': 'OrcaLivre-App',
+        Accept: 'application/vnd.github+json',
+      },
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      return fallbackOffline;
+    }
+
+    const json = await response.json();
+    const info = {
+      ok: true,
+      offline: false,
+      ...extrairInfoAtualizacaoApp(json, versaoAtualLimpa),
+    };
+
+    cacheAtualizacaoApp = {
+      versaoAtual: versaoAtualLimpa,
+      dados: info,
+      expiraEm: Date.now() + CACHE_APP_UPDATE_TTL_MS,
+    };
+
+    return info;
+  } catch {
+    return fallbackOffline;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function validarCaminhoSemTraversal(rawUrl) {
@@ -485,13 +686,22 @@ module.exports = {
   GITHUB_OWNER,
   GITHUB_REPO,
   GITHUB_API_RELEASES_URL,
+  GITHUB_API_LATEST_RELEASE_URL,
+  GITHUB_RELEASES_PAGE_URL,
   ALLOWED_DOWNLOAD_PREFIX,
   ALLOWED_REDIRECT_HOSTS,
   CACHE_TTL_MS,
+  CACHE_APP_UPDATE_TTL_MS,
   limparCacheReleases,
+  limparCacheAtualizacaoApp,
+  parsearSemver,
+  compararVersoesSemver,
   validarUrlDownloadGithub,
+  validarUrlInstaladorGithub,
   validarUrlRedirectGithub,
   buscarReleasesGithub,
+  buscarUltimaReleaseApp,
+  extrairInfoAtualizacaoApp,
   extrairAssetsSinapi,
   extrairAssetsCub,
   baixarArquivoGithub,
