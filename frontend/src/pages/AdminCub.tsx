@@ -9,6 +9,8 @@ import type {
   ProjetoPadrao,
   CubManualItemInput,
   ReleaseCubItem,
+  StatusBaseHistoricaCub,
+  SincronizacaoCubProgresso,
 } from '../types/cub';
 
 // ─── Constantes ───────────────────────────────────────────────
@@ -1204,6 +1206,12 @@ export default function AdminCub() {
   const [erroReleases, setErroReleases] = useState<string | null>(null);
   const [baixandoUrl, setBaixandoUrl] = useState<string | null>(null);
 
+  // Base Histórica CUB & 29 Insumos (2008–Atual)
+  const [statusHistorico, setStatusHistorico] = useState<StatusBaseHistoricaCub | null>(null);
+  const [verificandoHistorico, setVerificandoHistorico] = useState(false);
+  const [sincronizando, setSincronizando] = useState(false);
+  const [progressoSync, setProgressoSync] = useState<SincronizacaoCubProgresso | null>(null);
+
   const { toasts, toast }           = useToast();
 
   const carregarDados = useCallback(async () => {
@@ -1215,6 +1223,18 @@ export default function AdminCub() {
       // falha silenciosa — tabela mostra vazia
     } finally {
       setCarregando(false);
+    }
+  }, []);
+
+  const carregarStatusHistorico = useCallback(async (refresh = false) => {
+    setVerificandoHistorico(true);
+    try {
+      const res = await cubApi.statusBaseHistorica(refresh);
+      setStatusHistorico(res);
+    } catch {
+      // silencioso
+    } finally {
+      setVerificandoHistorico(false);
     }
   }, []);
 
@@ -1239,7 +1259,29 @@ export default function AdminCub() {
   useEffect(() => {
     carregarDados();
     carregarReleases(false);
-  }, [carregarDados, carregarReleases]);
+    carregarStatusHistorico(false);
+  }, [carregarDados, carregarReleases, carregarStatusHistorico]);
+
+  async function handleSincronizarBaseHistorica(modo: 'auto' | 'completo' = 'auto') {
+    setSincronizando(true);
+    setProgressoSync({ etapa: 'iniciando', percentual: 1, mensagem: 'Iniciando sincronização...' });
+    try {
+      const res = await cubApi.sincronizarBaseHistorica({
+        modo,
+        onProgress: (p) => setProgressoSync(p),
+      });
+      toast(
+        `Base histórica atualizada (${res.modo}): CUB +${res.cub.inseridos}/↺${res.cub.atualizados} · Insumos +${res.insumos.inseridos}/↺${res.insumos.atualizados}.`,
+        'success'
+      );
+      await Promise.all([carregarDados(), carregarStatusHistorico(false)]);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Erro ao sincronizar base histórica CUB.', 'error');
+    } finally {
+      setSincronizando(false);
+      setTimeout(() => setProgressoSync(null), 1500);
+    }
+  }
 
   async function handleBaixarRelease(rel: ReleaseCubItem) {
     setBaixandoUrl(rel.downloadUrl);
@@ -1317,6 +1359,124 @@ export default function AdminCub() {
       </div>
 
       <div className="w-full mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+
+        {/* Card em destaque — Base Histórica CUB & 29 Insumos (2008–Atual) */}
+        <div className="rounded-2xl border border-cyan-300 bg-white shadow-sm overflow-hidden">
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 text-white"
+            style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+          >
+            <div>
+              <h2 className="text-sm font-bold">Base Histórica CUB & 29 Insumos (2008–Atual)</h2>
+              <p className="text-xs text-white/80">
+                Sincronização 1-clique com a Release oficial <code className="font-mono">dados-cub</code> (4 parcelas + Lote Básico ABNT NBR 12721)
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => carregarStatusHistorico(true)}
+              disabled={verificandoHistorico || sincronizando}
+              className="rounded-lg border border-white/40 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/25 disabled:opacity-50 transition-colors"
+            >
+              {verificandoHistorico ? 'Verificando…' : '↺ Verificar'}
+            </button>
+          </div>
+          <div className="px-6 py-4 space-y-3">
+            {statusHistorico ? (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+                    <div className="text-gray-500">Registros CUB</div>
+                    <div className="font-bold text-gray-900 text-sm">
+                      {statusHistorico.local.totalCub.toLocaleString('pt-BR')}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+                    <div className="text-gray-500">Preços 29 Insumos</div>
+                    <div className="font-bold text-gray-900 text-sm">
+                      {statusHistorico.local.totalInsumos.toLocaleString('pt-BR')}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+                    <div className="text-gray-500">Cobertura Local</div>
+                    <div className="font-bold text-gray-900 text-sm">
+                      {statusHistorico.local.primeiroMes && statusHistorico.local.ultimoMes
+                        ? `${statusHistorico.local.primeiroMes} → ${statusHistorico.local.ultimoMes}`
+                        : 'Sem histórico'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+                    <div className="text-gray-500">UFs / Disponível</div>
+                    <div className="font-bold text-gray-900 text-sm">
+                      {statusHistorico.local.totalUfsCub} UFs
+                      {statusHistorico.remoto.ultimoMesGlobal
+                        ? ` · até ${statusHistorico.remoto.ultimoMesGlobal}`
+                        : ''}
+                    </div>
+                  </div>
+                </div>
+
+                {statusHistorico.haAtualizacaoDisponivel && (
+                  <div className="rounded-lg border border-cyan-200 bg-cyan-50 px-3.5 py-2 text-xs text-cyan-900">
+                    <strong>Atualização disponível:</strong> dados oficiais até{' '}
+                    <strong>{statusHistorico.remoto.ultimoMesGlobal}</strong>{' '}
+                    ({statusHistorico.tipoSyncRecomendado === 'completo'
+                      ? 'download completo da série histórica ~4 MB'
+                      : 'atualização incremental rápida ~150 KB'}).
+                  </div>
+                )}
+
+                {!statusHistorico.remoto.disponivel && statusHistorico.remoto.offline && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+                    Release <code className="font-mono">dados-cub</code> indisponível no momento ou sem internet. Os recursos locais e importação manual continuam funcionando normalmente.
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-gray-500">Carregando status da base histórica…</p>
+            )}
+
+            {progressoSync && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-gray-700">
+                  <span>{progressoSync.mensagem}</span>
+                  <span className="font-mono font-semibold">{progressoSync.percentual}%</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
+                  <div
+                    className="h-full bg-brand-600 transition-all duration-200"
+                    style={{ width: `${Math.min(100, Math.max(2, progressoSync.percentual))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={sincronizando || !statusHistorico?.remoto.disponivel}
+                onClick={() => handleSincronizarBaseHistorica('auto')}
+                className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
+              >
+                {sincronizando
+                  ? 'Sincronizando…'
+                  : statusHistorico?.possuiHistorico
+                    ? '↓ Atualizar Base Histórica'
+                    : '↓ Baixar Base Histórica Completa'}
+              </button>
+              {statusHistorico?.possuiHistorico && statusHistorico?.remoto.disponivel && (
+                <button
+                  type="button"
+                  disabled={sincronizando}
+                  onClick={() => handleSincronizarBaseHistorica('completo')}
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                >
+                  Rebaixar histórico completo
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
 
         {/* Card compacto — Baixar CUB das Releases do GitHub */}
         <div className="rounded-2xl border border-cyan-300 bg-white shadow-sm overflow-hidden">

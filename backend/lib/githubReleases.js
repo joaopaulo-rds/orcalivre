@@ -9,6 +9,8 @@ const GITHUB_API_RELEASES_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${
 const GITHUB_API_LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
 const GITHUB_RELEASES_PAGE_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
 const ALLOWED_DOWNLOAD_PREFIX = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/`;
+const DADOS_CUB_DOWNLOAD_PREFIX = `${ALLOWED_DOWNLOAD_PREFIX}dados-cub/`;
+const DADOS_CUB_MANIFEST_URL = `${DADOS_CUB_DOWNLOAD_PREFIX}cub-manifest.json`;
 const ALLOWED_REDIRECT_HOSTS = new Set([
   'objects.githubusercontent.com',
   'release-assets.githubusercontent.com',
@@ -16,6 +18,7 @@ const ALLOWED_REDIRECT_HOSTS = new Set([
 ]);
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const CACHE_APP_UPDATE_TTL_MS = 24 * 60 * 60 * 1000;
+const CACHE_CUB_MANIFEST_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_REDIRECTS = 5;
 
 const RE_ASSET_SINAPI = /^(?:(?:orcalivre|obrasmais)-)?sinapi-(\d{4})-(\d{2})\.json(?:\.gz)?$/i;
@@ -33,6 +36,11 @@ let cacheAtualizacaoApp = {
   expiraEm: 0,
 };
 
+let cacheManifestoCub = {
+  dados: null,
+  expiraEm: 0,
+};
+
 function erroComStatus(mensagem, status, extra = {}) {
   const err = new Error(mensagem);
   err.status = status;
@@ -46,6 +54,86 @@ function limparCacheReleases() {
 
 function limparCacheAtualizacaoApp() {
   cacheAtualizacaoApp = { versaoAtual: null, dados: null, expiraEm: 0 };
+}
+
+function limparCacheManifestoCub() {
+  cacheManifestoCub = { dados: null, expiraEm: 0 };
+}
+
+/**
+ * Valida estritamente se a URL pertence à Release fixa `dados-cub` do OrçaLivre.
+ */
+function validarUrlDadosCubGithub(rawUrl) {
+  const validada = validarUrlDownloadGithub(rawUrl);
+  if (!validada.startsWith(DADOS_CUB_DOWNLOAD_PREFIX)) {
+    throw erroComStatus(
+      `URL não autorizada para base histórica CUB. Apenas assets de ${DADOS_CUB_DOWNLOAD_PREFIX} são permitidos.`,
+      400
+    );
+  }
+  return validada;
+}
+
+/**
+ * Consulta silenciosamente o cub-manifest.json na Release fixa `dados-cub` (cache 24h, timeout 6s).
+ */
+async function buscarManifestoCubGithub({
+  forcarAtualizacao = false,
+  fetchImpl = global.fetch,
+  timeoutMs = 6000,
+} = {}) {
+  const agora = Date.now();
+  if (!forcarAtualizacao && cacheManifestoCub.dados && agora < cacheManifestoCub.expiraEm) {
+    return cacheManifestoCub.dados;
+  }
+
+  const fallbackOffline = { ok: false, offline: true, manifesto: null };
+  if (typeof fetchImpl !== 'function') return fallbackOffline;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    let currentUrl = validarUrlDadosCubGithub(DADOS_CUB_MANIFEST_URL);
+    let response = null;
+
+    for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+      response = await fetchImpl(currentUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          'User-Agent': 'OrcaLivre-App',
+          Accept: 'application/json, */*',
+        },
+        signal: controller.signal,
+      });
+
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers?.get?.('location');
+        if (!location || redirects === MAX_REDIRECTS) return fallbackOffline;
+        const resolved = new URL(location, currentUrl).href;
+        currentUrl = validarUrlRedirectGithub(resolved);
+        continue;
+      }
+      break;
+    }
+
+    if (!response || !response.ok) {
+      return fallbackOffline;
+    }
+
+    const manifesto = await response.json();
+    const result = { ok: true, offline: false, manifesto };
+    cacheManifestoCub = {
+      dados: result,
+      expiraEm: Date.now() + CACHE_CUB_MANIFEST_TTL_MS,
+    };
+    return result;
+  } catch {
+    return fallbackOffline;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function parsearSemver(versao) {
@@ -689,18 +777,24 @@ module.exports = {
   GITHUB_API_LATEST_RELEASE_URL,
   GITHUB_RELEASES_PAGE_URL,
   ALLOWED_DOWNLOAD_PREFIX,
+  DADOS_CUB_DOWNLOAD_PREFIX,
+  DADOS_CUB_MANIFEST_URL,
   ALLOWED_REDIRECT_HOSTS,
   CACHE_TTL_MS,
   CACHE_APP_UPDATE_TTL_MS,
+  CACHE_CUB_MANIFEST_TTL_MS,
   limparCacheReleases,
   limparCacheAtualizacaoApp,
+  limparCacheManifestoCub,
   parsearSemver,
   compararVersoesSemver,
   validarUrlDownloadGithub,
+  validarUrlDadosCubGithub,
   validarUrlInstaladorGithub,
   validarUrlRedirectGithub,
   buscarReleasesGithub,
   buscarUltimaReleaseApp,
+  buscarManifestoCubGithub,
   extrairInfoAtualizacaoApp,
   extrairAssetsSinapi,
   extrairAssetsCub,

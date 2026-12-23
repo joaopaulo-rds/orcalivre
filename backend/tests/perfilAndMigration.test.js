@@ -80,15 +80,19 @@ describe('SQLite Auto-Migrator (v1.0.0 -> v1.1.0)', () => {
   });
 
   test('adiciona todas as colunas v1.1.0, preserva dados existentes e é idempotente', async () => {
-    // 1. Primeira execução: deve adicionar todas as 14 colunas (10 em empresas + 4 em orcamentos)
+    // 1. Primeira execução: deve adicionar todas as colunas de empresas e orcamentos (e cub_valores se existir)
     const primeira = await aplicarMigracoesSqlite(client);
     const totalEsperado =
       MIGRACOES_COLUNAS_SQLITE.empresas.length +
       MIGRACOES_COLUNAS_SQLITE.orcamentos.length;
     expect(primeira.adicionadas.length).toBe(totalEsperado);
 
-    // 2. Confere todas as colunas via PRAGMA table_info
+    // 2. Confere todas as colunas das tabelas presentes no banco legado via PRAGMA table_info
     for (const [tabela, colunas] of Object.entries(MIGRACOES_COLUNAS_SQLITE)) {
+      const existe = await client.$queryRawUnsafe(
+        `SELECT name FROM sqlite_master WHERE type='table' AND name='${tabela}';`
+      );
+      if (!Array.isArray(existe) || existe.length === 0) continue;
       const info = await client.$queryRawUnsafe(`PRAGMA table_info("${tabela}");`);
       const nomes = new Set(info.map((r) => String(r.name)));
       for (const [coluna] of colunas) {

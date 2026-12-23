@@ -28,17 +28,41 @@ const {
 
 const PASTA_DADOS_CUB = path.resolve(__dirname, '..', '..', 'backend', 'dados-cub');
 
-function criarHeader10Linhas() {
-  return Array.from({ length: 10 }, (_, idx) => [`Linha cabeçalho ${idx + 1}`]);
+function criarHeaderInsumo(linhasAntes = 9) {
+  return [
+    ...Array.from({ length: linhasAntes }, (_, idx) => [`Linha cabeçalho ${idx + 1}`]),
+    ['Classificação', 'Código', 'Descrição', 'Unidade', 'Origem', ...UFS],
+  ];
+}
+
+function criarHeaderComposicao(linhasAntes = 8) {
+  const rowUfs = ['Grupo', 'Código', 'Descrição', 'Unidade'];
+  const rowSub = ['', '', '', ''];
+  for (const uf of UFS) {
+    rowUfs.push(uf, null);
+    rowSub.push('Custo', '%AS');
+  }
+  return [
+    ...Array.from({ length: linhasAntes }, (_, idx) => [`Linha cabeçalho ${idx + 1}`]),
+    rowUfs,
+    rowSub,
+  ];
+}
+
+function criarHeaderAnalitico(linhasAntes = 9) {
+  return [
+    ...Array.from({ length: linhasAntes }, (_, idx) => [`Linha cabeçalho ${idx + 1}`]),
+    ['Grupo', 'Código da Composição', 'Tipo Item', 'Código Item', 'Descrição', 'Unidade', 'Coeficiente'],
+  ];
 }
 
 function criarFixtureSinapiXlsx(caminhoSaida) {
   const XLSX = requireDep('xlsx');
   const wb = XLSX.utils.book_new();
 
-  // ISD (não desonerado): cols 0=classif, 1=codigo, 2=desc, 3=unid, 4=origem, 5..31=27 UFs
+  // ISD (não desonerado)
   const isdRows = [
-    ...criarHeader10Linhas(),
+    ...criarHeaderInsumo(9),
     ['MATERIAL', '00000370', 'AREIA MEDIA LAVADA', 'M3', 'CR', ...UFS.map((uf) => (uf === 'SP' ? 100.5 : uf === 'GO' ? 110.2 : null))],
     ['MAO DE OBRA', '00006111', 'SERVENTE COM ENCARGOS', 'H', 'C', ...UFS.map((uf) => (uf === 'SP' ? 22.0 : uf === 'GO' ? 19.5 : null))],
   ];
@@ -46,7 +70,7 @@ function criarFixtureSinapiXlsx(caminhoSaida) {
 
   // ICD (desonerado)
   const icdRows = [
-    ...criarHeader10Linhas(),
+    ...criarHeaderInsumo(9),
     ['MATERIAL', '00000370', 'AREIA MEDIA LAVADA', 'M3', 'CR', ...UFS.map((uf) => (uf === 'SP' ? 100.5 : uf === 'GO' ? 110.2 : null))],
     ['MAO DE OBRA', '00006111', 'SERVENTE COM ENCARGOS', 'H', 'C', ...UFS.map((uf) => (uf === 'SP' ? 18.0 : uf === 'GO' ? 16.5 : null))],
   ];
@@ -54,12 +78,12 @@ function criarFixtureSinapiXlsx(caminhoSaida) {
 
   // ISE (sem encargos — NÃO deve sobrescrever ISD!)
   const iseRows = [
-    ...criarHeader10Linhas(),
+    ...criarHeaderInsumo(9),
     ['MAO DE OBRA', '00006111', 'SERVENTE SEM ENCARGOS', 'H', 'C', ...UFS.map(() => 9.99)],
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(iseRows), 'ISE');
 
-  // CSD (não desonerado): cols 0=grupo, 1=codigo(HYPERLINK), 2=desc, 3=unid, 4+=Custo,%AS por UF
+  // CSD (não desonerado)
   const montarLinhaComp = (grupo, desc, unid, precos) => {
     const row = [grupo, 0, desc, unid];
     for (const uf of UFS) {
@@ -70,7 +94,7 @@ function criarFixtureSinapiXlsx(caminhoSaida) {
   };
 
   const csdRows = [
-    ...criarHeader10Linhas(),
+    ...criarHeaderComposicao(8),
     montarLinhaComp('SEDI', 'ALVENARIA DE VEDACAO', 'M2', { SP: 85.4, GO: 79.9 }),
   ];
   const wsCsd = XLSX.utils.aoa_to_sheet(csdRows);
@@ -78,7 +102,7 @@ function criarFixtureSinapiXlsx(caminhoSaida) {
   XLSX.utils.book_append_sheet(wb, wsCsd, 'CSD');
 
   const ccdRows = [
-    ...criarHeader10Linhas(),
+    ...criarHeaderComposicao(8),
     montarLinhaComp('SEDI', 'ALVENARIA DE VEDACAO', 'M2', { SP: 75.1, GO: 70.3 }),
   ];
   const wsCcd = XLSX.utils.aoa_to_sheet(ccdRows);
@@ -87,7 +111,7 @@ function criarFixtureSinapiXlsx(caminhoSaida) {
 
   // CSE (sem encargos — NÃO deve sobrescrever CSD!)
   const cseRows = [
-    ...criarHeader10Linhas(),
+    ...criarHeaderComposicao(8),
     montarLinhaComp('SEDI', 'ALVENARIA SEM ENCARGOS', 'M2', { SP: 1.23, GO: 1.23 }),
   ];
   const wsCse = XLSX.utils.aoa_to_sheet(cseRows);
@@ -96,7 +120,7 @@ function criarFixtureSinapiXlsx(caminhoSaida) {
 
   // Analítico
   const analiticoRows = [
-    ...criarHeader10Linhas(),
+    ...criarHeaderAnalitico(9),
     ['SEDI', '104658', null, null, 'ALVENARIA DE VEDACAO', 'M2', null],
     ['SEDI', '104658', 'INSUMO', '00000370', 'AREIA MEDIA LAVADA', 'M3', 0.05],
     ['SEDI', '104658', 'INSUMO', '00006111', 'SERVENTE COM ENCARGOS', 'H', 0.5],
@@ -215,7 +239,7 @@ describe('Conversor SINAPI (XLSX → .json.gz)', () => {
 
     try {
       criarFixtureSinapiXlsx(xlsxPath);
-      const pacote = converterXlsxParaPacoteSinapi(xlsxPath);
+      const pacote = converterXlsxParaPacoteSinapi(xlsxPath, { validarVolumeMinimo: false });
 
       assert.equal(pacote.format, SINAPI_FORMAT);
       assert.equal(pacote.schemaVersion, 1);

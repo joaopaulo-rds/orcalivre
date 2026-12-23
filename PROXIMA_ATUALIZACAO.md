@@ -23,7 +23,7 @@
 
 ### Release `v1.2.0` (4 Etapas Sequenciais)
 - [x] **Etapa 8 (`v1.2.0`)** — Módulo Boletim de Medição de Obra (Previsto × Realizado)
-- [ ] **Etapa 9 (`v1.2.0`)** — Base Histórica CUB & 29 Insumos (2008–2026+): Schema Dual, Coletores Oficiais, Travas de Integridade (CUB + SINAPI), Robô Mensal no GitHub Actions e Importação 1-Clique
+- [x] **Etapa 9 (`v1.2.0`)** — Base Histórica CUB & 29 Insumos (2008–2026+): Schema Dual, Coletores Oficiais, Travas de Integridade (CUB + SINAPI), Robô Mensal no GitHub Actions e Importação 1-Clique
 - [ ] **Etapa 10 (`v1.2.0`)** — Dashboard Interativo `Histórico CUB & Materiais` (`/cub-historico`): 6 Abas, Gráfico Especial Material × Mão de Obra (Viradas e Spread), Preços dos 29 Insumos, Ranking Estadual, Reajuste e Exportação Excel/PDF
 - [ ] **Etapa 11 (`v1.2.0`)** — Modo Dark Completo (`Claro` / `Escuro` / `Seguir o Windows`) cobrindo todo o app (incluindo Medições e Histórico CUB) + Publicação da `v1.2.0`
 
@@ -513,13 +513,13 @@
 > **Objetivo:** Estruturar o banco de dados dual para armazenar 18+ anos de histórico mensal do CUB (com as **4 parcelas** — Materiais, Mão de Obra, Desp. Adm. e Equipamentos) e dos **29 insumos do Lote Básico ABNT NBR 12721:2006**, criar os coletores automatizados para `memoria.cub.org.br` (2008–Set/2015) e `www.cub.org.br/cub-m2-estadual/` (Out/2015–2026+), blindar tanto CUB quanto SINAPI com travas matemáticas contra mudança de layout, e configurar atualização mensal 100% automática e gratuita via GitHub Actions.
 
 ### 9.1 Banco de Dados Dual (`schema.prisma` + `schema.sqlite.prisma` + `sqliteMigrator.js`)
-- [ ] **Evolução em `CubValor` (reaproveitando a tabela existente — alimenta Calculadora CUB e Dashboard Histórico ao mesmo tempo):**
+- [x] **Evolução em `CubValor` (reaproveitando a tabela existente — alimenta Calculadora CUB e Dashboard Histórico ao mesmo tempo):**
   - Adicionar coluna `possuiComposicao Boolean @default(true)` (para sinalizar meses antigos onde o portal só publica o total sem abertura das 4 parcelas, ex.: desonerado Nov/2013–Set/2015 no `memoria.cub.org.br`, evitando distorcer gráficos de composição).
   - Adicionar índices compostos de performance para consultas multi-ano (`< 10 ms` no SQLite):
     - `@@index([estado, projetoPadraoId, desonerado, mesReferencia])`
     - `@@index([mesReferencia, projetoPadraoId, desonerado])`
   - Aceitar **1 Sinduscon principal por UF** (ex.: `Sinduscon-MG` para `MG`, `Sinduscon-PR` para `PR`), mais `estado = "BR"` (**CUB Médio Brasil**) e suporte a importações complementares para `SP` e `RS`.
-- [ ] **Novas tabelas para os 29 Insumos do Lote Básico ABNT NBR 12721:2006:**
+- [x] **Novas tabelas para os 29 Insumos do Lote Básico ABNT NBR 12721:2006:**
   - **Model `CubInsumo`** (catálogo fixo com seed automático em `backend/src/scripts/seedCubInsumos.js`, numerado de `1` a `29`):
     - `id`, `codigo Int @unique` (`1..29`), `nomeCurto String` (ex.: `"Cimento CP-32 II (50kg)"`, `"Aço CA-50 10mm"`, `"Pedreiro"`), `descricaoCompleta String`, `unidade String` (Cimento sempre padronizado em **`50 kg`**), `categoria String` (`"MATERIAL"` [itens 1–25] | `"MAO_DE_OBRA"` [26–27: Pedreiro, Servente] | `"DESPESA_ADMIN"` [28: Engenheiro] | `"EQUIPAMENTO"` [29: Locação betoneira 320 l]), `ativo Boolean @default(true)`.
     - **Lista exata dos 29 itens ABNT NBR 12721:2006:**
@@ -556,10 +556,10 @@
     - `id`, `estado String`, `mesReferencia DateTime`, `insumoId String` (FK `CubInsumo`), `modalidade String`, `precoMediano Decimal`, `fonte String @default("CBIC")`, `createdAt`, `updatedAt`.
     - **Otimização de armazenamento:** itens `1–25` (Materiais) e `29` (Betoneira) usam sempre `modalidade = "PADRAO"` (evita triplicar 26 itens — economiza ~65% de espaço); apenas `26–28` (`Pedreiro`, `Servente`, `Engenheiro`) gravam `modalidade` em `"SEM_ENCARGOS"` | `"COM_ENCARGOS"` | `"DESONERADO"`.
     - Chave única `@@unique([estado, mesReferencia, insumoId, modalidade])` + índices `@@index([estado, insumoId, modalidade, mesReferencia])` e `@@index([mesReferencia, insumoId, modalidade])`.
-- [ ] Atualizar `sqliteMigrator.js` (criar `cub_insumos`, `cub_insumo_precos`, adicionar `possuiComposicao` e índices em bancos `orcalivre.db` existentes de `v1.0.0`/`v1.1.0`), criar migration PostgreSQL, rodar `npm run prisma:generate` e `npm run db:sqlite:template`.
+- [x] Atualizar `sqliteMigrator.js` (criar `cub_insumos`, `cub_insumo_precos`, adicionar `possuiComposicao` e índices em bancos `orcalivre.db` existentes de `v1.0.0`/`v1.1.0`), criar migration PostgreSQL, rodar `npm run prisma:generate` e `npm run db:sqlite:template`.
 
 ### 9.2 Coletores Automatizados (`importers/`) — 1 Sinduscon Principal por Estado
-- [ ] **Criar `importers/cub-historico-scraper.js`** (roda fora do app, com `--fonte=memoria|atual|todos`, `--tipo=cub|insumos|todos`, `--uf=GO|ALL`, `--ano-inicio`, `--ano-fim`, `--mes`, `--delay=400`, cache local de HTML/PDF e **checkpoint/retomada automática**):
+- [x] **Criar `importers/cub-historico-scraper.js`** (roda fora do app, com `--fonte=memoria|atual|todos`, `--tipo=cub|insumos|todos`, `--uf=GO|ALL`, `--ano-inicio`, `--ano-fim`, `--mes`, `--delay=400`, cache local de HTML/PDF e **checkpoint/retomada automática**):
   - **Mapa fixo de 1 Sinduscon principal por UF** (ex.: `MG -> Sinduscon-MG`, `PR -> Sinduscon-PR`, `GO -> Sinduscon-GO`, cobrindo as 22 UFs do portal antigo e 21 UFs do portal atual).
   - **Portal antigo (`http://memoria.cub.org.br/`, Jan/2008 – Set/2015 — HTML puro, sem CAPTCHA):**
     - `id=6` (*Composição CUB/m²*): extrai as **4 parcelas + Total** dos 19 projetos (sem desoneração).
@@ -568,7 +568,7 @@
   - **Portal atual (`http://www.cub.org.br/cub-m2-estadual/<UF>/`, Out/2015 – 2026+ — POST com CSRF token → PDF, sem CAPTCHA):**
     - `composicao-cub-m2` (Relatório 5 PDF, `Sem desoneração` e `Com desoneração`): extrai as **4 parcelas + Total** dos 19 projetos reutilizando `importers/lib/cubPdfConverter.js`.
     - `precos-medianos` (PDF, `50kg Cimento`, `Sem encargos` + `Sem desoneração` + `Com desoneração`): novo parser dedicado **`importers/lib/cubInsumosPdfConverter.js`** para extrair os 29 insumos.
-- [ ] **Formatos de pacotes padronizados (`importers/lib/schema.js` + `backend/lib/pacoteSchema.js`):**
+- [x] **Formatos de pacotes padronizados (`importers/lib/schema.js` + `backend/lib/pacoteSchema.js`):**
   - `orcalivre-cub` (v1 compatível, aceitando campo opcional `possuiComposicao`) → empacotado em `.json.gz`:
     - Completo: `orcalivre-cub-historico.json.gz` (~2–3 MB)
     - Incremental anual: `orcalivre-cub-AAAA.json.gz` (~100–200 KB)
@@ -578,31 +578,31 @@
   - Manifesto leve **`cub-manifest.json`** (~2 KB) listando `ultimaAtualizacao`, `ultimoMesGlobal`, `ultimoMesPorUf`, `pacotes` (`url`, `tamanhoBytes`, `sha256`, `tipo`: `historico` | `anual`, `ano`).
 
 ### 9.3 Travas de Integridade Fail-Closed (CUB + SINAPI) 🛡️
-- [ ] **Validador CUB (`importers/lib/cubValidador.js`) — 6 Travas Obrigatórias (na dúvida, bloqueia e NÃO publica):**
+- [x] **Validador CUB (`importers/lib/cubValidador.js`) — 6 Travas Obrigatórias (na dúvida, bloqueia e NÃO publica):**
   1. **Resposta e Cabeçalho:** confirma MIME `application/pdf` (ou HTML válido no portal antigo) e valida que UF, Mês/Ano e Modalidade no conteúdo batem com a requisição.
   2. **Completude:** exige os projetos-padrão esperados no Relatório 5 (incluindo âncoras `R1-N`, `R8-N`, `PP-4-N`, `GI`) e os **29 insumos (1..29)** com unidades corretas (ex.: Cimento em `50 kg`, Pedreiro em `h`).
   3. **Lei Matemática das 4 Parcelas:** exige `|materiais + maoDeObra + despesasAdministrativas + equipamentos - cubTotal| <= 0.05` (detecta deslocamento/troca de colunas no PDF na hora!).
   4. **Faixas e Proporções Plausíveis:** rejeita valores `<= 0`, CUB fora de faixa razoável (`< 300` ou `> 20.000`) ou proporções absurdas (ex.: Equipamentos > Materiais).
   5. **Detector de Salto Anômalo (vs. mês anterior do histórico da mesma UF):** bloqueia automaticamente se **CUB Total** variar `> ±25%` em 1 mês ou se qualquer dos **29 insumos** variar `> ±60%` em 1 mês (pega erro de vírgula decimal ou mudança de unidade `50 kg -> 1 kg`).
   6. **Disjuntor Geral (Circuit Breaker):** se `> 30%` dos estados falharem na mesma execução (indício de mudança no site ou no layout dos PDFs), aborta toda a publicação mantendo intacta a Release `dados-cub` anterior.
-- [ ] **Travas de Integridade no Conversor/Importador SINAPI (`importers/lib/sinapiXlsxConverter.js` + `backend/routes/sinapiImport.js`) — 4 Travas Obrigatórias:**
+- [x] **Travas de Integridade no Conversor/Importador SINAPI (`importers/lib/sinapiXlsxConverter.js` + `backend/routes/sinapiImport.js`) — 4 Travas Obrigatórias:**
   1. **Detecção e Validação Dinâmica do Cabeçalho (fim do `slice(10)` e coluna fixa cega):** localizar a linha real de cabeçalho nas abas `ISD`, `ICD`, `CSD`, `CCD` e validar explicitamente a posição de `Código`, `Descrição`, `Unidade` e todas as **27 UFs (`AC` a `TO`)** — se a Caixa deslocar qualquer linha ou coluna, **bloqueia na hora** com mensagem clara (*"Layout da planilha da Caixa mudou..."*).
   2. **Volume Mínimo Obrigatório:** exigir volume realista (ex.: `>= 3.000` insumos, `>= 5.000` composições, `>= 20.000` itens analíticos) + códigos-âncora clássicos (evita importar planilha truncada/mal lida).
   3. **Consistência Desonerado × Não Desonerado e Faixa de Preços:** verificar que `ISD/ICD` e `CSD/CCD` não vieram 100% idênticas por erro e que não há excesso de preços zerados ou fora de faixa.
   4. **Detector de Salto Anômalo vs. Versão Anterior no Banco:** se já houver versão SINAPI instalada, calcular a variação mediana de uma amostra; se saltar `> ±30%` em 1 mês, bloquear/alertar anomalia antes de gravar ou ativar.
 
 ### 9.4 Robô Mensal Automático no GitHub Actions + Alerta por Issue/E-mail
-- [ ] **Workflow `.github/workflows/atualizar-cub-mensal.yml`:**
+- [x] **Workflow `.github/workflows/atualizar-cub-mensal.yml`:**
   - Trigger: `schedule` nos dias **10 e 20 de cada mês** (ex.: `cron: '0 11 10,20 * *'`) + `workflow_dispatch` (botão manual **`Run workflow`** com opção de informar mês/ano específico).
   - Baixa os pacotes atuais da Release fixa **`dados-cub`**, coleta em `www.cub.org.br/cub-m2-estadual/` **somente os últimos 2 meses** (leva `< 1 min`), passa pelas **6 travas do `cubValidador.js`**, faz merge incremental preservando 100% do histórico 2008–2026 (e eventuais dados complementares de `SP`/`RS`/`BR`) e atualiza na Release **`dados-cub`** o `cub-manifest.json`, os pacotes completos e os pacotes incrementais do ano atual.
   - **Alerta Automático (Issue + E-mail do GitHub):** caso o disjuntor geral dispare ou ocorram falhas de parse/anomalia em múltiplos estados, **não publica nada** e cria/atualiza automaticamente (sem spam) uma **GitHub Issue** com label `alerta-cub` detalhando exatamente o que falhou e o link do log (o GitHub envia e-mail automático ao dono do repositório).
 
 ### 9.5 Importação Rápida 1-Clique no Backend e no App (`backend/lib/cubPacoteImporter.js` + `backend/routes/cub.js`)
-- [ ] **Otimizar `importarTabelasCub` + criar `importarPacoteCubInsumos`:** usar inserção/atualização em lotes (bulk/chunks em transação) para importar ~140k linhas de CUB + ~160k linhas de Insumos em poucos segundos no SQLite e PostgreSQL, com streaming de progresso via **SSE**.
-- [ ] **Novos endpoints em `backend/routes/cub.js`:**
+- [x] **Otimizar `importarTabelasCub` + criar `importarPacoteCubInsumos`:** usar inserção/atualização em lotes (bulk/chunks em transação) para importar ~140k linhas de CUB + ~160k linhas de Insumos em poucos segundos no SQLite e PostgreSQL, com streaming de progresso via **SSE**.
+- [x] **Novos endpoints em `backend/routes/cub.js`:**
   - `GET /api/cub/status-base-historica`: retorna quantos registros de CUB e de Insumos existem localmente, faixa de datas (ex.: `01/2008 a 12/2026`), total de UFs e consulta (com cache de 24h, silenciosa offline) o `cub-manifest.json` da Release **`dados-cub`** para informar se há meses novos disponíveis.
   - `POST /api/cub/sincronizar-github` (SSE, `autenticar` + `isAdmin`, URL validada estritamente contra `https://github.com/joaopaulo-rds/orcalivre/releases/download/dados-cub/`): se a base local ainda não tem histórico, baixa os pacotes completos (`~4 MB` total); se já tem histórico, baixa **somente os pacotes incrementais do ano atual (`~150 KB`)** e aplica `upsert` em `< 1s` sem apagar dados manuais.
-- [ ] **UI em `AdminCub.tsx`:** adicionar card **`Base Histórica CUB & 29 Insumos (2008–Atual)`** com status atual, aviso quando há meses novos disponíveis e botão 1-clique **`Baixar / Atualizar Base Histórica`**.
+- [x] **UI em `AdminCub.tsx`:** adicionar card **`Base Histórica CUB & 29 Insumos (2008–Atual)`** com status atual, aviso quando há meses novos disponíveis e botão 1-clique **`Baixar / Atualizar Base Histórica`**.
 
 ### Critérios de Aceite da Etapa 9
 - Testes automatizados (`npm test` em `importers/` e `backend/`) cobrindo todas as **6 travas do CUB** (incluindo teste simulando PDF com colunas trocadas → rejeitado pela soma das 4 parcelas; cimento mudando para 1kg → rejeitado pelo salto/unidade) e todas as **4 travas do SINAPI** (planilha com coluna deslocada → rejeitada).

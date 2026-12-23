@@ -12,6 +12,7 @@ const tmpDbPath = path.join(tmpDir, 'test.db');
 process.env.APP_MODE = 'desktop';
 process.env.SQLITE_DB_PATH = tmpDbPath;
 process.env.DATABASE_URL = `file:${tmpDbPath.replace(/\\/g, '/')}`;
+process.env.SINAPI_SKIP_MIN_VOLUME = '1';
 
 const prisma = require('../lib/prisma');
 const app = require('../server');

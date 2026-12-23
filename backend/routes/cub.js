@@ -9,11 +9,26 @@ const prisma   = require('../lib/prisma');
 const { parseCub } = require('../src/services/cubParser');
 const { autenticar, exigirAdmin } = require('./auth');
 const { TIPOS_OBRA, resolverCubDataDir } = require('../lib/config');
-const { descompactarEParsearJson, validarPacoteCub, round2 } = require('../lib/pacoteSchema');
-const { garantirProjetosPadrao, importarTabelasCub, exportarPacoteCub } = require('../lib/cubPacoteImporter');
 const {
+  CUB_INSUMOS_FORMAT,
+  descompactarEParsearJson,
+  validarPacoteCub,
+  validarPacoteCubInsumos,
+  validarManifestoCub,
+  round2,
+} = require('../lib/pacoteSchema');
+const {
+  garantirProjetosPadrao,
+  importarTabelasCub,
+  importarPacoteCubInsumos,
+  exportarPacoteCub,
+} = require('../lib/cubPacoteImporter');
+const {
+  DADOS_CUB_MANIFEST_URL,
   validarUrlDownloadGithub,
+  validarUrlDadosCubGithub,
   buscarReleasesGithub,
+  buscarManifestoCubGithub,
   extrairAssetsCub,
   baixarArquivoGithub,
 } = require('../lib/githubReleases');
@@ -877,6 +892,18 @@ router.post(
         });
       }
 
+      if (pacoteBruto && pacoteBruto.format === CUB_INSUMOS_FORMAT) {
+        const validacaoIns = validarPacoteCubInsumos(pacoteBruto);
+        if (!validacaoIns.valido) {
+          return res.status(400).json({
+            error: `Pacote de insumos CUB inválido: ${validacaoIns.erros.slice(0, 5).join('; ')}`,
+            erros: validacaoIns.erros,
+          });
+        }
+        const resumoIns = await importarPacoteCubInsumos(prisma, validacaoIns.pacoteNormalizado.tabelas);
+        return res.status(200).json({ format: CUB_INSUMOS_FORMAT, ...resumoIns });
+      }
+
       const validacao = validarPacoteCub(pacoteBruto);
       if (!validacao.valido) {
         return res.status(400).json({
@@ -1115,6 +1142,272 @@ router.get('/exportar-pacote', autenticar, exigirAdmin, async (req, res) => {
   } catch (err) {
     console.error('[cub] exportar-pacote:', err);
     res.status(500).json({ error: 'Erro ao exportar pacote CUB' });
+  }
+});
+
+// ─── GET /api/cub/status-base-historica ──────────────────────
+// Retorna cobertura local (CUB e 29 Insumos) + verifica silenciosamente o manifesto na Release dados-cub.
+function fmtDateAnoMes(d) {
+  if (!d) return null;
+  const dt = new Date(d);
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+let sincronizacaoCubEmAndamento = false;
+
+function enviarSseCub(res, evento, dados) {
+  res.write(`event: ${evento}\n`);
+  res.write(`data: ${JSON.stringify(dados)}\n\n`);
+}
+
+function verificarSha256Arquivo(caminho, sha256Esperado) {
+  if (!sha256Esperado) return true;
+  const buf = fs.readFileSync(caminho);
+  const hash = crypto.createHash('sha256').update(buf).digest('hex');
+  return hash.toLowerCase() === sha256Esperado.toLowerCase();
+}
+
+router.get('/status-base-historica', autenticar, async (req, res) => {
+  try {
+    const forcarRefresh = req.query.refresh === 'true';
+
+    const [
+      totalCub,
+      totalInsumos,
+      aggCub,
+      aggInsumos,
+      ufsCubGroups,
+      ufsInsumosGroups,
+      manifestoResp,
+    ] = await Promise.all([
+      prisma.cubValor.count(),
+      prisma.cubInsumoPreco.count(),
+      prisma.cubValor.aggregate({ _min: { mesReferencia: true }, _max: { mesReferencia: true } }),
+      prisma.cubInsumoPreco.aggregate({ _min: { mesReferencia: true }, _max: { mesReferencia: true } }),
+      prisma.cubValor.groupBy({ by: ['estado'] }),
+      prisma.cubInsumoPreco.groupBy({ by: ['estado'] }),
+      buscarManifestoCubGithub({ forcarAtualizacao: forcarRefresh }),
+    ]);
+
+    const primeiroMesCub = fmtDateAnoMes(aggCub._min.mesReferencia);
+    const ultimoMesCub = fmtDateAnoMes(aggCub._max.mesReferencia);
+    const primeiroMesIns = fmtDateAnoMes(aggInsumos._min.mesReferencia);
+    const ultimoMesIns = fmtDateAnoMes(aggInsumos._max.mesReferencia);
+
+    const primeiroMes = [primeiroMesCub, primeiroMesIns].filter(Boolean).sort()[0] || null;
+    const ultimoMesLocal = [ultimoMesCub, ultimoMesIns].filter(Boolean).sort().slice(-1)[0] || null;
+
+    const possuiHistorico = Boolean(totalCub >= 1000 && totalInsumos >= 1000);
+    const validMan = manifestoResp.ok ? validarManifestoCub(manifestoResp.manifesto) : { valido: false };
+    const manifesto = validMan.valido ? validMan.manifestoNormalizado : null;
+
+    const ultimoMesRemoto = manifesto?.ultimoMesGlobal || null;
+    const haAtualizacaoDisponivel = Boolean(
+      manifesto &&
+      ultimoMesRemoto &&
+      (!possuiHistorico || !ultimoMesLocal || ultimoMesRemoto > ultimoMesLocal)
+    );
+
+    const tipoSyncRecomendado = possuiHistorico ? 'incremental' : 'completo';
+
+    res.json({
+      local: {
+        totalCub,
+        totalInsumos,
+        totalUfsCub: ufsCubGroups.length,
+        totalUfsInsumos: ufsInsumosGroups.length,
+        primeiroMes,
+        ultimoMes: ultimoMesLocal,
+        ultimoMesCub,
+        ultimoMesInsumos: ultimoMesIns,
+      },
+      remoto: {
+        disponivel: Boolean(manifesto),
+        offline: Boolean(manifestoResp.offline),
+        ultimaAtualizacao: manifesto?.ultimaAtualizacao || null,
+        ultimoMesGlobal: ultimoMesRemoto,
+        pacotes: manifesto?.pacotes || null,
+      },
+      possuiHistorico,
+      haAtualizacaoDisponivel,
+      tipoSyncRecomendado,
+    });
+  } catch (err) {
+    console.error('[cub] status-base-historica:', err);
+    res.status(500).json({ error: 'Erro ao consultar status da base histórica CUB' });
+  }
+});
+
+// ─── POST /api/cub/sincronizar-github ────────────────────────
+// Sincronização 1-clique (SSE) com a Release fixa `dados-cub`.
+// Baixa pacotes completos na 1ª vez (~4 MB) ou apenas incrementais anuais (~150 KB) nas próximas.
+router.post('/sincronizar-github', autenticar, exigirAdmin, async (req, res) => {
+  if (sincronizacaoCubEmAndamento) {
+    return res.status(409).json({ error: 'Já existe uma sincronização CUB em andamento. Aguarde a conclusão.' });
+  }
+
+  sincronizacaoCubEmAndamento = true;
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  const uploadDir = resolverUploadTempDir();
+  if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+  const arquivosTemp = [];
+
+  try {
+    enviarSseCub(res, 'progresso', {
+      etapa: 'manifesto',
+      percentual: 3,
+      mensagem: 'Consultando manifesto oficial da base histórica CUB...',
+    });
+
+    const manifestResp = await buscarManifestoCubGithub({ forcarAtualizacao: true });
+    if (!manifestResp.ok || !manifestResp.manifesto) {
+      throw new Error('Não foi possível acessar a base histórica CUB no GitHub. Verifique sua conexão com a internet.');
+    }
+
+    const validMan = validarManifestoCub(manifestResp.manifesto);
+    if (!validMan.valido) {
+      throw new Error(`Manifesto CUB inválido: ${validMan.erros.slice(0, 3).join('; ')}`);
+    }
+    const manifesto = validMan.manifestoNormalizado;
+
+    const modoReq = req.body?.modo || 'auto';
+    const [totalCub, totalInsumos, aggCub] = await Promise.all([
+      prisma.cubValor.count(),
+      prisma.cubInsumoPreco.count(),
+      prisma.cubValor.aggregate({ _max: { mesReferencia: true } }),
+    ]);
+
+    const temHistoricoLocal = totalCub >= 1000 && totalInsumos >= 1000;
+    const usarCompleto = modoReq === 'completo' || !temHistoricoLocal;
+
+    const anoAtual = new Date().getUTCFullYear();
+    const anoMaxLocal = aggCub._max.mesReferencia
+      ? new Date(aggCub._max.mesReferencia).getUTCFullYear()
+      : anoAtual;
+
+    let pacotesCub = [];
+    let pacotesIns = [];
+
+    if (usarCompleto) {
+      if (manifesto.pacotes.cubHistorico) pacotesCub = [manifesto.pacotes.cubHistorico];
+      if (manifesto.pacotes.insumosHistorico) pacotesIns = [manifesto.pacotes.insumosHistorico];
+    } else {
+      const anoCorte = Math.min(anoMaxLocal, anoAtual);
+      pacotesCub = (manifesto.pacotes.cubAnuais || []).filter((p) => Number(p.ano) >= anoCorte);
+      pacotesIns = (manifesto.pacotes.insumosAnuais || []).filter((p) => Number(p.ano) >= anoCorte);
+      if (pacotesCub.length === 0 && manifesto.pacotes.cubHistorico) pacotesCub = [manifesto.pacotes.cubHistorico];
+      if (pacotesIns.length === 0 && manifesto.pacotes.insumosHistorico) pacotesIns = [manifesto.pacotes.insumosHistorico];
+    }
+
+    const resultado = {
+      modo: usarCompleto ? 'completo' : 'incremental',
+      cub: { tabelas: 0, inseridos: 0, atualizados: 0, ignorados: 0 },
+      insumos: { tabelas: 0, inseridos: 0, atualizados: 0, ignorados: 0 },
+      ultimoMesGlobal: manifesto.ultimoMesGlobal,
+    };
+
+    // 1. Baixar e importar CUB
+    for (let i = 0; i < pacotesCub.length; i++) {
+      const meta = pacotesCub[i];
+      const urlValidada = validarUrlDadosCubGithub(meta.url);
+      const tmpPath = path.join(uploadDir, `sync_cub_${Date.now()}_${i}_${crypto.randomBytes(3).toString('hex')}.json.gz`);
+      arquivosTemp.push(tmpPath);
+
+      enviarSseCub(res, 'progresso', {
+        etapa: 'baixando-cub',
+        percentual: 10,
+        mensagem: `Baixando ${meta.arquivo}...`,
+      });
+      await baixarArquivoGithub(urlValidada, tmpPath, { maxBytes: 50 * 1024 * 1024 });
+
+      if (!verificarSha256Arquivo(tmpPath, meta.sha256)) {
+        throw new Error(`Falha na verificação de integridade SHA-256 de ${meta.arquivo}`);
+      }
+
+      const bruto = descompactarEParsearJson(fs.readFileSync(tmpPath));
+      const val = validarPacoteCub(bruto);
+      if (!val.valido) {
+        throw new Error(`Pacote ${meta.arquivo} inválido: ${val.erros.slice(0, 3).join('; ')}`);
+      }
+
+      const resImp = await importarTabelasCub(prisma, val.pacoteNormalizado.tabelas, {
+        onProgress: (pct, msg) => {
+          enviarSseCub(res, 'progresso', {
+            etapa: 'importando-cub',
+            percentual: 20 + Math.round((pct / 100) * 35),
+            mensagem: msg,
+          });
+        },
+      });
+      resultado.cub.tabelas += resImp.totalTabelas;
+      resultado.cub.inseridos += resImp.inseridos;
+      resultado.cub.atualizados += resImp.atualizados;
+      resultado.cub.ignorados += resImp.ignorados;
+    }
+
+    // 2. Baixar e importar 29 Insumos
+    for (let i = 0; i < pacotesIns.length; i++) {
+      const meta = pacotesIns[i];
+      const urlValidada = validarUrlDadosCubGithub(meta.url);
+      const tmpPath = path.join(uploadDir, `sync_ins_${Date.now()}_${i}_${crypto.randomBytes(3).toString('hex')}.json.gz`);
+      arquivosTemp.push(tmpPath);
+
+      enviarSseCub(res, 'progresso', {
+        etapa: 'baixando-insumos',
+        percentual: 58,
+        mensagem: `Baixando ${meta.arquivo}...`,
+      });
+      await baixarArquivoGithub(urlValidada, tmpPath, { maxBytes: 50 * 1024 * 1024 });
+
+      if (!verificarSha256Arquivo(tmpPath, meta.sha256)) {
+        throw new Error(`Falha na verificação de integridade SHA-256 de ${meta.arquivo}`);
+      }
+
+      const bruto = descompactarEParsearJson(fs.readFileSync(tmpPath));
+      const val = validarPacoteCubInsumos(bruto);
+      if (!val.valido) {
+        throw new Error(`Pacote ${meta.arquivo} inválido: ${val.erros.slice(0, 3).join('; ')}`);
+      }
+
+      const resImp = await importarPacoteCubInsumos(prisma, val.pacoteNormalizado.tabelas, {
+        onProgress: (pct, msg) => {
+          enviarSseCub(res, 'progresso', {
+            etapa: 'importando-insumos',
+            percentual: 65 + Math.round((pct / 100) * 33),
+            mensagem: msg,
+          });
+        },
+      });
+      resultado.insumos.tabelas += resImp.totalTabelas;
+      resultado.insumos.inseridos += resImp.inseridos;
+      resultado.insumos.atualizados += resImp.atualizados;
+      resultado.insumos.ignorados += resImp.ignorados;
+    }
+
+    enviarSseCub(res, 'progresso', {
+      etapa: 'concluido',
+      percentual: 100,
+      mensagem: 'Base histórica CUB & 29 Insumos sincronizada com sucesso!',
+    });
+    enviarSseCub(res, 'concluido', resultado);
+    res.end();
+  } catch (err) {
+    console.error('[cub] sincronizar-github:', err);
+    enviarSseCub(res, 'erro', {
+      mensagem: err.message || 'Erro ao sincronizar base histórica CUB.',
+    });
+    res.end();
+  } finally {
+    sincronizacaoCubEmAndamento = false;
+    for (const f of arquivosTemp) {
+      if (fs.existsSync(f)) {
+        try { fs.unlinkSync(f); } catch { /* ignora erro de limpeza */ }
+      }
+    }
   }
 });
 

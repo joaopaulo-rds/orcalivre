@@ -2,8 +2,11 @@
 
 const SINAPI_FORMAT = 'orcalivre-sinapi';
 const CUB_FORMAT = 'orcalivre-cub';
+const CUB_INSUMOS_FORMAT = 'orcalivre-cub-insumos';
+const CUB_MANIFEST_FORMAT = 'orcalivre-cub-manifest';
 const SINAPI_FORMATS_ACEITOS = new Set([SINAPI_FORMAT, 'obrasmais-sinapi']);
 const CUB_FORMATS_ACEITOS = new Set([CUB_FORMAT, 'obrasmais-cub']);
+const CUB_INSUMOS_FORMATS_ACEITOS = new Set([CUB_INSUMOS_FORMAT]);
 const SCHEMA_VERSION = 1;
 
 const UFS = [
@@ -13,6 +16,12 @@ const UFS = [
 ];
 
 const UFS_SET = new Set(UFS);
+const UFS_CUB = [...UFS, 'BR'];
+const UFS_CUB_SET = new Set(UFS_CUB);
+
+const MODALIDADES_CUB_INSUMO = ['PADRAO', 'SEM_ENCARGOS', 'COM_ENCARGOS', 'DESONERADO'];
+const MODALIDADES_CUB_INSUMO_SET = new Set(MODALIDADES_CUB_INSUMO);
+const CODIGOS_MAO_DE_OBRA_INSUMO = new Set([26, 27, 28]);
 
 function round2(n) {
   return Math.round(n * 100) / 100;
@@ -214,7 +223,7 @@ function validarPacoteCub(pkg) {
       continue;
     }
     const estado = tab.estado != null ? String(tab.estado).trim().toUpperCase() : '';
-    if (!UFS_SET.has(estado)) {
+    if (!UFS_CUB_SET.has(estado)) {
       erros.push(`tabelas[${i}].estado inválido: "${String(tab.estado)}"`);
     }
     const mes = Number(tab.mes);
@@ -228,6 +237,7 @@ function validarPacoteCub(pkg) {
     if (typeof tab.desonerado !== 'boolean') {
       erros.push(`tabelas[${i}].desonerado deve ser boolean`);
     }
+    const tabPossuiComposicao = tab.possuiComposicao !== undefined ? Boolean(tab.possuiComposicao) : true;
     if (!Array.isArray(tab.valores) || tab.valores.length === 0) {
       erros.push(`tabelas[${i}].valores deve ser um array não-vazio`);
       continue;
@@ -245,10 +255,14 @@ function validarPacoteCub(pkg) {
         erros.push(`tabelas[${i}].valores[${j}].codigo é obrigatório`);
         continue;
       }
-      const materiais = Number(val.materiais);
-      const maoDeObra = Number(val.maoDeObra);
-      const despesasAdministrativas = Number(val.despesasAdministrativas);
-      const equipamentos = Number(val.equipamentos);
+      const possuiComposicao = val.possuiComposicao !== undefined
+        ? Boolean(val.possuiComposicao)
+        : tabPossuiComposicao;
+
+      const materiais = val.materiais !== undefined && val.materiais !== null ? Number(val.materiais) : 0;
+      const maoDeObra = val.maoDeObra !== undefined && val.maoDeObra !== null ? Number(val.maoDeObra) : 0;
+      const despesasAdministrativas = val.despesasAdministrativas !== undefined && val.despesasAdministrativas !== null ? Number(val.despesasAdministrativas) : 0;
+      const equipamentos = val.equipamentos !== undefined && val.equipamentos !== null ? Number(val.equipamentos) : 0;
 
       for (const [campo, num] of [
         ['materiais', materiais],
@@ -278,6 +292,10 @@ function validarPacoteCub(pkg) {
         }
       }
 
+      if (!possuiComposicao && cubTotal <= 0) {
+        erros.push(`tabelas[${i}].valores[${j}].cubTotal deve ser > 0 quando possuiComposicao=false`);
+      }
+
       valores.push({
         codigo,
         materiais: Number.isFinite(materiais) ? round2(materiais) : 0,
@@ -285,6 +303,7 @@ function validarPacoteCub(pkg) {
         despesasAdministrativas: Number.isFinite(despesasAdministrativas) ? round2(despesasAdministrativas) : 0,
         equipamentos: Number.isFinite(equipamentos) ? round2(equipamentos) : 0,
         cubTotal,
+        possuiComposicao,
       });
     }
 
@@ -293,6 +312,7 @@ function validarPacoteCub(pkg) {
       mes,
       ano,
       desonerado: Boolean(tab.desonerado),
+      possuiComposicao: tabPossuiComposicao,
       fonte: typeof tab.fonte === 'string' && tab.fonte.trim() ? tab.fonte.trim() : 'CBIC',
       valores,
     });
@@ -315,12 +335,237 @@ function validarPacoteCub(pkg) {
   };
 }
 
+function validarPacoteCubInsumos(pkg) {
+  const erros = [];
+  if (!isObjetoSimples(pkg)) {
+    return { valido: false, erros: ['Pacote deve ser um objeto JSON válido'], pacoteNormalizado: null };
+  }
+  if (!CUB_INSUMOS_FORMATS_ACEITOS.has(pkg.format)) {
+    erros.push(`format inválido: esperado "${CUB_INSUMOS_FORMAT}", recebido "${String(pkg.format)}"`);
+  }
+  if (pkg.schemaVersion !== SCHEMA_VERSION) {
+    erros.push(`schemaVersion não suportada: esperado ${SCHEMA_VERSION}, recebido ${String(pkg.schemaVersion)}`);
+  }
+  if (!Array.isArray(pkg.tabelas) || pkg.tabelas.length === 0) {
+    erros.push('tabelas deve ser um array não-vazio');
+    return { valido: false, erros, pacoteNormalizado: null };
+  }
+
+  const tabelas = [];
+  for (let i = 0; i < pkg.tabelas.length; i++) {
+    const tab = pkg.tabelas[i];
+    if (!isObjetoSimples(tab)) {
+      erros.push(`tabelas[${i}]: item inválido`);
+      continue;
+    }
+    const estado = tab.estado != null ? String(tab.estado).trim().toUpperCase() : '';
+    if (!UFS_CUB_SET.has(estado)) {
+      erros.push(`tabelas[${i}].estado inválido: "${String(tab.estado)}"`);
+    }
+    const mes = Number(tab.mes);
+    const ano = Number(tab.ano);
+    if (!Number.isInteger(mes) || mes < 1 || mes > 12) {
+      erros.push(`tabelas[${i}].mes deve ser um inteiro entre 1 e 12`);
+    }
+    if (!Number.isInteger(ano) || ano < 2000 || ano > 2100) {
+      erros.push(`tabelas[${i}].ano deve ser um inteiro entre 2000 e 2100`);
+    }
+    if (!Array.isArray(tab.itens) || tab.itens.length === 0) {
+      erros.push(`tabelas[${i}].itens deve ser um array não-vazio`);
+      continue;
+    }
+
+    const itens = [];
+    for (let j = 0; j < tab.itens.length; j++) {
+      const it = tab.itens[j];
+      if (!isObjetoSimples(it)) {
+        erros.push(`tabelas[${i}].itens[${j}]: item inválido`);
+        continue;
+      }
+      const codigo = Number(it.codigo);
+      if (!Number.isInteger(codigo) || codigo < 1 || codigo > 29) {
+        erros.push(`tabelas[${i}].itens[${j}].codigo deve ser um inteiro entre 1 e 29`);
+        continue;
+      }
+      const modalidade = it.modalidade != null ? String(it.modalidade).trim().toUpperCase() : '';
+      if (!MODALIDADES_CUB_INSUMO_SET.has(modalidade)) {
+        erros.push(`tabelas[${i}].itens[${j}].modalidade inválida: "${String(it.modalidade)}"`);
+        continue;
+      }
+      if (CODIGOS_MAO_DE_OBRA_INSUMO.has(codigo)) {
+        if (modalidade === 'PADRAO') {
+          erros.push(`tabelas[${i}].itens[${j}]: item ${codigo} (MO/Adm) não pode usar modalidade PADRAO`);
+          continue;
+        }
+      } else if (modalidade !== 'PADRAO') {
+        erros.push(`tabelas[${i}].itens[${j}]: item ${codigo} deve usar modalidade PADRAO (recebido ${modalidade})`);
+        continue;
+      }
+
+      const precoMediano = Number(it.precoMediano);
+      if (!Number.isFinite(precoMediano) || precoMediano <= 0) {
+        erros.push(`tabelas[${i}].itens[${j}].precoMediano deve ser um número > 0`);
+        continue;
+      }
+
+      itens.push({
+        codigo,
+        modalidade,
+        precoMediano: round2(precoMediano),
+      });
+    }
+
+    tabelas.push({
+      estado,
+      mes,
+      ano,
+      fonte: typeof tab.fonte === 'string' && tab.fonte.trim() ? tab.fonte.trim() : 'CBIC',
+      itens,
+    });
+  }
+
+  if (erros.length > 0) {
+    return { valido: false, erros, pacoteNormalizado: null };
+  }
+
+  return {
+    valido: true,
+    erros: [],
+    pacoteNormalizado: {
+      format: CUB_INSUMOS_FORMAT,
+      schemaVersion: SCHEMA_VERSION,
+      geradoEm: typeof pkg.geradoEm === 'string' ? pkg.geradoEm : new Date().toISOString(),
+      origem: typeof pkg.origem === 'string' ? pkg.origem : 'CBIC / Sinduscon',
+      tabelas,
+    },
+  };
+}
+
+function validarRefAnoMes(val) {
+  return typeof val === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(val);
+}
+
+function validarEntradaPacoteManifesto(entry, ctx, erros) {
+  if (!isObjetoSimples(entry)) {
+    erros.push(`${ctx}: deve ser um objeto`);
+    return null;
+  }
+  const arquivo = typeof entry.arquivo === 'string' ? entry.arquivo.trim() : '';
+  const url = typeof entry.url === 'string' ? entry.url.trim() : '';
+  const tamanhoBytes = Number(entry.tamanhoBytes);
+  const sha256 = typeof entry.sha256 === 'string' ? entry.sha256.trim().toLowerCase() : null;
+  if (!arquivo) erros.push(`${ctx}.arquivo é obrigatório`);
+  if (!url) erros.push(`${ctx}.url é obrigatório`);
+  if (!Number.isFinite(tamanhoBytes) || tamanhoBytes < 0) erros.push(`${ctx}.tamanhoBytes inválido`);
+  if (sha256 !== null && !/^[a-f0-9]{64}$/.test(sha256)) erros.push(`${ctx}.sha256 inválido`);
+  return {
+    arquivo,
+    url,
+    tamanhoBytes: Number.isFinite(tamanhoBytes) ? tamanhoBytes : 0,
+    sha256,
+    tipo: typeof entry.tipo === 'string' ? entry.tipo : 'historico',
+    ...(entry.ano !== undefined ? { ano: Number(entry.ano) } : {}),
+  };
+}
+
+function validarManifestoCub(manifest) {
+  const erros = [];
+  if (!isObjetoSimples(manifest)) {
+    return { valido: false, erros: ['Manifesto deve ser um objeto JSON válido'], manifestoNormalizado: null };
+  }
+  if (manifest.format !== CUB_MANIFEST_FORMAT) {
+    erros.push(`format inválido: esperado "${CUB_MANIFEST_FORMAT}", recebido "${String(manifest.format)}"`);
+  }
+  if (manifest.schemaVersion !== SCHEMA_VERSION) {
+    erros.push(`schemaVersion não suportada: esperado ${SCHEMA_VERSION}, recebido ${String(manifest.schemaVersion)}`);
+  }
+  if (typeof manifest.ultimaAtualizacao !== 'string' || !manifest.ultimaAtualizacao.trim()) {
+    erros.push('ultimaAtualizacao é obrigatória');
+  }
+  if (manifest.ultimoMesGlobal !== null && manifest.ultimoMesGlobal !== undefined && !validarRefAnoMes(manifest.ultimoMesGlobal)) {
+    erros.push(`ultimoMesGlobal inválido: esperado AAAA-MM, recebido "${String(manifest.ultimoMesGlobal)}"`);
+  }
+  const ultimoMesPorUf = {};
+  if (isObjetoSimples(manifest.ultimoMesPorUf)) {
+    for (const [ufRaw, ref] of Object.entries(manifest.ultimoMesPorUf)) {
+      const uf = String(ufRaw).trim().toUpperCase();
+      if (!UFS_CUB_SET.has(uf) || !validarRefAnoMes(ref)) {
+        erros.push(`ultimoMesPorUf.${ufRaw}: entrada inválida (${String(ref)})`);
+      } else {
+        ultimoMesPorUf[uf] = ref;
+      }
+    }
+  } else {
+    erros.push('ultimoMesPorUf deve ser um objeto');
+  }
+
+  const pacotesRaw = isObjetoSimples(manifest.pacotes) ? manifest.pacotes : null;
+  if (!pacotesRaw) {
+    erros.push('pacotes deve ser um objeto');
+    return { valido: false, erros, manifestoNormalizado: null };
+  }
+
+  const cubHistorico = pacotesRaw.cubHistorico
+    ? validarEntradaPacoteManifesto(pacotesRaw.cubHistorico, 'pacotes.cubHistorico', erros)
+    : null;
+  const insumosHistorico = pacotesRaw.insumosHistorico
+    ? validarEntradaPacoteManifesto(pacotesRaw.insumosHistorico, 'pacotes.insumosHistorico', erros)
+    : null;
+
+  const cubAnuais = [];
+  if (Array.isArray(pacotesRaw.cubAnuais)) {
+    pacotesRaw.cubAnuais.forEach((p, i) => {
+      const v = validarEntradaPacoteManifesto(p, `pacotes.cubAnuais[${i}]`, erros);
+      if (v) cubAnuais.push(v);
+    });
+  }
+  const insumosAnuais = [];
+  if (Array.isArray(pacotesRaw.insumosAnuais)) {
+    pacotesRaw.insumosAnuais.forEach((p, i) => {
+      const v = validarEntradaPacoteManifesto(p, `pacotes.insumosAnuais[${i}]`, erros);
+      if (v) insumosAnuais.push(v);
+    });
+  }
+
+  if (erros.length > 0) {
+    return { valido: false, erros, manifestoNormalizado: null };
+  }
+
+  return {
+    valido: true,
+    erros: [],
+    manifestoNormalizado: {
+      format: CUB_MANIFEST_FORMAT,
+      schemaVersion: SCHEMA_VERSION,
+      ultimaAtualizacao: manifest.ultimaAtualizacao,
+      ultimoMesGlobal: manifest.ultimoMesGlobal || null,
+      ultimoMesPorUf,
+      pacotes: {
+        cubHistorico,
+        insumosHistorico,
+        cubAnuais,
+        insumosAnuais,
+      },
+    },
+  };
+}
+
 module.exports = {
   SINAPI_FORMAT,
   CUB_FORMAT,
+  CUB_INSUMOS_FORMAT,
+  CUB_MANIFEST_FORMAT,
   SCHEMA_VERSION,
   UFS,
   UFS_SET,
+  UFS_CUB,
+  UFS_CUB_SET,
+  MODALIDADES_CUB_INSUMO,
+  MODALIDADES_CUB_INSUMO_SET,
+  CODIGOS_MAO_DE_OBRA_INSUMO,
+  round2,
   validarPacoteSinapi,
   validarPacoteCub,
+  validarPacoteCubInsumos,
+  validarManifestoCub,
 };

@@ -660,6 +660,9 @@ import type {
   PacoteCubV1,
   ReleaseCubItem,
   ReleasesCubResponse,
+  StatusBaseHistoricaCub,
+  SincronizacaoCubProgresso,
+  SincronizacaoCubResultado,
 } from '../types/cub';
 
 // Re-exporta os tipos para que consumidores possam importar tudo de api.ts
@@ -677,6 +680,9 @@ export type {
   PacoteCubV1,
   ReleaseCubItem,
   ReleasesCubResponse,
+  StatusBaseHistoricaCub,
+  SincronizacaoCubProgresso,
+  SincronizacaoCubResultado,
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -797,6 +803,74 @@ export const cubApi = {
   /** Baixa e importa um pacote CUB oficial diretamente das Releases do GitHub */
   importarGithub: (downloadUrl: string): Promise<ImportarPacoteCubResultado> =>
     api.post<ImportarPacoteCubResultado>('/cub/importar-github', { downloadUrl }).then(r => r.data),
+
+  /** Consulta cobertura local e disponibilidade de atualização da Base Histórica CUB (2008–Atual) */
+  statusBaseHistorica: (refresh = false): Promise<StatusBaseHistoricaCub> =>
+    api.get<StatusBaseHistoricaCub>('/cub/status-base-historica', {
+      params: refresh ? { refresh: 'true' } : undefined,
+    }).then(r => r.data),
+
+  /** Sincroniza a Base Histórica CUB & 29 Insumos via SSE */
+  sincronizarBaseHistorica: async (opts: {
+    modo?: 'auto' | 'completo' | 'incremental';
+    onProgress?: (p: SincronizacaoCubProgresso) => void;
+  } = {}): Promise<SincronizacaoCubResultado> => {
+    const token = localStorage.getItem('orcalivre_token');
+    const res = await fetch(`${API_BASE_URL}/cub/sincronizar-github`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ modo: opts.modo ?? 'auto' }),
+    });
+
+    if (!res.ok) {
+      let msg = `Erro HTTP ${res.status}`;
+      try {
+        const j = await res.json();
+        if (j?.error) msg = j.error;
+      } catch { /* ignora */ }
+      throw new Error(msg);
+    }
+
+    const reader = res.body?.getReader();
+    if (!reader) throw new Error('Resposta SSE sem stream legível.');
+
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let resultadoFinal: SincronizacaoCubResultado | null = null;
+    let erroSse: string | null = null;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocos = buffer.split('\n\n');
+      buffer = blocos.pop() ?? '';
+
+      for (const bloco of blocos) {
+        const linhas = bloco.split('\n');
+        let evento = 'message';
+        let dataStr = '';
+        for (const linha of linhas) {
+          if (linha.startsWith('event:')) evento = linha.slice(6).trim();
+          else if (linha.startsWith('data:')) dataStr += linha.slice(5).trim();
+        }
+        if (!dataStr) continue;
+        try {
+          const parsed = JSON.parse(dataStr);
+          if (evento === 'progresso') opts.onProgress?.(parsed as SincronizacaoCubProgresso);
+          else if (evento === 'concluido') resultadoFinal = parsed as SincronizacaoCubResultado;
+          else if (evento === 'erro') erroSse = parsed?.mensagem || 'Erro durante a sincronização CUB.';
+        } catch { /* ignora linha inválida */ }
+      }
+    }
+
+    if (erroSse) throw new Error(erroSse);
+    if (!resultadoFinal) throw new Error('Sincronização encerrada sem confirmação de conclusão.');
+    return resultadoFinal;
+  },
 
   /** Salva uma estimativa CUB no banco */
   salvarResultadoCub: (payload: {

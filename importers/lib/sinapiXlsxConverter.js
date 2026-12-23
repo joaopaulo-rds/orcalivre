@@ -4,6 +4,11 @@ const path = require('path');
 const zlib = require('zlib');
 const { requireDep } = require('./deps');
 const { SINAPI_FORMAT, SCHEMA_VERSION, UFS, validarPacoteSinapi } = require('./schema');
+const {
+  localizarCabecalhoAbaSinapi,
+  validarVolumeMinimoSinapi,
+  validarConsistenciaPrecosSinapi,
+} = require('./sinapiValidador');
 
 function toFloat(val) {
   if (val === null || val === undefined || val === '' || val === '-') return null;
@@ -23,19 +28,20 @@ function lerAbaComposicao(workbook, nomeAba) {
   const ws = workbook.Sheets[nomeAba];
   if (!ws) throw new Error(`Aba "${nomeAba}" não encontrada no arquivo XLSX`);
   const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+  const cabecalho = localizarCabecalhoAbaSinapi(rows, 'COMPOSICOES', nomeAba);
   const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
   for (let r = range.s.r; r <= range.e.r; r++) {
-    const cellRef = XLSX.utils.encode_cell({ r, c: 1 });
+    const cellRef = XLSX.utils.encode_cell({ r, c: cabecalho.colCodigo });
     const cell = ws[cellRef];
     if (cell && cell.f) {
       const match = cell.f.match(/,(\d+)\)$/);
       if (match) {
         if (!rows[r]) rows[r] = [];
-        rows[r][1] = parseInt(match[1], 10);
+        rows[r][cabecalho.colCodigo] = parseInt(match[1], 10);
       }
     }
   }
-  return rows;
+  return { rows, cabecalho };
 }
 
 function detectarReferenciaPorNome(caminhoArquivo) {
@@ -52,9 +58,19 @@ function detectarReferenciaPorNome(caminhoArquivo) {
 
 /**
  * Extrai dados de um workbook XLSX oficial da Caixa para o formato aberto orcalivre-sinapi v1.
+ * Aplica as Travas 1 (cabeçalho dinâmico + 27 UFs), 2 (volume mínimo + âncoras) e 3 (consistência desonerado).
  * Lê exclusivamente ISD/ICD (insumos) e CSD/CCD (composições) — nunca sobrescreve com ISE/CSE.
  */
-function extrairWorkbookSinapi(workbook, { mes, ano, origem = 'SINAPI Caixa' } = {}) {
+function extrairWorkbookSinapi(
+  workbook,
+  {
+    mes,
+    ano,
+    origem = 'SINAPI Caixa',
+    validarVolumeMinimo = true,
+    validarConsistencia = true,
+  } = {}
+) {
   const mesNum = Number(mes);
   const anoNum = Number(ano);
   if (!Number.isInteger(mesNum) || mesNum < 1 || mesNum > 12) {
@@ -76,15 +92,24 @@ function extrairWorkbookSinapi(workbook, { mes, ano, origem = 'SINAPI Caixa' } =
       throw new Error(`Aba obrigatória "${cfg.aba}" não encontrada na planilha SINAPI`);
     }
     const rows = lerAba(workbook, cfg.aba);
-    const dados = rows.slice(10).filter((r) => r && r[0] !== null && r[1] !== null);
+    const cab = localizarCabecalhoAbaSinapi(rows, 'INSUMOS', cfg.aba);
+    const dados = rows
+      .slice(cab.linhaDadosInicio)
+      .filter((r) => r && r[cab.colCodigo] !== null && r[cab.colCodigo] !== undefined);
 
     for (const row of dados) {
-      const classificacao = row[0] ? String(row[0]).trim() : null;
-      const codigo = String(row[1]).trim();
+      const classificacao =
+        cab.colClassificacao !== -1 && row[cab.colClassificacao]
+          ? String(row[cab.colClassificacao]).trim()
+          : null;
+      const codigo = String(row[cab.colCodigo]).trim();
       if (!codigo) continue;
-      const descricao = row[2] ? String(row[2]).trim() : '';
-      const unidade = row[3] ? String(row[3]).trim() : '';
-      const origemPreco = row[4] ? String(row[4]).trim() : null;
+      const descricao = row[cab.colDescricao] ? String(row[cab.colDescricao]).trim() : '';
+      const unidade = row[cab.colUnidade] ? String(row[cab.colUnidade]).trim() : '';
+      const origemPreco =
+        cab.colOrigem !== -1 && row[cab.colOrigem]
+          ? String(row[cab.colOrigem]).trim()
+          : null;
 
       let ins = insumosMap.get(codigo);
       if (!ins) {
@@ -102,10 +127,10 @@ function extrairWorkbookSinapi(workbook, { mes, ano, origem = 'SINAPI Caixa' } =
         insumosMap.set(codigo, ins);
       }
 
-      for (let j = 0; j < UFS.length; j++) {
-        const preco = toFloat(row[5 + j]);
+      for (const uf of UFS) {
+        const preco = toFloat(row[cab.colsUf[uf]]);
         if (preco === null || preco < 0) continue;
-        ins.precos[cfg.chave][UFS[j]] = preco;
+        ins.precos[cfg.chave][uf] = preco;
       }
     }
   }
@@ -121,15 +146,20 @@ function extrairWorkbookSinapi(workbook, { mes, ano, origem = 'SINAPI Caixa' } =
     if (!workbook.Sheets[cfg.aba]) {
       throw new Error(`Aba obrigatória "${cfg.aba}" não encontrada na planilha SINAPI`);
     }
-    const rows = lerAbaComposicao(workbook, cfg.aba);
-    const dados = rows.slice(10).filter((r) => r && r[0] !== null && r[1] !== null && r[1] !== 0);
+    const { rows, cabecalho: cab } = lerAbaComposicao(workbook, cfg.aba);
+    const dados = rows
+      .slice(cab.linhaDadosInicio)
+      .filter((r) => r && r[cab.colCodigo] !== null && r[cab.colCodigo] !== undefined && r[cab.colCodigo] !== 0);
 
     for (const row of dados) {
-      const classificacao = row[0] ? String(row[0]).trim() : null;
-      const codigoSinapi = String(row[1]).trim();
+      const classificacao =
+        cab.colClassificacao !== -1 && row[cab.colClassificacao]
+          ? String(row[cab.colClassificacao]).trim()
+          : null;
+      const codigoSinapi = String(row[cab.colCodigo]).trim();
       if (!codigoSinapi || codigoSinapi === '0') continue;
-      const descricao = row[2] ? String(row[2]).trim() : '';
-      const unidade = row[3] ? String(row[3]).trim() : '';
+      const descricao = row[cab.colDescricao] ? String(row[cab.colDescricao]).trim() : '';
+      const unidade = row[cab.colUnidade] ? String(row[cab.colUnidade]).trim() : '';
 
       let comp = composicoesMap.get(codigoSinapi);
       if (!comp) {
@@ -147,10 +177,10 @@ function extrairWorkbookSinapi(workbook, { mes, ano, origem = 'SINAPI Caixa' } =
         composicoesMap.set(codigoSinapi, comp);
       }
 
-      for (let j = 0; j < UFS.length; j++) {
-        const preco = toFloat(row[4 + j * 2]);
+      for (const uf of UFS) {
+        const preco = toFloat(row[cab.colsUf[uf]]);
         if (preco === null || preco <= 0) continue;
-        comp.precos[cfg.chave][UFS[j]] = preco;
+        comp.precos[cfg.chave][uf] = preco;
       }
     }
   }
@@ -160,16 +190,27 @@ function extrairWorkbookSinapi(workbook, { mes, ano, origem = 'SINAPI Caixa' } =
     throw new Error('Aba obrigatória "Analítico" não encontrada na planilha SINAPI');
   }
   const rowsAnalitico = lerAba(workbook, 'Analítico');
-  const dadosAnalitico = rowsAnalitico.slice(10).filter((r) => r && r[0] !== null);
+  const cabAn = localizarCabecalhoAbaSinapi(rowsAnalitico, 'ANALITICO', 'Analítico');
+  const dadosAnalitico = rowsAnalitico
+    .slice(cabAn.linhaDadosInicio)
+    .filter((r) => r && r.some((c) => c !== null && c !== undefined));
 
   let compAtual = null;
   for (const row of dadosAnalitico) {
-    const codigoComp = row[1] !== null ? String(row[1]).trim() : null;
-    const itemTipo = row[2] ? String(row[2]).trim() : null;
-    const itemCodigo = row[3] !== null ? String(row[3]).trim() : null;
-    const itemDescricao = row[4] ? String(row[4]).trim() : '';
-    const unidade = row[5] ? String(row[5]).trim() : '';
-    const coeficiente = toFloat(row[6]);
+    const codigoComp = row[cabAn.colCompCodigo] !== null && row[cabAn.colCompCodigo] !== undefined
+      ? String(row[cabAn.colCompCodigo]).trim()
+      : null;
+    const itemTipo = row[cabAn.colItemTipo] ? String(row[cabAn.colItemTipo]).trim() : null;
+    const itemCodigo = row[cabAn.colItemCodigo] !== null && row[cabAn.colItemCodigo] !== undefined
+      ? String(row[cabAn.colItemCodigo]).trim()
+      : null;
+    const itemDescricao = cabAn.colDescricao !== -1 && row[cabAn.colDescricao]
+      ? String(row[cabAn.colDescricao]).trim()
+      : '';
+    const unidade = cabAn.colUnidade !== -1 && row[cabAn.colUnidade]
+      ? String(row[cabAn.colUnidade]).trim()
+      : '';
+    const coeficiente = toFloat(row[cabAn.colCoeficiente]);
 
     if (!itemTipo && codigoComp) {
       compAtual = composicoesMap.get(codigoComp) || null;
@@ -203,7 +244,23 @@ function extrairWorkbookSinapi(workbook, { mes, ano, origem = 'SINAPI Caixa' } =
     throw new Error(`Pacote SINAPI gerado inválido: ${validacao.erros.slice(0, 5).join('; ')}`);
   }
 
-  return validacao.pacoteNormalizado;
+  const normalizado = validacao.pacoteNormalizado;
+
+  if (validarVolumeMinimo) {
+    const resVol = validarVolumeMinimoSinapi(normalizado);
+    if (!resVol.ok) {
+      throw new Error(`Trava SINAPI (Volume Mínimo) falhou: ${resVol.erros.join('; ')}`);
+    }
+  }
+
+  if (validarConsistencia) {
+    const resCons = validarConsistenciaPrecosSinapi(normalizado);
+    if (!resCons.ok) {
+      throw new Error(`Trava SINAPI (Consistência de Preços) falhou: ${resCons.erros.slice(0, 5).join('; ')}`);
+    }
+  }
+
+  return normalizado;
 }
 
 function converterXlsxParaPacoteSinapi(caminhoXlsx, opts = {}) {
@@ -224,6 +281,8 @@ function converterXlsxParaPacoteSinapi(caminhoXlsx, opts = {}) {
     mes,
     ano,
     origem: opts.origem || `SINAPI Caixa (${path.basename(caminhoAbs)})`,
+    validarVolumeMinimo: opts.validarVolumeMinimo,
+    validarConsistencia: opts.validarConsistencia,
   });
 }
 

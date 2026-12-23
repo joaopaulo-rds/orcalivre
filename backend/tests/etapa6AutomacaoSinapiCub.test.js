@@ -18,6 +18,7 @@ process.env.APP_MODE = 'desktop';
 process.env.SQLITE_DB_PATH = tmpDbPath;
 process.env.DATABASE_URL = `file:${tmpDbPath.replace(/\\/g, '/')}`;
 process.env.UPLOAD_TEMP_DIR = tmpUploadDir;
+process.env.SINAPI_SKIP_MIN_VOLUME = '1';
 
 const prisma = require('../lib/prisma');
 const app = require('../server');
@@ -109,29 +110,34 @@ function criarMultipartBuffer(fieldName, filename, contentType, fileBuffer, extr
 
 function criarWorkbookSinapiMinimoBuffer() {
   const wb = XLSX.utils.book_new();
-  const cabecalho10 = Array.from({ length: 10 }, (_, i) => [`CABECALHO ${i + 1}`]);
+  const cabecalho9 = Array.from({ length: 9 }, (_, i) => [`CABECALHO ${i + 1}`]);
+  const cabecalho8 = Array.from({ length: 8 }, (_, i) => [`CABECALHO ${i + 1}`]);
 
-  // ISD / ICD: [classif, codigo, descricao, unidade, origemPreco, ...27 UFs]
+  const headerInsumo = ['Classificação', 'Código', 'Descrição', 'Unidade', 'Origem', ...UFS];
   const rowInsumoNaoDes = ['MATERIAL', '00000370', 'AREIA MEDIA LAVADA', 'M3', 'CR', ...UFS.map((u) => (u === 'SP' ? 110 : u === 'GO' ? 120 : 100))];
   const rowInsumoDes = ['MATERIAL', '00000370', 'AREIA MEDIA LAVADA', 'M3', 'CR', ...UFS.map((u) => (u === 'SP' ? 105 : u === 'GO' ? 115 : 95))];
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...cabecalho10, rowInsumoNaoDes]), 'ISD');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...cabecalho10, rowInsumoDes]), 'ICD');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...cabecalho9, headerInsumo, rowInsumoNaoDes]), 'ISD');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...cabecalho9, headerInsumo, rowInsumoDes]), 'ICD');
 
-  // CSD / CCD: [classif, codigo, descricao, unidade, (preco, origem) * 27 UFs]
+  const headerComp = ['Grupo', 'Código', 'Descrição', 'Unidade'];
+  const subHeaderComp = ['', '', '', ''];
   const precosCompNaoDes = [];
   const precosCompDes = [];
   for (const uf of UFS) {
+    headerComp.push(uf, null);
+    subHeaderComp.push('Custo', '%AS');
     precosCompNaoDes.push(uf === 'GO' ? 85.5 : 90.0, 'C');
     precosCompDes.push(uf === 'GO' ? 75.5 : 80.0, 'C');
   }
   const rowCompNaoDes = ['SEDI', '104658', 'ALVENARIA DE VEDACAO', 'M2', ...precosCompNaoDes];
   const rowCompDes = ['SEDI', '104658', 'ALVENARIA DE VEDACAO', 'M2', ...precosCompDes];
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...cabecalho10, rowCompNaoDes]), 'CSD');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...cabecalho10, rowCompDes]), 'CCD');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...cabecalho8, headerComp, subHeaderComp, rowCompNaoDes]), 'CSD');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...cabecalho8, headerComp, subHeaderComp, rowCompDes]), 'CCD');
 
-  // Analítico: row[0]=grupo, row[1]=codComp, row[2]=itemTipo, row[3]=itemCodigo, row[4]=desc, row[5]=und, row[6]=coef
+  const headerAnalitico = ['Grupo', 'Código da Composição', 'Tipo Item', 'Código Item', 'Descrição', 'Unidade', 'Coeficiente'];
   const analiticoRows = [
-    ...cabecalho10,
+    ...cabecalho9,
+    headerAnalitico,
     ['SEDI', '104658', null, null, 'ALVENARIA DE VEDACAO', 'M2', null],
     ['SEDI', '104658', 'INSUMO', '00000370', 'AREIA MEDIA LAVADA', 'M3', 0.08],
   ];

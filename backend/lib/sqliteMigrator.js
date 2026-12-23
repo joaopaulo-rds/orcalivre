@@ -20,7 +20,23 @@ const MIGRACOES_COLUNAS_SQLITE = {
     ['condicoesPagamento', 'TEXT'],
     ['prazoExecucao', 'TEXT'],
   ],
+  cub_valores: [
+    ['possuiComposicao', 'BOOLEAN NOT NULL DEFAULT 1'],
+  ],
 };
+
+const MIGRACOES_INDICES_SQLITE = [
+  {
+    tabela: 'cub_valores',
+    nome: 'cub_valores_estado_projetoPadraoId_desonerado_mesReferencia_idx',
+    sql: 'CREATE INDEX IF NOT EXISTS "cub_valores_estado_projetoPadraoId_desonerado_mesReferencia_idx" ON "cub_valores"("estado", "projetoPadraoId", "desonerado", "mesReferencia");',
+  },
+  {
+    tabela: 'cub_valores',
+    nome: 'cub_valores_mesReferencia_projetoPadraoId_desonerado_idx',
+    sql: 'CREATE INDEX IF NOT EXISTS "cub_valores_mesReferencia_projetoPadraoId_desonerado_idx" ON "cub_valores"("mesReferencia", "projetoPadraoId", "desonerado");',
+  },
+];
 
 const MIGRACOES_TABELAS_SQLITE = [
   {
@@ -69,6 +85,46 @@ const MIGRACOES_TABELAS_SQLITE = [
       'CREATE INDEX IF NOT EXISTS "medicao_itens_medicaoId_idx" ON "medicao_itens"("medicaoId");',
       'CREATE INDEX IF NOT EXISTS "medicao_itens_orcamentoItemId_idx" ON "medicao_itens"("orcamentoItemId");',
       'CREATE UNIQUE INDEX IF NOT EXISTS "medicao_itens_medicaoId_orcamentoItemId_key" ON "medicao_itens"("medicaoId", "orcamentoItemId");',
+    ],
+  },
+  {
+    nome: 'cub_insumos',
+    createTableSql: `
+      CREATE TABLE IF NOT EXISTS "cub_insumos" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "codigo" INTEGER NOT NULL,
+        "nomeCurto" TEXT NOT NULL,
+        "descricaoCompleta" TEXT NOT NULL,
+        "unidade" TEXT NOT NULL,
+        "categoria" TEXT NOT NULL,
+        "ativo" BOOLEAN NOT NULL DEFAULT true,
+        "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `,
+    indexesSql: [
+      'CREATE UNIQUE INDEX IF NOT EXISTS "cub_insumos_codigo_key" ON "cub_insumos"("codigo");',
+    ],
+  },
+  {
+    nome: 'cub_insumo_precos',
+    createTableSql: `
+      CREATE TABLE IF NOT EXISTS "cub_insumo_precos" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "estado" TEXT NOT NULL,
+        "mesReferencia" DATETIME NOT NULL,
+        "insumoId" TEXT NOT NULL,
+        "modalidade" TEXT NOT NULL,
+        "precoMediano" DECIMAL NOT NULL,
+        "fonte" TEXT NOT NULL DEFAULT 'CBIC',
+        "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" DATETIME NOT NULL,
+        CONSTRAINT "cub_insumo_precos_insumoId_fkey" FOREIGN KEY ("insumoId") REFERENCES "cub_insumos" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+      );
+    `,
+    indexesSql: [
+      'CREATE UNIQUE INDEX IF NOT EXISTS "cub_insumo_precos_estado_mesReferencia_insumoId_modalidade_key" ON "cub_insumo_precos"("estado", "mesReferencia", "insumoId", "modalidade");',
+      'CREATE INDEX IF NOT EXISTS "cub_insumo_precos_estado_insumoId_modalidade_mesReferencia_idx" ON "cub_insumo_precos"("estado", "insumoId", "modalidade", "mesReferencia");',
+      'CREATE INDEX IF NOT EXISTS "cub_insumo_precos_mesReferencia_insumoId_modalidade_idx" ON "cub_insumo_precos"("mesReferencia", "insumoId", "modalidade");',
     ],
   },
 ];
@@ -120,6 +176,15 @@ async function aplicarMigracoesSqlite(baseClient) {
     }
   }
 
+  for (const idx of MIGRACOES_INDICES_SQLITE) {
+    const tabelaExiste = await baseClient.$queryRawUnsafe(
+      `SELECT name FROM sqlite_master WHERE type='table' AND name='${idx.tabela}';`
+    );
+    if (Array.isArray(tabelaExiste) && tabelaExiste.length > 0) {
+      await baseClient.$executeRawUnsafe(idx.sql);
+    }
+  }
+
   if (adicionadas.length > 0) {
     console.log(
       `[sqliteMigrator] Colunas adicionadas automaticamente (${adicionadas.length}): ${adicionadas.join(', ')}`
@@ -137,5 +202,6 @@ async function aplicarMigracoesSqlite(baseClient) {
 module.exports = {
   aplicarMigracoesSqlite,
   MIGRACOES_COLUNAS_SQLITE,
+  MIGRACOES_INDICES_SQLITE,
   MIGRACOES_TABELAS_SQLITE,
 };
