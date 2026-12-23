@@ -43,7 +43,7 @@ function calcularTotalComposicao(insumos: Insumo[]): number {
 const labelStyle: React.CSSProperties = {
   fontSize: 11,
   fontWeight: 600,
-  color: '#475569',
+  color: 'var(--text-muted)',
   textTransform: 'uppercase',
   letterSpacing: '0.05em',
 };
@@ -126,8 +126,8 @@ function ModalBuscarInsumoSinapi({ onClose, onSelecionado }: ModalBuscarInsumoSi
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
-        style={{ width: '70vw', maxWidth: 900, height: '80vh' }}>
+      <div className="relative rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
+        style={{ width: '70vw', maxWidth: 900, height: '80vh', background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}>
 
         {/* Header */}
         <div style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
@@ -137,27 +137,27 @@ function ModalBuscarInsumoSinapi({ onClose, onSelecionado }: ModalBuscarInsumoSi
         </div>
 
         {/* Barra de busca */}
-        <div style={{ padding: '12px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
+        <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
           {/* Tipo de busca */}
-          <div style={{ display: 'flex', background: '#f1f5f9', borderRadius: 8, padding: 2 }}>
+          <div style={{ display: 'flex', background: 'var(--bg-subtle)', borderRadius: 8, padding: 2, border: '1px solid var(--border-color)' }}>
             <button onClick={() => setTipoBusca('insumos')} style={{
               padding: '5px 12px', borderRadius: 6, border: 'none', fontSize: 13, cursor: 'pointer',
               background: tipoBusca === 'insumos' ? '#0588A6' : 'transparent',
-              color: tipoBusca === 'insumos' ? '#fff' : '#64748b', fontWeight: 500,
+              color: tipoBusca === 'insumos' ? '#fff' : 'var(--text-muted)', fontWeight: 500,
             }}>Insumos</button>
             <button onClick={() => setTipoBusca('composicoes')} style={{
               padding: '5px 12px', borderRadius: 6, border: 'none', fontSize: 13, cursor: 'pointer',
               background: tipoBusca === 'composicoes' ? '#0588A6' : 'transparent',
-              color: tipoBusca === 'composicoes' ? '#fff' : '#64748b', fontWeight: 500,
+              color: tipoBusca === 'composicoes' ? '#fff' : 'var(--text-muted)', fontWeight: 500,
             }}>Composições</button>
           </div>
           {/* UF */}
           <select value={uf} onChange={e => setUf(e.target.value)}
-            style={{ padding: '7px 10px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 13, background: '#fff' }}>
+            style={{ padding: '7px 10px', border: '1px solid var(--input-border)', borderRadius: 8, fontSize: 13, background: 'var(--input-bg)', color: 'var(--input-text)' }}>
             {UFS.map(u => <option key={u} value={u}>{u}</option>)}
           </select>
           {/* Campo de busca */}
-          <input style={{ flex: 1, minWidth: 200, padding: '7px 12px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 13 }}
+          <input style={{ flex: 1, minWidth: 200, padding: '7px 12px', border: '1px solid var(--input-border)', borderRadius: 8, fontSize: 13, background: 'var(--input-bg)', color: 'var(--input-text)' }}
             placeholder="Buscar insumo ou composição no SINAPI..."
             value={busca}
             onChange={e => setBusca(e.target.value)}
@@ -171,7 +171,7 @@ function ModalBuscarInsumoSinapi({ onClose, onSelecionado }: ModalBuscarInsumoSi
 
         {/* Total */}
         {total > 0 && (
-          <div style={{ padding: '6px 20px', fontSize: 12, color: '#64748b', borderBottom: '1px solid #f1f5f9', flexShrink: 0 }}>
+          <div style={{ padding: '6px 20px', fontSize: 12, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-subtle)', flexShrink: 0 }}>
             {total} resultado{total !== 1 ? 's' : ''} encontrado{total !== 1 ? 's' : ''}
           </div>
         )}
@@ -179,21 +179,21 @@ function ModalBuscarInsumoSinapi({ onClose, onSelecionado }: ModalBuscarInsumoSi
         {/* Resultados */}
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {!buscando && resultados.length === 0 && (
-            <div style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>
+            <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-faint)' }}>
               {busca ? 'Nenhum resultado encontrado' : 'Digite um termo e pressione Buscar'}
             </div>
           )}
           {resultados.map(item => (
-            <div key={item.id} style={{ padding: '10px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div key={item.id} style={{ padding: '10px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#0588A6', fontWeight: 600 }}>{item.codigo}</span>
+                  <span style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-brand)', fontWeight: 600 }}>{item.codigo}</span>
                   {item.usouFallbackSP && (
-                    <span style={{ fontSize: 10, fontWeight: 700, background: '#fef3c7', color: '#92400e', padding: '1px 5px', borderRadius: 3 }}>ref. SP</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, background: 'var(--amber-bg)', color: 'var(--amber-text)', padding: '1px 5px', borderRadius: 3 }}>ref. SP</span>
                   )}
                 </div>
-                <div style={{ fontSize: 13, color: '#1e293b', marginTop: 2 }}>{item.descricao}</div>
-                <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>
+                <div style={{ fontSize: 13, color: 'var(--text-primary)', marginTop: 2 }}>{item.descricao}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>
                   {item.unidade}
                   {item.precoUnitario ? ` · R$ ${Number(item.precoUnitario).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : ''}
                 </div>
@@ -208,12 +208,12 @@ function ModalBuscarInsumoSinapi({ onClose, onSelecionado }: ModalBuscarInsumoSi
 
         {/* Paginação */}
         {totalPages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '10px 0', borderTop: '1px solid #e2e8f0', flexShrink: 0 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '10px 0', borderTop: '1px solid var(--border-color)', flexShrink: 0 }}>
             <button onClick={() => handleBuscar(page - 1)} disabled={page === 1 || buscando}
-              style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', cursor: 'pointer', fontSize: 13 }}>← Anterior</button>
-            <span style={{ fontSize: 13, color: '#64748b', padding: '5px 12px' }}>{page} / {totalPages}</span>
+              style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 13 }}>← Anterior</button>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)', padding: '5px 12px' }}>{page} / {totalPages}</span>
             <button onClick={() => handleBuscar(page + 1)} disabled={page === totalPages || buscando}
-              style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', cursor: 'pointer', fontSize: 13 }}>Próxima →</button>
+              style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 13 }}>Próxima →</button>
           </div>
         )}
       </div>
@@ -340,16 +340,16 @@ function ModalComposicao({ composicao, onClose, onSalvo }: ModalComposicaoProps)
   }
 
   const tipoBadge = (tipo: string) => ({
-    background: tipo === 'MATERIAL' ? '#dbeafe' : tipo === 'MAO_DE_OBRA' ? '#dcfce7' : '#fef3c7',
-    color: tipo === 'MATERIAL' ? '#1d4ed8' : tipo === 'MAO_DE_OBRA' ? '#166534' : '#92400e',
+    background: tipo === 'MATERIAL' ? 'var(--blue-bg)' : tipo === 'MAO_DE_OBRA' ? 'var(--green-bg)' : 'var(--amber-bg)',
+    color: tipo === 'MATERIAL' ? 'var(--blue-text)' : tipo === 'MAO_DE_OBRA' ? 'var(--green-text)' : 'var(--amber-text)',
   });
   const tipoLabel = (tipo: string) => tipo === 'MATERIAL' ? 'MAT' : tipo === 'MAO_DE_OBRA' ? 'MO' : 'EQP';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
-        style={{ width: '80vw', maxWidth: 1100, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+      <div className="relative rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
+        style={{ width: '80vw', maxWidth: 1100, maxHeight: '92vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}>
 
         {/* Header */}
         <div style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0', flexShrink: 0 }}>
@@ -366,7 +366,7 @@ function ModalComposicao({ composicao, onClose, onSalvo }: ModalComposicaoProps)
         </div>
 
         {/* Campos principais */}
-        <div style={{ padding: '16px 24px', borderBottom: '1px solid #e2e8f0', flexShrink: 0 }}>
+        <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-color)', flexShrink: 0 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: 12 }}>
             <div>
               <label style={labelStyle}>DESCRIÇÃO *</label>
@@ -382,7 +382,7 @@ function ModalComposicao({ composicao, onClose, onSalvo }: ModalComposicaoProps)
         </div>
 
         {/* Cabeçalho da seção de insumos */}
-        <div style={{ padding: '10px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, background: '#f8fafc' }}>
+        <div style={{ padding: '10px 24px', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, background: 'var(--bg-subtle)' }}>
           <span style={{ ...labelStyle, fontSize: 11 }}>INSUMOS {insumos.length > 0 && `(${insumos.length})`}</span>
           {!adicionandoInsumo && (
             <div style={{ display: 'flex', gap: 8 }}>
@@ -395,29 +395,29 @@ function ModalComposicao({ composicao, onClose, onSalvo }: ModalComposicaoProps)
         {/* Tabela de insumos — com scroll */}
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {insumos.length === 0 && !adicionandoInsumo && (
-            <div style={{ padding: '32px 24px', textAlign: 'center', color: '#94a3b8', fontSize: 13, fontStyle: 'italic' }}>
+            <div style={{ padding: '32px 24px', textAlign: 'center', color: 'var(--text-faint)', fontSize: 13, fontStyle: 'italic' }}>
               Nenhum insumo adicionado
             </div>
           )}
           {insumos.length > 0 && (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ background: '#f8fafc' }}>
+                <tr style={{ background: 'var(--bg-subtle)' }}>
                   {['TIPO', 'DESCRIÇÃO', 'UN', 'COEF.', 'R$/UN', 'TOTAL', ''].map(col => (
-                    <th key={col} style={{ padding: '8px 12px', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: col === 'TOTAL' || col === 'R$/UN' ? 'right' : 'left', borderBottom: '1px solid #e2e8f0' }}>{col}</th>
+                    <th key={col} style={{ padding: '8px 12px', fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: col === 'TOTAL' || col === 'R$/UN' ? 'right' : 'left', borderBottom: '1px solid var(--border-color)' }}>{col}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {insumos.map(ins => (
-                  <tr key={ins.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <tr key={ins.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '10px 12px' }}>
                       <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 3, ...tipoBadge(ins.tipo) }}>
                         {tipoLabel(ins.tipo)}
                       </span>
                     </td>
-                    <td style={{ padding: '10px 12px', fontSize: 13, color: '#1e293b' }}>{ins.descricao}</td>
-                    <td style={{ padding: '10px 12px', fontSize: 12, color: '#64748b' }}>{ins.unidade}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 13, color: 'var(--text-primary)' }}>{ins.descricao}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)' }}>{ins.unidade}</td>
                     <td style={{ padding: '6px 12px' }}>
                       <input
                         type="number"
@@ -425,7 +425,7 @@ function ModalComposicao({ composicao, onClose, onSalvo }: ModalComposicaoProps)
                         onChange={e => setInsumos(prev => prev.map(item =>
                           item.id === ins.id ? { ...item, coeficiente: parseFloat(e.target.value) || 0 } : item
                         ))}
-                        style={{ width: 70, padding: '3px 6px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 12, textAlign: 'right' }}
+                        style={{ width: 70, padding: '3px 6px', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, textAlign: 'right', background: 'var(--input-bg)', color: 'var(--input-text)' }}
                       />
                     </td>
                     <td style={{ padding: '6px 12px', textAlign: 'right' }}>
@@ -436,16 +436,16 @@ function ModalComposicao({ composicao, onClose, onSalvo }: ModalComposicaoProps)
                           onChange={e => setInsumos(prev => prev.map(item =>
                             item.id === ins.id ? { ...item, precoUnitario: parseFloat(e.target.value) || 0 } : item
                           ))}
-                          style={{ width: 90, padding: '3px 6px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 12, textAlign: 'right' }}
+                          style={{ width: 90, padding: '3px 6px', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, textAlign: 'right', background: 'var(--input-bg)', color: 'var(--input-text)' }}
                         />
                         {ins.usouFallbackSP && (
-                          <span style={{ fontSize: 10, fontWeight: 700, background: '#fef3c7', color: '#92400e', padding: '1px 5px', borderRadius: 3, whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: 10, fontWeight: 700, background: 'var(--amber-bg)', color: 'var(--amber-text)', padding: '1px 5px', borderRadius: 3, whiteSpace: 'nowrap' }}>
                             ref. SP
                           </span>
                         )}
                       </div>
                     </td>
-                    <td style={{ padding: '10px 12px', fontSize: 12, fontWeight: 600, color: '#059669', textAlign: 'right' }}>{fmtMoeda(ins.coeficiente * ins.precoUnitario)}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 12, fontWeight: 600, color: 'var(--green-text)', textAlign: 'right' }}>{fmtMoeda(ins.coeficiente * ins.precoUnitario)}</td>
                     <td style={{ padding: '10px 12px', textAlign: 'center' }}>
                       <button onClick={() => handleRemoverInsumo(ins.id)}
                         style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 16, padding: '0 4px' }}>×</button>
@@ -458,7 +458,7 @@ function ModalComposicao({ composicao, onClose, onSalvo }: ModalComposicaoProps)
 
           {/* Formulário inline de novo insumo */}
           {adicionandoInsumo && (
-            <div style={{ background: '#f0fdf4', borderTop: '1px solid #bbf7d0', padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ background: 'var(--green-bg)', borderTop: '1px solid var(--green-border)', padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr 80px 80px 110px', gap: 8, alignItems: 'end' }}>
                 <div>
                   <label style={labelStyle}>TIPO</label>
@@ -502,11 +502,11 @@ function ModalComposicao({ composicao, onClose, onSalvo }: ModalComposicaoProps)
         </div>
 
         {/* Rodapé */}
-        <div style={{ padding: '14px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, background: '#fff' }}>
-          <div style={{ fontSize: 13, color: '#475569' }}>
+        <div style={{ padding: '14px 24px', borderTop: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, background: 'var(--bg-surface)', borderRadius: '0 0 12px 12px' }}>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
             {insumos.length > 0
-              ? <>Total: <strong style={{ color: '#059669', fontSize: 15 }}>{fmtMoeda(totalInsumos)}</strong></>
-              : <span style={{ color: '#94a3b8' }}>Sem insumos</span>
+              ? <>Total: <strong style={{ color: 'var(--green-text)', fontSize: 15 }}>{fmtMoeda(totalInsumos)}</strong></>
+              : <span style={{ color: 'var(--text-faint)' }}>Sem insumos</span>
             }
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
@@ -611,18 +611,18 @@ function ModalImportarSinapi({ onClose, onImportado }: ModalImportarSinapiProps)
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl" onClick={e => e.stopPropagation()}
-        style={{ width: '70vw', maxWidth: 1000, maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
+      <div className="relative rounded-xl shadow-2xl" onClick={e => e.stopPropagation()}
+        style={{ width: '70vw', maxWidth: 1000, maxHeight: '85vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}>
         <div style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, borderRadius: '12px 12px 0 0' }}>
           <div style={{ width: 32, height: 32, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>📥</div>
           <div style={{ flex: 1, color: '#fff', fontWeight: 700, fontSize: 16 }}>Importar do SINAPI</div>
           <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.8)', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
         </div>
-        <div style={{ padding: '16px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', gap: 8 }}>
+        <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: 8 }}>
           <select
             value={uf}
             onChange={e => setUf(e.target.value)}
-            style={{ padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 14, background: '#fff' }}
+            style={{ padding: '8px 12px', border: '1px solid var(--input-border)', borderRadius: 8, fontSize: 14, background: 'var(--input-bg)', color: 'var(--input-text)' }}
           >
             {['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'].map(u => (
               <option key={u} value={u}>{u}</option>
@@ -636,22 +636,22 @@ function ModalImportarSinapi({ onClose, onImportado }: ModalImportarSinapiProps)
           </button>
         </div>
         {totalResultados > 0 && (
-          <div style={{ padding: '6px 24px', fontSize: 12, color: '#64748b', borderBottom: '1px solid #f1f5f9' }}>
+          <div style={{ padding: '6px 24px', fontSize: 12, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-subtle)' }}>
             {totalResultados} resultado{totalResultados !== 1 ? 's' : ''} encontrado{totalResultados !== 1 ? 's' : ''}
           </div>
         )}
         <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
           {resultados.length === 0 && (
-            <div style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>
+            <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-faint)' }}>
               {buscando ? 'Buscando...' : 'Digite um termo e pressione Buscar'}
             </div>
           )}
           {resultados.map(item => (
-            <div key={item.id} style={{ padding: '12px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div key={item.id} style={{ padding: '12px 24px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 12, color: '#0588A6', fontFamily: 'monospace', fontWeight: 600 }}>{item.codigo}</div>
-                <div style={{ fontSize: 13, color: '#1e293b', marginTop: 2 }}>{item.descricao}</div>
-                <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-brand)', fontFamily: 'monospace', fontWeight: 600 }}>{item.codigo}</div>
+                <div style={{ fontSize: 13, color: 'var(--text-primary)', marginTop: 2 }}>{item.descricao}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 2 }}>
                   {item.unidade}{item.precoUnitario ? ` · ${fmtMoeda(Number(item.precoUnitario))}` : ''}
                 </div>
               </div>
@@ -662,9 +662,9 @@ function ModalImportarSinapi({ onClose, onImportado }: ModalImportarSinapiProps)
             </div>
           ))}
           {totalPages > 1 && (
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '12px 0', borderTop: '1px solid #e2e8f0' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '12px 0', borderTop: '1px solid var(--border-color)' }}>
               <button className="btn btn-ghost btn-sm" onClick={() => handleBuscar(page - 1)} disabled={page === 1 || buscando}>← Anterior</button>
-              <span style={{ fontSize: 13, color: '#64748b', padding: '6px 12px' }}>{page} / {totalPages}</span>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)', padding: '6px 12px' }}>{page} / {totalPages}</span>
               <button className="btn btn-ghost btn-sm" onClick={() => handleBuscar(page + 1)} disabled={page === totalPages || buscando}>Próxima →</button>
             </div>
           )}
@@ -722,7 +722,7 @@ export default function BasePropria() {
   const totalPages: number = data?.totalPages || 1;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', background: 'var(--bg-app)' }}>
       <style>{PAGE_CSS}</style>
 
       {/* Topbar */}
@@ -734,7 +734,7 @@ export default function BasePropria() {
           </div>
           <div className="topbar-title">Base Própria</div>
           {data && (
-            <span style={{ fontSize: 12, color: '#64748b', background: '#f1f5f9', padding: '2px 10px', borderRadius: 20, whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--bg-subtle)', padding: '2px 10px', borderRadius: 20, whiteSpace: 'nowrap', border: '1px solid var(--border-color)' }}>
               {total} composição{total !== 1 ? 'ões' : ''}
             </span>
           )}
@@ -746,7 +746,7 @@ export default function BasePropria() {
       </div>
 
       {/* Barra de busca */}
-      <div style={{ padding: '12px 24px', borderBottom: '1px solid #e2e8f0', background: '#fff', flexShrink: 0, display: 'flex', gap: 12 }}>
+      <div style={{ padding: '12px 24px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-surface)', flexShrink: 0, display: 'flex', gap: 12 }}>
         <input
           className="form-input"
           value={busca}
@@ -761,9 +761,9 @@ export default function BasePropria() {
 
         {/* Estado vazio */}
         {!isLoading && composicoes.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '60px 20px', color: '#94a3b8' }}>
+          <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-faint)' }}>
             <div style={{ fontSize: 48, marginBottom: 16 }}>🧱</div>
-            <div style={{ fontSize: 18, fontWeight: 600, color: '#475569', marginBottom: 8 }}>
+            <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>
               {buscaDebounced ? 'Nenhuma composição encontrada' : 'Nenhuma composição cadastrada'}
             </div>
             <div style={{ fontSize: 14, marginBottom: 24 }}>
@@ -780,15 +780,15 @@ export default function BasePropria() {
 
         {/* Tabela */}
         {composicoes.length > 0 && (
-          <div style={{ margin: '16px 24px', background: '#fff', borderRadius: 12, border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+          <div style={{ margin: '16px 24px', background: 'var(--bg-surface)', borderRadius: 12, border: '1px solid var(--border-color)', overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }}>
               <thead>
                 <tr>
                   {['CÓDIGO', 'DESCRIÇÃO', 'UN', 'INSUMOS', 'PREÇO UNIT.', 'AÇÕES'].map(col => (
                     <th key={col} style={{
-                      padding: '10px 16px', fontSize: 11, fontWeight: 700, color: '#64748b',
+                      padding: '10px 16px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)',
                       textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: col === 'PREÇO UNIT.' ? 'right' : col === 'AÇÕES' ? 'center' : 'left',
-                      background: '#f8fafc', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, zIndex: 10,
+                      background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border-color)', position: 'sticky', top: 0, zIndex: 10,
                     }}>{col}</th>
                   ))}
                 </tr>
@@ -804,26 +804,26 @@ export default function BasePropria() {
                       {/* Linha principal da composição */}
                       <tr
                         onClick={() => setExpandida(aberta ? null : comp.id)}
-                        style={{ cursor: 'pointer', background: aberta ? '#e8f7fa' : '#fff', borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s' }}
-                        onMouseEnter={e => { if (!aberta) (e.currentTarget as HTMLTableRowElement).style.background = '#f8fafc' }}
-                        onMouseLeave={e => { if (!aberta) (e.currentTarget as HTMLTableRowElement).style.background = '#fff' }}
+                        style={{ cursor: 'pointer', background: aberta ? 'var(--row-cap-bg)' : 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', transition: 'background 0.15s' }}
+                        onMouseEnter={e => { if (!aberta) (e.currentTarget as HTMLTableRowElement).style.background = 'var(--bg-subtle)' }}
+                        onMouseLeave={e => { if (!aberta) (e.currentTarget as HTMLTableRowElement).style.background = 'var(--bg-surface)' }}
                       >
-                        <td style={{ padding: '12px 16px', fontSize: 12, fontFamily: 'monospace', color: '#0588A6', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '12px 16px', fontSize: 12, fontFamily: 'monospace', color: 'var(--text-brand)', fontWeight: 600, whiteSpace: 'nowrap' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span style={{ fontSize: 10, color: '#94a3b8', transition: 'transform 0.2s', transform: aberta ? 'rotate(90deg)' : 'none', display: 'inline-block' }}>▶</span>
+                            <span style={{ fontSize: 10, color: 'var(--text-faint)', transition: 'transform 0.2s', transform: aberta ? 'rotate(90deg)' : 'none', display: 'inline-block' }}>▶</span>
                             {comp.codigo || '—'}
                           </div>
                         </td>
-                        <td style={{ padding: '12px 16px', color: '#1e293b', fontSize: 13 }}>
+                        <td style={{ padding: '12px 16px', color: 'var(--text-primary)', fontSize: 13 }}>
                           <div style={{ fontWeight: 500 }}>{comp.descricao}</div>
-                          {comp.observacoes && <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{comp.observacoes}</div>}
-                          <span style={{ fontSize: 10, fontWeight: 700, background: '#dcfce7', color: '#166534', padding: '1px 6px', borderRadius: 3, marginTop: 3, display: 'inline-block' }}>PRÓPRIA</span>
+                          {comp.observacoes && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 2 }}>{comp.observacoes}</div>}
+                          <span style={{ fontSize: 10, fontWeight: 700, background: 'var(--green-bg)', color: 'var(--green-text)', padding: '1px 6px', borderRadius: 3, marginTop: 3, display: 'inline-block' }}>PRÓPRIA</span>
                         </td>
-                        <td style={{ padding: '12px 16px', fontSize: 12, color: '#64748b', textAlign: 'left' }}>{comp.unidade}</td>
-                        <td style={{ padding: '12px 16px', fontSize: 12, color: '#64748b', textAlign: 'left' }}>
+                        <td style={{ padding: '12px 16px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'left' }}>{comp.unidade}</td>
+                        <td style={{ padding: '12px 16px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'left' }}>
                           {comp.insumos.length} insumo{comp.insumos.length !== 1 ? 's' : ''}
                         </td>
-                        <td style={{ padding: '12px 16px', fontWeight: 700, color: '#059669', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--green-text)', textAlign: 'right', whiteSpace: 'nowrap' }}>
                           {fmtMoeda(precoFinal)}
                         </td>
                         <td style={{ padding: '12px 16px', textAlign: 'center', whiteSpace: 'nowrap' }} onClick={e => e.stopPropagation()}>
@@ -835,38 +835,38 @@ export default function BasePropria() {
                       {/* Linha expandida com insumos */}
                       {aberta && (
                         <tr>
-                          <td colSpan={6} style={{ padding: 0, background: '#e8f7fa', borderBottom: '2px solid #d0eef4' }}>
+                          <td colSpan={6} style={{ padding: 0, background: 'var(--row-cap-bg)', borderBottom: '2px solid var(--row-cap-border)' }}>
                             {comp.insumos.length === 0 ? (
-                              <div style={{ padding: '12px 48px', fontSize: 13, color: '#94a3b8', fontStyle: 'italic' }}>
+                              <div style={{ padding: '12px 48px', fontSize: 13, color: 'var(--text-faint)', fontStyle: 'italic' }}>
                                 Nenhum insumo — clique em ✏️ para adicionar
                               </div>
                             ) : (
                               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
-                                  <tr style={{ background: '#e8f7fa' }}>
+                                  <tr style={{ background: 'var(--row-cap-bg)' }}>
                                     {['TIPO', 'CÓDIGO', 'DESCRIÇÃO', 'UN', 'COEF.', 'R$/UN', 'TOTAL'].map(col => (
-                                      <th key={col} style={{ padding: '6px 12px', fontSize: 10, fontWeight: 700, color: '#0588A6', textTransform: 'uppercase', letterSpacing: '0.04em', textAlign: 'left' }}>{col}</th>
+                                      <th key={col} style={{ padding: '6px 12px', fontSize: 10, fontWeight: 700, color: 'var(--text-brand)', textTransform: 'uppercase', letterSpacing: '0.04em', textAlign: 'left' }}>{col}</th>
                                     ))}
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {comp.insumos.map(ins => (
-                                    <tr key={ins.id} style={{ borderBottom: '1px solid #d0eef4' }}>
+                                    <tr key={ins.id} style={{ borderBottom: '1px solid var(--row-cap-border)' }}>
                                       <td style={{ padding: '8px 12px' }}>
                                         <span style={{
                                           fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 3,
-                                          background: ins.tipo === 'MATERIAL' ? '#dbeafe' : ins.tipo === 'MAO_DE_OBRA' ? '#dcfce7' : '#fef3c7',
-                                          color: ins.tipo === 'MATERIAL' ? '#1d4ed8' : ins.tipo === 'MAO_DE_OBRA' ? '#166534' : '#92400e',
+                                          background: ins.tipo === 'MATERIAL' ? 'var(--blue-bg)' : ins.tipo === 'MAO_DE_OBRA' ? 'var(--green-bg)' : 'var(--amber-bg)',
+                                          color: ins.tipo === 'MATERIAL' ? 'var(--blue-text)' : ins.tipo === 'MAO_DE_OBRA' ? 'var(--green-text)' : 'var(--amber-text)',
                                         }}>
                                           {ins.tipo === 'MATERIAL' ? 'MAT' : ins.tipo === 'MAO_DE_OBRA' ? 'MO' : 'EQP'}
                                         </span>
                                       </td>
-                                      <td style={{ padding: '8px 12px', fontSize: 11, fontFamily: 'monospace', color: '#0588A6' }}>{ins.codigo || '—'}</td>
-                                      <td style={{ padding: '8px 12px', fontSize: 12, color: '#334155' }}>{ins.descricao}</td>
-                                      <td style={{ padding: '8px 12px', fontSize: 11, color: '#64748b' }}>{ins.unidade}</td>
-                                      <td style={{ padding: '8px 12px', fontSize: 12, color: '#475569' }}>× {ins.coeficiente}</td>
-                                      <td style={{ padding: '8px 12px', fontSize: 12, color: '#475569' }}>{fmtMoeda(ins.precoUnitario)}</td>
-                                      <td style={{ padding: '8px 12px', fontSize: 12, fontWeight: 600, color: '#059669' }}>{fmtMoeda(ins.coeficiente * ins.precoUnitario)}</td>
+                                      <td style={{ padding: '8px 12px', fontSize: 11, fontFamily: 'monospace', color: 'var(--text-brand)' }}>{ins.codigo || '—'}</td>
+                                      <td style={{ padding: '8px 12px', fontSize: 12, color: 'var(--text-primary)' }}>{ins.descricao}</td>
+                                      <td style={{ padding: '8px 12px', fontSize: 11, color: 'var(--text-muted)' }}>{ins.unidade}</td>
+                                      <td style={{ padding: '8px 12px', fontSize: 12, color: 'var(--text-secondary)' }}>× {ins.coeficiente}</td>
+                                      <td style={{ padding: '8px 12px', fontSize: 12, color: 'var(--text-secondary)' }}>{fmtMoeda(ins.precoUnitario)}</td>
+                                      <td style={{ padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--green-text)' }}>{fmtMoeda(ins.coeficiente * ins.precoUnitario)}</td>
                                     </tr>
                                   ))}
                                 </tbody>
@@ -887,7 +887,7 @@ export default function BasePropria() {
         {totalPages > 1 && (
           <div style={{ display: 'flex', justifyContent: 'center', gap: 8, margin: '16px 0 24px' }}>
             <button className="btn btn-ghost btn-sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>← Anterior</button>
-            <span style={{ fontSize: 13, color: '#64748b', padding: '6px 12px' }}>{page} / {totalPages}</span>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)', padding: '6px 12px' }}>{page} / {totalPages}</span>
             <button className="btn btn-ghost btn-sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>Próxima →</button>
           </div>
         )}
@@ -906,9 +906,9 @@ export default function BasePropria() {
       {confirmarExclusao && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60" onClick={() => setConfirmarExclusao(null)} />
-          <div className="relative bg-white rounded-xl shadow-2xl p-6" style={{ width: 400 }} onClick={e => e.stopPropagation()}>
-            <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 8 }}>Excluir composição?</div>
-            <div style={{ fontSize: 14, color: '#475569', marginBottom: 20 }}>
+          <div className="relative rounded-xl shadow-2xl p-6" style={{ width: 400, background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }} onClick={e => e.stopPropagation()}>
+            <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 8, color: 'var(--text-primary)' }}>Excluir composição?</div>
+            <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 20 }}>
               A composição <strong>"{confirmarExclusao.descricao}"</strong> e todos os seus insumos serão excluídos permanentemente.
             </div>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
@@ -925,24 +925,24 @@ export default function BasePropria() {
 }
 
 const PAGE_CSS = `
-  .topbar { display:flex; align-items:center; justify-content:space-between; padding:0 24px; height:56px; border-bottom:1px solid #e2e8f0; background:#fff; position:sticky; top:0; z-index:10; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; padding:0 24px; height:56px; border-bottom:1px solid var(--border-color); background:var(--bg-surface); position:sticky; top:0; z-index:10; }
   .topbar-left { display:flex; align-items:center; gap:10px; }
-  .topbar-title { font-size:18px; font-weight:700; color:#1e293b; }
+  .topbar-title { font-size:18px; font-weight:700; color:var(--text-primary); }
   .topbar-actions { display:flex; gap:8px; }
   .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:8px; font-size:14px; font-weight:500; cursor:pointer; border:none; transition:all 0.15s; }
   .btn:disabled { opacity:0.5; cursor:not-allowed; }
   .btn-primary { background:#0588A6; color:#fff; }
   .btn-primary:hover:not(:disabled) { background:#037a96; }
-  .btn-outline { background:#fff; color:#374151; border:1px solid #d1d5db; }
-  .btn-outline:hover:not(:disabled) { background:#f9fafb; }
-  .btn-ghost { background:transparent; color:#374151; }
-  .btn-ghost:hover:not(:disabled) { background:#f1f5f9; }
+  .btn-outline { background:var(--bg-surface); color:var(--text-secondary); border:1px solid var(--border-strong); }
+  .btn-outline:hover:not(:disabled) { background:var(--bg-hover); }
+  .btn-ghost { background:transparent; color:var(--text-secondary); }
+  .btn-ghost:hover:not(:disabled) { background:var(--bg-hover); }
   .btn-danger { background:#ef4444; color:#fff; }
   .btn-danger:hover:not(:disabled) { background:#dc2626; }
   .btn-sm { padding:5px 10px; font-size:13px; }
-  .form-input { padding:8px 12px; border:1px solid #d1d5db; border-radius:8px; font-size:14px; outline:none; width:100%; box-sizing:border-box; }
-  .form-input:focus { border-color:#0588A6; box-shadow:0 0 0 2px rgba(5,136,166,0.1); }
-  .form-select { padding:8px 12px; border:1px solid #d1d5db; border-radius:8px; font-size:14px; outline:none; width:100%; box-sizing:border-box; background:#fff; }
+  .form-input { padding:8px 12px; border:1px solid var(--input-border); border-radius:8px; font-size:14px; outline:none; width:100%; box-sizing:border-box; background:var(--input-bg); color:var(--input-text); }
+  .form-input:focus { border-color:#0588A6; box-shadow:0 0 0 2px rgba(5,136,166,0.18); }
+  .form-select { padding:8px 12px; border:1px solid var(--input-border); border-radius:8px; font-size:14px; outline:none; width:100%; box-sizing:border-box; background:var(--input-bg); color:var(--input-text); }
   .form-select:focus { border-color:#0588A6; }
   input[type=number]::-webkit-inner-spin-button,
   input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

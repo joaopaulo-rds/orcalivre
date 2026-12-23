@@ -46,7 +46,8 @@ export default function LoginPage() {
       padding: '24px',
     }}>
       <div style={{
-        background: '#ffffff',
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-color)',
         borderRadius: 20,
         padding: '48px 40px',
         width: '100%',
@@ -59,10 +60,10 @@ export default function LoginPage() {
             size={56}
             style={{ margin: '0 auto 14px', boxShadow: '0 8px 20px rgba(2,77,94,0.28)', borderRadius: 14 }}
           />
-          <div style={{ fontSize: 26, fontWeight: 800, color: '#013a47', letterSpacing: -0.5 }}>
+          <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--text-brand-strong)', letterSpacing: -0.5 }}>
             OrçaLivre
           </div>
-          <div style={{ fontSize: 14, color: '#6b7280', marginTop: 4 }}>
+          <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 4 }}>
             Gestão de Orçamentos de Obras
           </div>
         </div>
@@ -70,7 +71,7 @@ export default function LoginPage() {
         {/* Formulário */}
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: 18 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
               E-mail
             </label>
             <input
@@ -82,21 +83,22 @@ export default function LoginPage() {
               style={{
                 width: '100%',
                 padding: '11px 14px',
-                border: '1.5px solid #d1d5db',
+                border: '1.5px solid var(--input-border)',
+                background: 'var(--input-bg)',
                 borderRadius: 10,
                 fontSize: 15,
-                color: '#111827',
+                color: 'var(--input-text)',
                 outline: 'none',
                 boxSizing: 'border-box',
                 transition: 'border-color 0.15s',
               }}
               onFocus={e => (e.target.style.borderColor = '#0588A6')}
-              onBlur={e => (e.target.style.borderColor = '#d1d5db')}
+              onBlur={e => (e.target.style.borderColor = 'var(--input-border)')}
             />
           </div>
 
           <div style={{ marginBottom: 24 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
               Senha
             </label>
             <div style={{ position: 'relative' }}>
@@ -109,16 +111,17 @@ export default function LoginPage() {
                 style={{
                   width: '100%',
                   padding: '11px 40px 11px 14px',
-                  border: '1.5px solid #d1d5db',
+                  border: '1.5px solid var(--input-border)',
+                  background: 'var(--input-bg)',
                   borderRadius: 10,
                   fontSize: 15,
-                  color: '#111827',
+                  color: 'var(--input-text)',
                   outline: 'none',
                   boxSizing: 'border-box',
                   transition: 'border-color 0.15s',
                 }}
                 onFocus={e => (e.target.style.borderColor = '#0588A6')}
-                onBlur={e => (e.target.style.borderColor = '#d1d5db')}
+                onBlur={e => (e.target.style.borderColor = 'var(--input-border)')}
               />
               <button
                 type="button"
@@ -126,10 +129,10 @@ export default function LoginPage() {
                 style={{
                   position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
                   background: 'none', border: 'none', cursor: 'pointer',
-                  fontSize: 16, color: '#9ca3af', padding: '2px 4px', lineHeight: 1,
+                  fontSize: 16, color: 'var(--text-faint)', padding: '2px 4px', lineHeight: 1,
                 }}
-                onMouseEnter={e => ((e.currentTarget as HTMLButtonElement).style.color = '#4b5563')}
-                onMouseLeave={e => ((e.currentTarget as HTMLButtonElement).style.color = '#9ca3af')}
+                onMouseEnter={e => ((e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)')}
+                onMouseLeave={e => ((e.currentTarget as HTMLButtonElement).style.color = 'var(--text-faint)')}
                 tabIndex={-1}
                 title={verSenha ? 'Ocultar senha' : 'Mostrar senha'}
               >
@@ -141,13 +144,13 @@ export default function LoginPage() {
           {/* Mensagem de erro */}
           {erro && (
             <div style={{
-              background: bloqueado ? '#fff7ed' : '#fef2f2',
-              border: `1px solid ${bloqueado ? '#fed7aa' : '#fca5a5'}`,
+              background: bloqueado ? 'var(--amber-bg)' : 'var(--red-bg)',
+              border: `1px solid ${bloqueado ? 'var(--amber-border)' : 'var(--red-border)'}`,
               borderRadius: 8,
               padding: '10px 14px',
               marginBottom: 18,
               fontSize: 13,
-              color: bloqueado ? '#c2410c' : '#dc2626',
+              color: bloqueado ? 'var(--amber-text)' : 'var(--red-text)',
               display: 'flex',
               alignItems: 'flex-start',
               gap: 8,
@@ -180,7 +183,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div style={{ textAlign: 'center', marginTop: 24, fontSize: 12, color: '#9ca3af' }}>
+        <div style={{ textAlign: 'center', marginTop: 24, fontSize: 12, color: 'var(--text-faint)' }}>
           Acesso restrito. Solicite um convite ao administrador.
         </div>
       </div>

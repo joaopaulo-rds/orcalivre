@@ -14,11 +14,11 @@ export interface StatusConfigItem {
 }
 
 export const STATUS_LIST: StatusConfigItem[] = [
-  { value: 'RASCUNHO', label: 'Rascunho', bg: '#f1f5f9', color: '#475569', border: '#cbd5e1', dot: '#64748b' },
-  { value: 'ENVIADO',  label: 'Enviado',  bg: '#e8f7fa', color: '#025a6e', border: '#a3dce8', dot: '#0588A6' },
-  { value: 'APROVADO', label: 'Aprovado', bg: '#dcfce7', color: '#15803d', border: '#86efac', dot: '#16a34a' },
-  { value: 'EM_OBRA',  label: 'Em Obra',  bg: '#fef3c7', color: '#b45309', border: '#fcd34d', dot: '#d97706' },
-  { value: 'RECUSADO', label: 'Recusado', bg: '#fee2e2', color: '#b91c1c', border: '#fca5a5', dot: '#dc2626' },
+  { value: 'RASCUNHO', label: 'Rascunho', bg: 'var(--bg-subtle)',      color: 'var(--text-secondary)',    border: 'var(--border-strong)', dot: 'var(--text-muted)' },
+  { value: 'ENVIADO',  label: 'Enviado',  bg: 'var(--bg-brand-soft)',  color: 'var(--text-brand-strong)', border: 'var(--info-border)',   dot: '#0588A6' },
+  { value: 'APROVADO', label: 'Aprovado', bg: 'var(--green-bg)',       color: 'var(--green-text)',        border: 'var(--green-border)',  dot: '#16a34a' },
+  { value: 'EM_OBRA',  label: 'Em Obra',  bg: 'var(--amber-bg)',       color: 'var(--amber-text)',        border: 'var(--amber-border)',  dot: '#d97706' },
+  { value: 'RECUSADO', label: 'Recusado', bg: 'var(--red-bg)',         color: 'var(--red-text)',          border: 'var(--red-border)',    dot: '#dc2626' },
 ];
 
 export const STATUS_MAP: Record<string, StatusConfigItem> = Object.fromEntries(
@@ -28,10 +28,10 @@ export const STATUS_MAP: Record<string, StatusConfigItem> = Object.fromEntries(
 const FALLBACK_LEGADO: StatusConfigItem = {
   value: 'RASCUNHO',
   label: 'Arquivado',
-  bg: '#f1f5f9',
-  color: '#64748b',
-  border: '#cbd5e1',
-  dot: '#94a3b8',
+  bg: 'var(--bg-subtle)',
+  color: 'var(--text-muted)',
+  border: 'var(--border-strong)',
+  dot: 'var(--text-faint)',
 };
 
 export function getStatusConfig(status: string | undefined | null): StatusConfigItem {
@@ -143,10 +143,10 @@ export default function StatusOrcamentoBadge({
             left: pos.left,
             zIndex: 1200,
             minWidth: 156,
-            background: '#ffffff',
-            border: '1px solid #e2e8f0',
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--border-strong)',
             borderRadius: 10,
-            boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
+            boxShadow: 'var(--shadow-modal)',
             padding: 4,
             display: 'flex',
             flexDirection: 'column',
@@ -175,7 +175,7 @@ export default function StatusOrcamentoBadge({
                   border: 'none',
                   borderRadius: 7,
                   background: ativo ? item.bg : 'transparent',
-                  color: ativo ? item.color : '#334155',
+                  color: ativo ? item.color : 'var(--text-secondary)',
                   fontSize: 12.5,
                   fontWeight: ativo ? 700 : 500,
                   cursor: 'pointer',

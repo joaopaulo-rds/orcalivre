@@ -1,12 +1,13 @@
 'use strict';
 // desktop/main.js — Processo principal Electron do OrçaLivre Desktop
-const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, ipcMain, nativeTheme } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {
   ALLOWED_REPO_URL_PREFIX,
+  THEMES_PERMITIDOS,
   getDefaultSettings,
   getSettingsPath,
   lerSettings,
@@ -80,7 +81,17 @@ function garantirSettingsIniciais(userDataDir) {
   return lerSettings(userDataDir);
 }
 
-function criarTelaSplash() {
+function aplicarTemaNativo(theme) {
+  const valid = THEMES_PERMITIDOS.includes(theme) ? theme : 'system';
+  nativeTheme.themeSource = valid;
+  return valid;
+}
+
+function criarTelaSplash(darkMode = false) {
+  const bg = darkMode
+    ? 'linear-gradient(135deg, #020617 0%, #0b1120 50%, #013a47 100%)'
+    : 'linear-gradient(135deg, #012b36 0%, #025a6e 55%, #0588A6 100%)';
+  const subColor = darkMode ? '#94a3b8' : '#d0eef4';
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -90,7 +101,7 @@ function criarTelaSplash() {
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(135deg, #012b36 0%, #025a6e 55%, #0588A6 100%);
+      background: ${bg};
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #fff;
     }
     .box { text-align: center; }
@@ -100,7 +111,7 @@ function criarTelaSplash() {
       box-shadow: 0 12px 28px rgba(0,0,0,0.28);
     }
     h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; margin-bottom: 6px; }
-    p { font-size: 13px; color: #d0eef4; margin-bottom: 20px; }
+    p { font-size: 13px; color: ${subColor}; margin-bottom: 20px; }
     .spinner {
       width: 26px; height: 26px; margin: 0 auto;
       border: 3px solid rgba(255,255,255,0.25); border-top-color: #fff;
@@ -448,7 +459,27 @@ function registrarIpcHandlers(userDataDir) {
   });
 
   ipcMain.handle('desktop:save-settings', (_event, partial) => {
-    return salvarSettings(userDataDir, partial);
+    const salvo = salvarSettings(userDataDir, partial);
+    if (partial && partial.theme !== undefined) {
+      aplicarTemaNativo(salvo.theme);
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#0b1120' : '#f1f5f9');
+      }
+    }
+    return salvo;
+  });
+
+  ipcMain.handle('desktop:set-native-theme', (_event, mode) => {
+    const salvo = salvarSettings(userDataDir, { theme: mode });
+    aplicarTemaNativo(salvo.theme);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#0b1120' : '#f1f5f9');
+    }
+    return {
+      ok: true,
+      theme: salvo.theme,
+      shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
+    };
   });
 
   ipcMain.handle('desktop:escolher-pasta-backup', async () => {
@@ -656,6 +687,7 @@ function criarJanela(userDataDir) {
     minWidth: 1024,
     minHeight: 680,
     title: 'OrçaLivre — Orçamento de Obras',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b1120' : '#f1f5f9',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -682,12 +714,14 @@ function criarJanela(userDataDir) {
   });
 
   montarMenu(userDataDir);
-  mainWindow.loadURL(criarTelaSplash());
+  mainWindow.loadURL(criarTelaSplash(nativeTheme.shouldUseDarkColors));
 }
 
 app.whenReady().then(async () => {
   const userDataDir = app.getPath('userData');
   fs.mkdirSync(userDataDir, { recursive: true });
+  const settingsIniciais = garantirSettingsIniciais(userDataDir);
+  aplicarTemaNativo(settingsIniciais.theme);
   registrarIpcHandlers(userDataDir);
   criarJanela(userDataDir);
 

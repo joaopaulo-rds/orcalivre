@@ -1,0 +1,152 @@
+name: Atualizar Base Histórica CUB Mensal
+
+on:
+  schedule:
+    # Dias 10 e 20 de cada mês às 11:00 UTC (08:00 BRT)
+    - cron: '0 11 10,20 * *'
+  workflow_dispatch:
+    inputs:
+      mes:
+        description: 'Mês específico (1-12, opcional)'
+        required: false
+        type: string
+      ano:
+        description: 'Ano específico (ex: 2026, opcional)'
+        required: false
+        type: string
+      ufs:
+        description: 'UFs separadas por vírgula ou ALL'
+        required: false
+        default: 'ALL'
+        type: string
+      ultimos_meses:
+        description: 'Quantidade de últimos meses a verificar (padrão: 2)'
+        required: false
+        default: '2'
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: atualizar-cub-mensal
+  cancel-in-progress: false
+
+jobs:
+  atualizar-cub:
+    name: Coletar últimos meses CUB & 29 Insumos e publicar na Release dados-cub
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: dados-cub
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Instalar dependências dos importers
+        working-directory: importers
+        run: npm install --no-audit --no-fund
+
+      - name: Baixar pacotes atuais da Release dados-cub (se existirem)
+        run: |
+          mkdir -p importers/base importers/out
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release download "$RELEASE_TAG" \
+              --pattern "orcalivre-cub-historico.json.gz" \
+              --pattern "orcalivre-cub-insumos.json.gz" \
+              --dir importers/base || true
+          else
+            echo "Release $RELEASE_TAG ainda não existe — iniciando do zero."
+          fi
+
+      - name: Executar coletor incremental com as 6 travas de integridade
+        id: coleta
+        continue-on-error: true
+        run: |
+          ARGS="--fonte=atual --tipo=todos --delay=400 --sem-checkpoint --out-dir=importers/out"
+          UFS_INPUT="${{ github.event.inputs.ufs || 'ALL' }}"
+          ARGS="$ARGS --uf=$UFS_INPUT"
+
+          if [ -f importers/base/orcalivre-cub-historico.json.gz ]; then
+            ARGS="$ARGS --base-cub=importers/base/orcalivre-cub-historico.json.gz"
+          fi
+          if [ -f importers/base/orcalivre-cub-insumos.json.gz ]; then
+            ARGS="$ARGS --base-insumos=importers/base/orcalivre-cub-insumos.json.gz"
+          fi
+
+          if [ -n "${{ github.event.inputs.mes }}" ] && [ -n "${{ github.event.inputs.ano }}" ]; then
+            ARGS="$ARGS --mes=${{ github.event.inputs.mes }} --ano-inicio=${{ github.event.inputs.ano }} --ano-fim=${{ github.event.inputs.ano }}"
+          else
+            ULTIMOS="${{ github.event.inputs.ultimos_meses || '2' }}"
+            ARGS="$ARGS --ultimos-meses=$ULTIMOS"
+          fi
+
+          set +e
+          node importers/cub-historico-scraper.js $ARGS
+          EXIT_CODE=$?
+          set -e
+          echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            exit "$EXIT_CODE"
+          fi
+
+      - name: Alertar via GitHub Issue se o disjuntor disparar ou ocorrer erro
+        if: steps.coleta.outcome == 'failure'
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          BODY="### 🚨 Atualização automática da base CUB bloqueada pelas travas de integridade\n\n"
+          BODY+="Nenhum arquivo foi publicado na Release \`$RELEASE_TAG\` (a versão anterior permanece intacta).\n\n"
+          BODY+="- **Execução:** $RUN_URL\n"
+          BODY+="- **Exit code:** ${{ steps.coleta.outputs.exit_code }}\n\n"
+          if [ -f importers/out/relatorio-execucao.json ]; then
+            RESUMO=$(node -e "
+              const r = require('./importers/out/relatorio-execucao.json');
+              const lines = [];
+              if (r.disjuntor?.motivo) lines.push('**Motivo:** ' + r.disjuntor.motivo);
+              lines.push('**Estados com falha:** ' + (r.estadosComFalha || []).join(', '));
+              lines.push('**Total de falhas:** ' + (r.falhas || []).length);
+              for (const f of (r.falhas || []).slice(0, 15)) {
+                lines.push('- ' + f.uf + ' ' + f.ref + ' (' + f.tipo + '): ' + (f.erros || []).join(' | '));
+              }
+              console.log(lines.join('\n'));
+            ")
+            BODY+="$RESUMO\n"
+          fi
+
+          gh label create alerta-cub --color d93f0b --description "Alertas do robô mensal CUB" 2>/dev/null || true
+          OPEN_ISSUE=$(gh issue list --label alerta-cub --state open --json number --jq '.[0].number' || true)
+          if [ -n "$OPEN_ISSUE" ]; then
+            printf "%b" "$BODY" | gh issue comment "$OPEN_ISSUE" --body-file -
+          else
+            printf "%b" "$BODY" | gh issue create \
+              --title "[alerta-cub] Atualização mensal CUB bloqueada pelas travas de integridade" \
+              --label alerta-cub \
+              --body-file -
+          fi
+          exit 1
+
+      - name: Publicar pacotes atualizados na Release dados-cub
+        if: steps.coleta.outcome == 'success'
+        run: |
+          if [ ! -f importers/out/cub-manifest.json ]; then
+            echo "Nenhum manifesto gerado — nada para publicar."
+            exit 0
+          fi
+
+          if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" \
+              --title "Base Histórica CUB & 29 Insumos (2008–Atual)" \
+              --notes "Pacotes oficiais atualizados automaticamente via GitHub Actions com travas de integridade ABNT NBR 12721." \
+              --latest=false
+          fi
+
+          ARQUIVOS=$(ls importers/out/cub-manifest.json importers/out/*.json.gz 2>/dev/null || true)
+          if [ -n "$ARQUIVOS" ]; then
+            gh release upload "$RELEASE_TAG" $ARQUIVOS --clobber
+          fi

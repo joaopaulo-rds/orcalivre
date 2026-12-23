@@ -56,7 +56,7 @@ interface Props {
 export default function EtapaTipoObra({ selecionado, onSelect }: Props) {
   return (
     <div className="space-y-3">
-      <p className="text-sm text-gray-500 mb-4">
+      <p className="text-sm text-gray-500 dark:text-slate-400 mb-4">
         Selecione o tipo de obra para filtrar os projetos-padrão ABNT disponíveis.
       </p>
 
@@ -72,17 +72,17 @@ export default function EtapaTipoObra({ selecionado, onSelect }: Props) {
                 'flex flex-col items-start gap-1 rounded-xl border-2 p-4 text-left',
                 'transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400',
                 ativo
-                  ? 'border-brand-500 bg-brand-50 shadow-md'
-                  : 'border-gray-200 bg-white hover:border-brand-300 hover:bg-brand-50/40 hover:shadow-sm',
+                  ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/30 shadow-md'
+                  : 'border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:border-brand-300 dark:hover:border-brand-500/60 hover:bg-brand-50/40 dark:hover:bg-slate-800 hover:shadow-sm',
               ].join(' ')}
             >
               <span className="text-3xl leading-none">{opcao.emoji}</span>
 
-              <span className={`font-semibold text-sm mt-1 ${ativo ? 'text-brand-700' : 'text-gray-800'}`}>
+              <span className={`font-semibold text-sm mt-1 ${ativo ? 'text-brand-700 dark:text-brand-300' : 'text-gray-800 dark:text-slate-100'}`}>
                 {opcao.label}
               </span>
 
-              <span className="text-xs text-gray-500 leading-snug">
+              <span className="text-xs text-gray-500 dark:text-slate-400 leading-snug">
                 {opcao.descricao}
               </span>
 
@@ -93,8 +93,8 @@ export default function EtapaTipoObra({ selecionado, onSelect }: Props) {
                     className={[
                       'rounded px-1.5 py-0.5 text-[10px] font-mono font-medium',
                       ativo
-                        ? 'bg-brand-100 text-brand-700'
-                        : 'bg-gray-100 text-gray-500',
+                        ? 'bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-200'
+                        : 'bg-gray-100 dark:bg-slate-700/70 text-gray-500 dark:text-slate-300',
                     ].join(' ')}
                   >
                     {sigla}

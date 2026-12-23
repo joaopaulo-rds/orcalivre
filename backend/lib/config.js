@@ -7,6 +7,7 @@ const path = require('path');
 // ─── Enums validados em runtime (compatibilidade SQLite + PostgreSQL) ────────
 const TIPOS_OBRA = ['GALPAO', 'CASA', 'REFORMA', 'EDIFICIO', 'NAO_DEFINIDO'];
 const STATUS_ORCAMENTO = ['RASCUNHO', 'ENVIADO', 'APROVADO', 'EM_OBRA', 'RECUSADO'];
+const STATUS_MEDICAO = ['ABERTA', 'FECHADA'];
 const FONTES_INSUMO = ['SINAPI', 'TCPO', 'MANUAL', 'COMPOSICAO'];
 const TIPOS_ENCARGO = ['HORISTA', 'MENSALISTA', 'CONTRATADO'];
 
@@ -102,6 +103,7 @@ configurarAmbienteBanco();
 module.exports = {
   TIPOS_OBRA,
   STATUS_ORCAMENTO,
+  STATUS_MEDICAO,
   FONTES_INSUMO,
   TIPOS_ENCARGO,
   getAppMode,

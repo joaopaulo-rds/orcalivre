@@ -1130,7 +1130,7 @@ export default function CronogramaPage() {
                     </div>
 
                     <div style={{
-                      background: 'var(--slate-50)', border: '1px solid var(--slate-200)',
+                      background: 'var(--bg-subtle)', border: '1px solid var(--border-color)',
                       borderRadius: 8, overflow: 'hidden',
                     }}>
                       {ganttRows.map((row, i) => {
@@ -1140,16 +1140,16 @@ export default function CronogramaPage() {
                         if (!isG && colapsadosGantt.has(row.parentId ?? '')) return null;
 
                         const bar       = calcBar(row, minMs, totalMs);
-                        const barColor  = isG ? 'var(--slate-400)' : 'var(--brand-400)';
-                        const fillColor = isG ? 'var(--slate-600)' : 'var(--brand-600)';
+                        const barColor  = isG ? 'var(--border-strong)' : 'var(--brand-400)';
+                        const fillColor = isG ? 'var(--text-muted)' : 'var(--brand-600)';
                         return (
                           <div
                             key={row._key}
                             style={{
                               display: 'flex', alignItems: 'center',
                               padding: isG ? '8px 12px' : '5px 12px 5px 24px',
-                              borderBottom: i < ganttRows.length - 1 ? '1px solid var(--slate-200)' : 'none',
-                              background: isG ? 'var(--slate-100)' : undefined,
+                              borderBottom: i < ganttRows.length - 1 ? '1px solid var(--border-color)' : 'none',
+                              background: isG ? 'var(--bg-hover)' : undefined,
                               gap: 12,
                             }}
                           >
@@ -1157,7 +1157,7 @@ export default function CronogramaPage() {
                               width: 190, flexShrink: 0, display: 'flex', alignItems: 'center',
                               fontSize: isG ? 12 : 11,
                               fontWeight: isG ? 700 : 400,
-                              color: 'var(--slate-700)',
+                              color: 'var(--text-primary)',
                             }}>
                               {isG && (
                                 <span
@@ -1174,7 +1174,7 @@ export default function CronogramaPage() {
 
                             <div style={{
                               flex: 1, position: 'relative', height: isG ? 20 : 16,
-                              background: 'var(--slate-200)', borderRadius: 4,
+                              background: 'var(--border-color)', borderRadius: 4,
                             }}>
                               <div style={{
                                 position: 'absolute', top: 0, height: '100%',
@@ -1215,8 +1215,8 @@ export default function CronogramaPage() {
       {modalReagendar && (
         <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{
-            background: 'white', borderRadius: 14, overflow: 'hidden',
-            width: 460, boxShadow: '0 8px 32px rgba(0,0,0,0.18)'
+            background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 14, overflow: 'hidden',
+            width: 460, boxShadow: 'var(--shadow-modal)'
           }}>
             {/* Cabeçalho */}
             <div style={{
@@ -1272,7 +1272,7 @@ export default function CronogramaPage() {
             {/* Botões */}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button onClick={() => setModalReagendar(false)}
-                style={{ background: 'white', color: '#374151', border: '1.5px solid #d1d5db', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontSize: 14 }}>
+                style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: '1.5px solid var(--border-strong)', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontSize: 14 }}>
                 Cancelar
               </button>
               <button onClick={reagendarObra}
@@ -1289,9 +1289,9 @@ export default function CronogramaPage() {
       {modalPred && (
         <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{
-            background: 'white', borderRadius: 14, overflow: 'hidden',
+            background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 14, overflow: 'hidden',
             width: 520, maxHeight: '85vh', display: 'flex', flexDirection: 'column',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.18)'
+            boxShadow: 'var(--shadow-modal)'
           }}>
             {/* Cabeçalho fixo com nome da tarefa */}
             <div style={{
@@ -1467,7 +1467,7 @@ export default function CronogramaPage() {
             {/* Botões */}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button onClick={() => setModalPred(null)}
-                style={{ background: 'white', color: '#374151', border: '1.5px solid #d1d5db', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontSize: 14 }}>
+                style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: '1.5px solid var(--border-strong)', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontSize: 14 }}>
                 Cancelar
               </button>
               <button onClick={aplicarPredecessoras}
@@ -1484,9 +1484,9 @@ export default function CronogramaPage() {
       {modalEquipe && (
         <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{
-            background: 'white', borderRadius: 14, overflow: 'hidden',
+            background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 14, overflow: 'hidden',
             minWidth: 420, maxWidth: 500,
-            boxShadow: '0 8px 32px rgba(0,0,0,0.18)'
+            boxShadow: 'var(--shadow-modal)'
           }} onClick={e => e.stopPropagation()}>
             {/* Cabeçalho */}
             <div style={{
@@ -1518,15 +1518,15 @@ export default function CronogramaPage() {
                 parseEquipe(modalEquipe.equipe).map((membro, idx) => (
                   <div key={idx} style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '10px 0', borderBottom: '1px solid #f3f4f6'
+                    padding: '10px 0', borderBottom: '1px solid var(--border-subtle)'
                   }}>
-                    <span style={{ color: '#374151', fontSize: 14, flex: 1 }}>{membro.funcao}</span>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: 14, flex: 1 }}>{membro.funcao}</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <button onClick={() => atualizarEquipeMembro(modalEquipe._key, idx, -1)}
-                        style={{ background: '#f3f4f6', color: '#374151', border: '1px solid #e5e7eb', borderRadius: 6,
+                        style={{ background: 'var(--bg-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)', borderRadius: 6,
                           width: 30, height: 30, cursor: 'pointer', fontSize: 18, display: 'flex',
                           alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>−</button>
-                      <span style={{ color: '#013a47', fontWeight: 700, minWidth: 24, textAlign: 'center', fontSize: 16 }}>
+                      <span style={{ color: 'var(--text-brand-strong)', fontWeight: 700, minWidth: 24, textAlign: 'center', fontSize: 16 }}>
                         {membro.quantidade}
                       </span>
                       <button onClick={() => atualizarEquipeMembro(modalEquipe._key, idx, +1)}
@@ -1547,9 +1547,9 @@ export default function CronogramaPage() {
                 ? Math.ceil(modalEquipe.horasTotaisMO / (modalEquipe.jornadaHoras * totalFunc))
                 : modalEquipe.duracaoDias;
               return (
-                <div style={{ background: '#e8f7fa', border: '1px solid #d0eef4', borderRadius: 8, padding: '10px 14px', marginBottom: 16 }}>
-                  <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>Duração recalculada</div>
-                  <div style={{ color: '#013a47', fontWeight: 700, fontSize: 20 }}>{dias} dias</div>
+                <div style={{ background: 'var(--info-bg)', border: '1px solid var(--info-border)', borderRadius: 8, padding: '10px 14px', marginBottom: 16 }}>
+                  <div style={{ color: 'var(--text-brand)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>Duração recalculada</div>
+                  <div style={{ color: 'var(--info-text)', fontWeight: 700, fontSize: 20 }}>{dias} dias</div>
                 </div>
               );
             })()}
@@ -1557,7 +1557,7 @@ export default function CronogramaPage() {
             {/* Botões */}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button onClick={() => setModalEquipe(null)}
-                style={{ background: 'white', color: '#374151', border: '1.5px solid #d1d5db', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontSize: 14 }}>
+                style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: '1.5px solid var(--border-strong)', borderRadius: 8, padding: '9px 22px', cursor: 'pointer', fontSize: 14 }}>
                 Cancelar
               </button>
               <button onClick={() => {
@@ -1651,12 +1651,12 @@ function fmtDate(iso: string): string {
 
 const selectStyle: React.CSSProperties = {
   padding: '8px 32px 8px 12px',
-  border: '1.5px solid var(--slate-200)',
+  border: '1.5px solid var(--input-border)',
   borderRadius: 8,
   fontSize: 13,
   fontFamily: "'DM Sans', sans-serif",
-  color: 'var(--slate-700)',
-  background: 'white',
+  color: 'var(--input-text)',
+  background: 'var(--input-bg)',
   outline: 'none',
   cursor: 'pointer',
   appearance: 'none',
@@ -1673,7 +1673,7 @@ const cellInput: React.CSSProperties = {
   borderRadius: 6,
   fontSize: 13,
   fontFamily: "'DM Sans', sans-serif",
-  color: 'var(--slate-800)',
+  color: 'var(--text-primary)',
   background: 'transparent',
   outline: 'none',
   transition: 'border-color .15s, background .15s',
@@ -1682,19 +1682,19 @@ const cellInput: React.CSSProperties = {
 const modalInput: React.CSSProperties = {
   width: '100%',
   padding: '8px 12px',
-  border: '1.5px solid var(--slate-200)',
+  border: '1.5px solid var(--input-border)',
   borderRadius: 8,
   fontSize: 14,
   fontFamily: "'DM Sans', sans-serif",
-  color: 'var(--slate-800)',
-  background: 'white',
+  color: 'var(--input-text)',
+  background: 'var(--input-bg)',
   outline: 'none',
 };
 
 const PAGE_CSS = `
   .crono-toolbar {
-    background: white;
-    border-bottom: 1px solid var(--slate-200);
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-color);
     padding: 14px 24px;
     display: flex;
     gap: 10px;
@@ -1750,18 +1750,19 @@ const PAGE_CSS = `
   }
 
   .crono-row-tarefa {
-    border-bottom: 1px solid var(--slate-100);
+    border-bottom: 1px solid var(--border-subtle);
     transition: background .1s;
   }
 
   .crono-row-tarefa:hover {
-    background: rgba(5, 136, 166, 0.08) !important;
+    background: rgba(5, 136, 166, 0.1) !important;
   }
 
   .crono-row-tarefa input:hover,
   .crono-row-tarefa input:focus {
-    border-color: var(--brand-300) !important;
-    background: white !important;
+    border-color: var(--brand-400) !important;
+    background: var(--input-bg) !important;
+    color: var(--input-text) !important;
   }
 
   .date-badge {
@@ -1773,8 +1774,8 @@ const PAGE_CSS = `
   .equipe-pill {
     display: inline-block;
     padding: 1px 7px;
-    background: var(--brand-50, #e8f7fa);
-    color: var(--brand-700, #037a96);
+    background: var(--bg-brand-soft);
+    color: var(--text-brand);
     border-radius: 99px;
     font-size: 11px;
     font-weight: 500;
@@ -1791,7 +1792,7 @@ const PAGE_CSS = `
   .field-group label {
     font-size: 12px;
     font-weight: 600;
-    color: var(--slate-600);
+    color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
@@ -1799,7 +1800,7 @@ const PAGE_CSS = `
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.45);
+    background: var(--overlay-bg);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1807,11 +1808,12 @@ const PAGE_CSS = `
   }
 
   .modal-box {
-    background: white;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 14px;
     padding: 28px 32px;
     width: 420px;
     max-width: 95vw;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+    box-shadow: var(--shadow-modal);
   }
 `;

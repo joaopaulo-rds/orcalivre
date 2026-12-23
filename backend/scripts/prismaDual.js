@@ -109,6 +109,13 @@ function criarTemplateSqlite() {
     env,
   });
 
+  console.log('[prismaDual] Populando 29 insumos do Lote Básico CUB no template...');
+  execSync('node src/scripts/seedCubInsumos.js', {
+    cwd: BACKEND_DIR,
+    stdio: 'inherit',
+    env,
+  });
+
   // Consolida WAL em um único arquivo .db limpo
   execSync(
     'node -e "const p=require(\'./lib/prisma\'); (async()=>{ await p.$queryRawUnsafe(\'PRAGMA wal_checkpoint(TRUNCATE);\'); await p.$queryRawUnsafe(\'PRAGMA journal_mode = DELETE;\'); await p.disconnectPrisma(); })()"',

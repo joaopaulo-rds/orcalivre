@@ -173,3 +173,53 @@ export interface ReleaseCubItem {
 export interface ReleasesCubResponse {
   releases: ReleaseCubItem[];
 }
+
+export interface ManifestoPacoteCub {
+  arquivo: string;
+  url: string;
+  tamanhoBytes: number;
+  sha256: string | null;
+  tipo: string;
+  ano?: number;
+}
+
+export interface StatusBaseHistoricaCub {
+  local: {
+    totalCub: number;
+    totalInsumos: number;
+    totalUfsCub: number;
+    totalUfsInsumos: number;
+    primeiroMes: string | null;
+    ultimoMes: string | null;
+    ultimoMesCub: string | null;
+    ultimoMesInsumos: string | null;
+  };
+  remoto: {
+    disponivel: boolean;
+    offline: boolean;
+    ultimaAtualizacao: string | null;
+    ultimoMesGlobal: string | null;
+    pacotes: {
+      cubHistorico: ManifestoPacoteCub | null;
+      insumosHistorico: ManifestoPacoteCub | null;
+      cubAnuais: ManifestoPacoteCub[];
+      insumosAnuais: ManifestoPacoteCub[];
+    } | null;
+  };
+  possuiHistorico: boolean;
+  haAtualizacaoDisponivel: boolean;
+  tipoSyncRecomendado: 'completo' | 'incremental';
+}
+
+export interface SincronizacaoCubProgresso {
+  etapa: string;
+  percentual: number;
+  mensagem: string;
+}
+
+export interface SincronizacaoCubResultado {
+  modo: 'completo' | 'incremental';
+  cub: { tabelas: number; inseridos: number; atualizados: number; ignorados: number };
+  insumos: { tabelas: number; inseridos: number; atualizados: number; ignorados: number };
+  ultimoMesGlobal: string | null;
+}

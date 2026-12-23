@@ -63,9 +63,9 @@ function agrupar(projetos: ProjetoPadrao[]): Grupo[] {
 // ─── Badge de padrão ─────────────────────────────────────────
 
 const BADGE_PADRAO: Record<string, string> = {
-  BAIXO:  'bg-brand-50 text-brand-800 border border-brand-200',
-  NORMAL: 'bg-green-100 text-green-700 border border-green-200',
-  ALTO:   'bg-amber-100 text-amber-700 border border-amber-200',
+  BAIXO:  'bg-brand-50 text-brand-800 border border-brand-200 dark:bg-brand-900/40 dark:text-brand-200 dark:border-brand-700/60',
+  NORMAL: 'bg-green-100 text-green-700 border border-green-200 dark:bg-green-950/50 dark:text-green-300 dark:border-green-800/60',
+  ALTO:   'bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
 };
 
 const LABEL_PADRAO: Record<string, string> = {
@@ -87,15 +87,15 @@ function CardProjeto({ projeto, ativo, onSelect }: CardProps) {
   const areaReal = projeto.areaReal   ?? parseAreaReal(projeto.descricao);
 
   const bordaAtiva: Record<string, string> = {
-    BAIXO:  'border-brand-500 bg-brand-50 shadow-md',
-    NORMAL: 'border-green-500 bg-green-50 shadow-md',
-    ALTO:   'border-amber-500 bg-amber-50 shadow-md',
+    BAIXO:  'border-brand-500 bg-brand-50 dark:bg-brand-900/30 shadow-md',
+    NORMAL: 'border-green-500 bg-green-50 dark:bg-green-950/35 shadow-md',
+    ALTO:   'border-amber-500 bg-amber-50 dark:bg-amber-950/35 shadow-md',
   };
 
-  const bordaInativa = 'border-gray-200 bg-white hover:border-brand-300 hover:bg-brand-50/30 hover:shadow-sm';
+  const bordaInativa = 'border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:border-brand-300 dark:hover:border-brand-500/60 hover:bg-brand-50/30 dark:hover:bg-slate-800 hover:shadow-sm';
 
   const bordaClasse = ativo
-    ? (projeto.padrao ? bordaAtiva[projeto.padrao] ?? 'border-brand-500 bg-brand-50 shadow-md' : 'border-brand-500 bg-brand-50 shadow-md')
+    ? (projeto.padrao ? bordaAtiva[projeto.padrao] ?? 'border-brand-500 bg-brand-50 dark:bg-brand-900/30 shadow-md' : 'border-brand-500 bg-brand-50 dark:bg-brand-900/30 shadow-md')
     : bordaInativa;
 
   return (
@@ -116,7 +116,7 @@ function CardProjeto({ projeto, ativo, onSelect }: CardProps) {
       )}
 
       {/* Sigla em destaque */}
-      <span className="font-mono text-lg font-bold text-gray-800">{projeto.codigo}</span>
+      <span className="font-mono text-lg font-bold text-gray-800 dark:text-slate-100">{projeto.codigo}</span>
 
       {/* Badge padrão */}
       {projeto.padrao && BADGE_PADRAO[projeto.padrao] && (
@@ -126,7 +126,7 @@ function CardProjeto({ projeto, ativo, onSelect }: CardProps) {
       )}
 
       {/* Atributos */}
-      <dl className="mt-1 grid grid-cols-1 gap-y-1 text-xs text-gray-600">
+      <dl className="mt-1 grid grid-cols-1 gap-y-1 text-xs text-gray-600 dark:text-slate-300">
         {dorm != null && (
           <div className="flex items-center gap-1">
             <span className="text-gray-400">🛏</span>
@@ -184,7 +184,7 @@ export default function EtapaProjetoPadrao({
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-gray-500 dark:text-slate-400">
         Selecione o projeto-padrão ABNT que melhor representa sua obra.
       </p>
 
@@ -192,7 +192,7 @@ export default function EtapaProjetoPadrao({
         <div key={grupo.key} className="space-y-2">
           {/* Título do grupo — omitido quando é item único sem variantes */}
           {(grupo.projetos.length > 1 || grupos.length > 1) && (
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-slate-500">
               {grupo.label}
             </h3>
           )}

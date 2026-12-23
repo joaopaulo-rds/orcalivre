@@ -7,8 +7,14 @@
 import { Fragment, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { orcamentosApi, sinapiApi, cronogramaApi } from '../lib/api';
-import type { Orcamento, OrcamentoDetalhe, CronogramaTarefa } from '../lib/api';
+import { orcamentosApi, sinapiApi, cronogramaApi, medicoesApi } from '../lib/api';
+import type {
+  Orcamento,
+  OrcamentoDetalhe,
+  CronogramaTarefa,
+  MedicaoResumoItem,
+  MedicaoDetalheResponse,
+} from '../lib/api';
 import type { VersaoSinapi } from '../types/sinapi';
 import { useEmpresaPerfil, perfilProfissionalIncompleto } from '../hooks/useEmpresaPerfil';
 import { fmtBRL, fmtData } from '../components/relatorios/relatorioUtils';
@@ -21,6 +27,7 @@ import CurvaAbcMateriaisView from '../components/relatorios/CurvaAbcMateriaisVie
 import MaterialVsMaoDeObraView from '../components/relatorios/MaterialVsMaoDeObraView';
 import ComposicoesAbertasView from '../components/relatorios/ComposicoesAbertasView';
 import CronogramaFisicoFinanceiroView from '../components/relatorios/CronogramaFisicoFinanceiroView';
+import BoletimMedicaoView from '../components/medicoes/BoletimMedicaoView';
 
 // ─── Componente principal ───────────────────────────────────
 
@@ -43,6 +50,9 @@ export default function RelatoriosPage() {
   const [modalOutrosRels, setModalOutrosRels] = useState<Orcamento | null>(null);
   const [versaoSinapiRel, setVersaoSinapiRel] = useState<VersaoSinapi | null>(null);
   const [tarefasCronoRel, setTarefasCronoRel] = useState<CronogramaTarefa[]>([]);
+  const [medicoesRel, setMedicoesRel]         = useState<MedicaoResumoItem[]>([]);
+  const [medicaoDetalheRel, setMedicaoDetalheRel] = useState<MedicaoDetalheResponse | null>(null);
+  const [loadingMedicaoTroca, setLoadingMedicaoTroca] = useState(false);
   const [loadingRel, setLoadingRel]           = useState(false);
   const [erroRel, setErroRel]                 = useState<string | null>(null);
   const [excelLoading, setExcelLoading]       = useState<string | null>(null); // id do orçamento sendo exportado
@@ -62,23 +72,46 @@ export default function RelatoriosPage() {
     setRelatorioAberto({ orcamento: orc, tipo, autoPrint });
     setDetalheRel(null);
     setTarefasCronoRel([]);
+    setMedicoesRel([]);
+    setMedicaoDetalheRel(null);
     setErroRel(null);
     setLoadingRel(true);
     try {
-      const [detalhe, versao, tarefasCrono] = await Promise.all([
+      const [detalhe, versao, tarefasCrono, listaMedicoes] = await Promise.all([
         orcamentosApi.buscarPorId(orc.id),
         sinapiApi.versaoAtiva().catch(() => null),
         tipo === 'cronograma-fisico-financeiro'
           ? cronogramaApi.listar(orc.id).catch(() => [] as CronogramaTarefa[])
           : Promise.resolve([] as CronogramaTarefa[]),
+        tipo === 'boletim-medicao'
+          ? medicoesApi.listarPorOrcamento(orc.id).catch(() => null)
+          : Promise.resolve(null),
       ]);
       setDetalheRel(detalhe);
       setVersaoSinapiRel(versao);
       setTarefasCronoRel(tarefasCrono);
+      if (tipo === 'boletim-medicao' && listaMedicoes && listaMedicoes.medicoes.length > 0) {
+        setMedicoesRel(listaMedicoes.medicoes);
+        const ultima = listaMedicoes.medicoes[listaMedicoes.medicoes.length - 1];
+        const detMed = await medicoesApi.buscarPorId(ultima.id);
+        setMedicaoDetalheRel(detMed);
+      }
     } catch {
       setErroRel('Não foi possível carregar os dados do relatório.');
     } finally {
       setLoadingRel(false);
+    }
+  }
+
+  async function trocarMedicaoRelatorio(novaMedicaoId: string) {
+    setLoadingMedicaoTroca(true);
+    try {
+      const detMed = await medicoesApi.buscarPorId(novaMedicaoId);
+      setMedicaoDetalheRel(detMed);
+    } catch {
+      mostrarToast('Erro ao carregar a medição selecionada.', 'erro');
+    } finally {
+      setLoadingMedicaoTroca(false);
     }
   }
 
@@ -158,7 +191,7 @@ export default function RelatoriosPage() {
               <span className="rpt-action-title">{relatorioAberto.orcamento.nome}</span>
             </div>
           </div>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, color: 'var(--slate-500)', fontSize: 14 }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, color: 'var(--text-muted)', fontSize: 14, background: 'var(--bg-app)' }}>
             <div style={{
               width: 20, height: 20, border: '2px solid var(--brand-300)',
               borderTopColor: 'var(--brand-600)', borderRadius: '50%',
@@ -181,9 +214,9 @@ export default function RelatoriosPage() {
               ← Voltar
             </button>
           </div>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12 }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12, background: 'var(--bg-app)' }}>
             <div style={{ fontSize: 32 }}>⚠</div>
-            <div style={{ color: 'var(--red-600)', fontSize: 14 }}>{erroRel}</div>
+            <div style={{ color: 'var(--red-text)', fontSize: 14 }}>{erroRel}</div>
             <button className="btn btn-ghost btn-sm" onClick={() => verRelatorio(relatorioAberto.orcamento, relatorioAberto.tipo)}>
               Tentar novamente
             </button>
@@ -204,6 +237,7 @@ export default function RelatoriosPage() {
       'material-mao-obra':              'Material vs Mão de Obra',
       'composicoes-abertas':            'Composições Abertas',
       'cronograma-fisico-financeiro':   'Cronograma Físico-Financeiro',
+      'boletim-medicao':                'Boletim de Medição',
     };
 
     if (relatorioAberto.tipo === 'resumo-capitulo') {
@@ -316,6 +350,78 @@ export default function RelatoriosPage() {
       );
     }
 
+    if (relatorioAberto.tipo === 'boletim-medicao') {
+      if (!medicaoDetalheRel) {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+            <style>{RELATORIO_CSS}</style>
+            <div className="rpt-action-bar no-print">
+              <button className="btn btn-ghost btn-sm" onClick={voltarParaLista} style={{ padding: '4px 10px' }}>
+                ← Voltar
+              </button>
+              <div className="rpt-action-center">
+                <span className="rpt-action-title">Boletim de Medição</span>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{relatorioAberto.orcamento.nome}</span>
+              </div>
+            </div>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'var(--bg-app)' }}>
+              <div style={{ maxWidth: 460, background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 12, padding: 32, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                <div style={{ fontSize: 34 }}>📏</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>Nenhuma medição registrada</div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  Este orçamento ainda não possui medições cadastradas. Crie a 1ª Medição na tela de Medições para emitir o boletim oficial.
+                </div>
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={() => navigate(`/medicoes?orcamentoId=${relatorioAberto.orcamento.id}`)}
+                >
+                  Ir para Medições →
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      const seletorMedicao = medicoesRel.length > 1 ? (
+        <select
+          value={medicaoDetalheRel.medicao.id}
+          disabled={loadingMedicaoTroca}
+          onChange={e => trocarMedicaoRelatorio(e.target.value)}
+          style={{
+            padding: '4px 8px',
+            borderRadius: 6,
+            border: '1px solid var(--input-border)',
+            fontSize: 12,
+            color: 'var(--input-text)',
+            background: 'var(--input-bg)',
+            fontFamily: "'DM Sans', sans-serif",
+          }}
+        >
+          {medicoesRel.map(m => (
+            <option key={m.id} value={m.id}>
+              {`${m.numero}ª Medição — ${m.status === 'FECHADA' ? 'Fechada' : 'Aberta'}`}
+            </option>
+          ))}
+        </select>
+      ) : undefined;
+
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+          <style>{PAGE_CSS}</style>
+          {toastEl}
+          <BoletimMedicaoView
+            detalhe={medicaoDetalheRel}
+            versaoSinapi={versaoFormatada}
+            empresa={empresaPerfil}
+            onVoltar={voltarParaLista}
+            onNotificar={mostrarToast}
+            seletorExtra={seletorMedicao}
+          />
+        </div>
+      );
+    }
+
     if (relatorioAberto.tipo !== 'analitico') {
       const tipoLabel = tipoLabels[relatorioAberto.tipo] ?? relatorioAberto.tipo;
       return (
@@ -332,10 +438,10 @@ export default function RelatoriosPage() {
               )}
             </div>
           </div>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, fontSize: 14 }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, fontSize: 14, background: 'var(--bg-app)' }}>
             <div style={{ fontSize: 40 }}>🚧</div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--slate-700)' }}>{tipoLabel}</div>
-            <div style={{ fontSize: 13, color: 'var(--slate-400)' }}>Relatório em construção</div>
+            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-secondary)' }}>{tipoLabel}</div>
+            <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>Relatório em construção</div>
           </div>
         </div>
       );
@@ -389,6 +495,7 @@ export default function RelatoriosPage() {
                 { icon: '⚖️', nome: 'Material vs Mão de Obra', desc: 'Separação de custos por categoria por capítulo',                  tipo: 'material-mao-obra' },
                 { icon: '🔍', nome: 'Composições Abertas',          desc: 'Detalhamento analítico completo de cada item',                                     tipo: 'composicoes-abertas' },
                 { icon: '📅', nome: 'Cronograma Físico-Financeiro', desc: 'Desembolso mensal por capítulo, totais acumulados e Curva S (A4 paisagem)',        tipo: 'cronograma-fisico-financeiro' },
+                { icon: '📏', nome: 'Boletim de Medição',           desc: 'Previsto × realizado, acumulado anterior, valor a receber e saldo (A4 paisagem)', tipo: 'boletim-medicao' },
               ] as { icon: string; nome: string; desc: string; tipo: string }[]).map(rel => (
                 <div key={rel.tipo} className="modal-card">
                   <span className="modal-card-icon">{rel.icon}</span>
@@ -418,7 +525,7 @@ export default function RelatoriosPage() {
           </div>
           <div className="topbar-title">Relatórios</div>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--slate-500)' }}>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
           {!isLoading && `${orcamentos.length} orçamento${orcamentos.length !== 1 ? 's' : ''}`}
         </div>
       </div>
@@ -441,8 +548,8 @@ export default function RelatoriosPage() {
 
       {/* ── Barra de busca ── */}
       <div style={{
-        background: 'white',
-        borderBottom: '1px solid var(--slate-200)',
+        background: 'var(--bg-surface)',
+        borderBottom: '1px solid var(--border-color)',
         padding: '12px 24px',
         flexShrink: 0,
       }}>
@@ -456,7 +563,7 @@ export default function RelatoriosPage() {
       </div>
 
       {/* ── Conteúdo ── */}
-      <div style={{ flex: 1, overflow: 'auto', padding: '0 24px 24px' }}>
+      <div style={{ flex: 1, overflow: 'auto', padding: '0 24px 24px', background: 'var(--bg-app)' }}>
 
         {/* Loading skeleton */}
         {isLoading && (
@@ -475,7 +582,7 @@ export default function RelatoriosPage() {
 
         {/* Erro */}
         {isError && (
-          <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--red-600)', fontSize: 14 }}>
+          <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--red-text)', fontSize: 14 }}>
             Erro ao carregar orçamentos. Verifique se o servidor está rodando.
           </div>
         )}
@@ -484,7 +591,7 @@ export default function RelatoriosPage() {
         {!isLoading && !isError && orcamentos.length === 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 300, gap: 12 }}>
             <div style={{ fontSize: 40 }}>◻</div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--slate-600)' }}>
+            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-secondary)' }}>
               {buscaDebounced ? 'Nenhum orçamento encontrado' : 'Nenhum orçamento cadastrado'}
             </div>
           </div>
@@ -492,22 +599,22 @@ export default function RelatoriosPage() {
 
         {/* Tabela */}
         {!isLoading && !isError && orcamentos.length > 0 && (
-          <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 16, fontSize: 13 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 16, fontSize: 13, background: 'var(--bg-surface)', borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border-color)' }}>
             <thead>
-              <tr style={{ background: 'var(--slate-50)', borderBottom: '2px solid var(--slate-200)' }}>
-                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--slate-500)', letterSpacing: '0.05em', textTransform: 'uppercase', whiteSpace: 'nowrap', width: 110 }}>
+              <tr style={{ background: 'var(--bg-subtle)', borderBottom: '2px solid var(--border-color)' }}>
+                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase', whiteSpace: 'nowrap', width: 110 }}>
                   Nº Orça.
                 </th>
-                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--slate-500)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                   Nome
                 </th>
-                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--slate-500)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                   Cliente
                 </th>
-                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--slate-500)', letterSpacing: '0.05em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
                   Data Mod.
                 </th>
-                <th style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600, fontSize: 11, color: 'var(--slate-500)', letterSpacing: '0.05em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+                <th style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600, fontSize: 11, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
                   Total com BDI
                 </th>
               </tr>
@@ -516,23 +623,23 @@ export default function RelatoriosPage() {
               {orcamentos.map(orc => (
                 <Fragment key={orc.id}>
                   {/* Linha de dados */}
-                  <tr style={{ borderBottom: '1px solid var(--slate-100)' }}>
+                  <tr style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '11px 12px' }}>
                       <span className="rel-numero">{orc.numeroOrcamento ?? '—'}</span>
                     </td>
-                    <td style={{ padding: '11px 12px', fontWeight: 600, color: 'var(--slate-800)' }}>
+                    <td style={{ padding: '11px 12px', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {orc.nome}
                     </td>
-                    <td style={{ padding: '11px 12px', color: 'var(--slate-600)' }}>
-                      {orc.cliente?.nome ?? <span style={{ color: 'var(--slate-400)' }}>—</span>}
+                    <td style={{ padding: '11px 12px', color: 'var(--text-secondary)' }}>
+                      {orc.cliente?.nome ?? <span style={{ color: 'var(--text-faint)' }}>—</span>}
                     </td>
-                    <td style={{ padding: '11px 12px', color: 'var(--slate-500)', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '11px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                       {fmtData(orc.updatedAt)}
                     </td>
                     <td style={{
                       padding: '11px 12px', textAlign: 'right', whiteSpace: 'nowrap',
                       fontFamily: "'DM Mono', monospace", fontWeight: 600,
-                      color: (orc.totalComBdi ?? orc.totalSemBdi) ? 'var(--slate-800)' : 'var(--slate-400)',
+                      color: (orc.totalComBdi ?? orc.totalSemBdi) ? 'var(--text-primary)' : 'var(--text-faint)',
                     }}>
                       {fmtBRL(orc.totalComBdi ?? orc.totalSemBdi)}
                     </td>

@@ -34,7 +34,7 @@ const focusedExtra: React.CSSProperties = {
 const selectExtra: React.CSSProperties = {
   appearance: 'none' as const,
   cursor: 'pointer',
-  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238b5cf6' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,
+  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2336adc6' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,
   backgroundRepeat: 'no-repeat',
   backgroundPosition: 'right 14px center',
   paddingRight: 40,
@@ -118,7 +118,7 @@ export default function NovoOrcamentoPage() {
 
   return (
     <div style={{
-      minHeight: '100vh', background: '#080312',
+      minHeight: '100vh', background: '#071319',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: 24, fontFamily: "'DM Sans', 'Inter', system-ui, sans-serif",
       position: 'relative', overflow: 'hidden',
@@ -131,7 +131,7 @@ export default function NovoOrcamentoPage() {
       <div style={{
         position: 'fixed', top: -180, left: '50%', transform: 'translateX(-50%)',
         width: 700, height: 400,
-        background: 'radial-gradient(ellipse, rgba(91,33,182,0.14) 0%, transparent 70%)',
+        background: 'radial-gradient(ellipse, rgba(5,136,166,0.16) 0%, transparent 70%)',
         pointerEvents: 'none',
       }} />
 
@@ -156,7 +156,7 @@ export default function NovoOrcamentoPage() {
         </button>
 
         <div style={{
-          background: 'linear-gradient(160deg, #0f0a1a 0%, #0d0d18 100%)',
+          background: 'linear-gradient(160deg, #0b1922 0%, #0d1720 100%)',
           border: '1px solid rgba(5,136,166,0.2)', borderRadius: 20, overflow: 'hidden',
           boxShadow: '0 24px 80px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.05)',
         }}>
@@ -205,9 +205,9 @@ export default function NovoOrcamentoPage() {
                 onFocus={() => setFocused('cliente')}
                 onBlur={() => setFocused(null)}
               >
-                <option value="" style={{ background: '#1a1025' }}>— Sem cliente —</option>
+                <option value="" style={{ background: '#0f172a' }}>— Sem cliente —</option>
                 {clientes.map(c => (
-                  <option key={c.id} value={c.id} style={{ background: '#1a1025' }}>{c.nome}</option>
+                  <option key={c.id} value={c.id} style={{ background: '#0f172a' }}>{c.nome}</option>
                 ))}
               </select>
               {clientes.length === 0 && (
@@ -250,8 +250,8 @@ export default function NovoOrcamentoPage() {
 
             {tipoPCI && (
               <div style={{
-                background: 'rgba(5,136,166,0.06)', border: '1px solid rgba(5,136,166,0.15)',
-                borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#7c6fa0', lineHeight: 1.5,
+                background: 'rgba(5,136,166,0.08)', border: '1px solid rgba(5,136,166,0.22)',
+                borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#6cc4d6', lineHeight: 1.5,
               }}>
                 ℹ Os 20 capítulos da planilha PCI da Caixa serão criados automaticamente no orçamento.
               </div>
@@ -269,7 +269,7 @@ export default function NovoOrcamentoPage() {
                   onBlur={() => setFocused(null)}
                 >
                   {ESTADOS.map(uf => (
-                    <option key={uf} value={uf} style={{ background: '#1a1025' }}>{uf}</option>
+                    <option key={uf} value={uf} style={{ background: '#0f172a' }}>{uf}</option>
                   ))}
                 </select>
               </div>

@@ -9,6 +9,12 @@ const {
   UFS,
   validarPacoteSinapi,
 } = require('./pacoteSchema');
+const {
+  localizarCabecalhoAbaSinapi,
+  validarVolumeMinimoSinapi,
+  validarConsistenciaPrecosSinapi,
+  validarSaltoAnomaloSinapiBanco,
+} = require('./sinapiValidador');
 
 // Lock em memória para impedir importações simultâneas
 let importacaoEmAndamento = false;
@@ -33,28 +39,33 @@ function lerAbaComposicao(workbook, nomeAba) {
   const ws = workbook.Sheets[nomeAba];
   if (!ws) throw new Error(`Aba "${nomeAba}" não encontrada no arquivo`);
   const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+  const cabecalho = localizarCabecalhoAbaSinapi(rows, 'COMPOSICOES', nomeAba);
   const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
   for (let r = range.s.r; r <= range.e.r; r++) {
-    const cellRef = XLSX.utils.encode_cell({ r, c: 1 });
+    const cellRef = XLSX.utils.encode_cell({ r, c: cabecalho.colCodigo });
     const cell = ws[cellRef];
     if (cell && cell.f) {
       const match = cell.f.match(/,(\d+)\)$/);
       if (match) {
         if (!rows[r]) rows[r] = [];
-        rows[r][1] = parseInt(match[1], 10);
+        rows[r][cabecalho.colCodigo] = parseInt(match[1], 10);
       }
     }
   }
-  return rows;
+  return { rows, cabecalho };
 }
 
 /**
  * Converte um workbook XLSX oficial da Caixa para o formato orcalivre-sinapi v1.
+ * Aplica as Travas 1 (cabeçalho dinâmico + 27 UFs), 2 (volume mínimo + âncoras) e 3 (consistência desonerado).
  * Lê apenas ISD/ICD (insumos) e CSD/CCD (composições) — nunca sobrescreve com ISE/CSE.
  */
-function converterWorkbookSinapiParaPacote(workbook, mes, ano) {
+function converterWorkbookSinapiParaPacote(workbook, mes, ano, opts = {}) {
   const mesNum = Number(mes);
   const anoNum = Number(ano);
+  const skipMin = process.env.SINAPI_SKIP_MIN_VOLUME === '1';
+  const validarVolumeMinimo = opts.validarVolumeMinimo !== undefined ? opts.validarVolumeMinimo : !skipMin;
+  const validarConsistencia = opts.validarConsistencia !== undefined ? opts.validarConsistencia : !skipMin;
 
   const insumosMap = new Map();
   for (const cfg of [
@@ -62,14 +73,23 @@ function converterWorkbookSinapiParaPacote(workbook, mes, ano) {
     { aba: 'ICD', chave: 'desonerado' },
   ]) {
     const rows = lerAba(workbook, cfg.aba);
-    const dados = rows.slice(10).filter((r) => r && r[0] !== null && r[1] !== null);
+    const cab = localizarCabecalhoAbaSinapi(rows, 'INSUMOS', cfg.aba);
+    const dados = rows
+      .slice(cab.linhaDadosInicio)
+      .filter((r) => r && r[cab.colCodigo] !== null && r[cab.colCodigo] !== undefined);
     for (const row of dados) {
-      const classificacao = row[0] ? String(row[0]).trim() : null;
-      const codigo = String(row[1]).trim();
+      const classificacao =
+        cab.colClassificacao !== -1 && row[cab.colClassificacao]
+          ? String(row[cab.colClassificacao]).trim()
+          : null;
+      const codigo = String(row[cab.colCodigo]).trim();
       if (!codigo) continue;
-      const descricao = row[2] ? String(row[2]).trim() : '';
-      const unidade = row[3] ? String(row[3]).trim() : '';
-      const origemPreco = row[4] ? String(row[4]).trim() : null;
+      const descricao = row[cab.colDescricao] ? String(row[cab.colDescricao]).trim() : '';
+      const unidade = row[cab.colUnidade] ? String(row[cab.colUnidade]).trim() : '';
+      const origemPreco =
+        cab.colOrigem !== -1 && row[cab.colOrigem]
+          ? String(row[cab.colOrigem]).trim()
+          : null;
 
       let ins = insumosMap.get(codigo);
       if (!ins) {
@@ -83,10 +103,10 @@ function converterWorkbookSinapiParaPacote(workbook, mes, ano) {
         };
         insumosMap.set(codigo, ins);
       }
-      for (let j = 0; j < UFS.length; j++) {
-        const preco = toFloat(row[5 + j]);
+      for (const uf of UFS) {
+        const preco = toFloat(row[cab.colsUf[uf]]);
         if (preco === null || preco < 0) continue;
-        ins.precos[cfg.chave][UFS[j]] = preco;
+        ins.precos[cfg.chave][uf] = preco;
       }
     }
   }
@@ -96,14 +116,19 @@ function converterWorkbookSinapiParaPacote(workbook, mes, ano) {
     { aba: 'CSD', chave: 'naoDesonerado' },
     { aba: 'CCD', chave: 'desonerado' },
   ]) {
-    const rows = lerAbaComposicao(workbook, cfg.aba);
-    const dados = rows.slice(10).filter((r) => r && r[0] !== null && r[1] !== null && r[1] !== 0);
+    const { rows, cabecalho: cab } = lerAbaComposicao(workbook, cfg.aba);
+    const dados = rows
+      .slice(cab.linhaDadosInicio)
+      .filter((r) => r && r[cab.colCodigo] !== null && r[cab.colCodigo] !== undefined && r[cab.colCodigo] !== 0);
     for (const row of dados) {
-      const classificacao = row[0] ? String(row[0]).trim() : null;
-      const codigoSinapi = String(row[1]).trim();
+      const classificacao =
+        cab.colClassificacao !== -1 && row[cab.colClassificacao]
+          ? String(row[cab.colClassificacao]).trim()
+          : null;
+      const codigoSinapi = String(row[cab.colCodigo]).trim();
       if (!codigoSinapi || codigoSinapi === '0') continue;
-      const descricao = row[2] ? String(row[2]).trim() : '';
-      const unidade = row[3] ? String(row[3]).trim() : '';
+      const descricao = row[cab.colDescricao] ? String(row[cab.colDescricao]).trim() : '';
+      const unidade = row[cab.colUnidade] ? String(row[cab.colUnidade]).trim() : '';
 
       let comp = composicoesMap.get(codigoSinapi);
       if (!comp) {
@@ -117,24 +142,35 @@ function converterWorkbookSinapiParaPacote(workbook, mes, ano) {
         };
         composicoesMap.set(codigoSinapi, comp);
       }
-      for (let j = 0; j < UFS.length; j++) {
-        const preco = toFloat(row[4 + j * 2]);
+      for (const uf of UFS) {
+        const preco = toFloat(row[cab.colsUf[uf]]);
         if (preco === null || preco <= 0) continue;
-        comp.precos[cfg.chave][UFS[j]] = preco;
+        comp.precos[cfg.chave][uf] = preco;
       }
     }
   }
 
   const rowsAnalitico = lerAba(workbook, 'Analítico');
-  const dadosAnalitico = rowsAnalitico.slice(10).filter((r) => r && r[0] !== null);
+  const cabAn = localizarCabecalhoAbaSinapi(rowsAnalitico, 'ANALITICO', 'Analítico');
+  const dadosAnalitico = rowsAnalitico
+    .slice(cabAn.linhaDadosInicio)
+    .filter((r) => r && r.some((c) => c !== null && c !== undefined));
   let compAtual = null;
   for (const row of dadosAnalitico) {
-    const codigoComp = row[1] !== null ? String(row[1]).trim() : null;
-    const itemTipo = row[2] ? String(row[2]).trim() : null;
-    const itemCodigo = row[3] !== null ? String(row[3]).trim() : null;
-    const itemDescricao = row[4] ? String(row[4]).trim() : '';
-    const unidade = row[5] ? String(row[5]).trim() : '';
-    const coeficiente = toFloat(row[6]);
+    const codigoComp = row[cabAn.colCompCodigo] !== null && row[cabAn.colCompCodigo] !== undefined
+      ? String(row[cabAn.colCompCodigo]).trim()
+      : null;
+    const itemTipo = row[cabAn.colItemTipo] ? String(row[cabAn.colItemTipo]).trim() : null;
+    const itemCodigo = row[cabAn.colItemCodigo] !== null && row[cabAn.colItemCodigo] !== undefined
+      ? String(row[cabAn.colItemCodigo]).trim()
+      : null;
+    const itemDescricao = cabAn.colDescricao !== -1 && row[cabAn.colDescricao]
+      ? String(row[cabAn.colDescricao]).trim()
+      : '';
+    const unidade = cabAn.colUnidade !== -1 && row[cabAn.colUnidade]
+      ? String(row[cabAn.colUnidade]).trim()
+      : '';
+    const coeficiente = toFloat(row[cabAn.colCoeficiente]);
 
     if (!itemTipo && codigoComp) {
       compAtual = composicoesMap.get(codigoComp) || null;
@@ -160,7 +196,22 @@ function converterWorkbookSinapiParaPacote(workbook, mes, ano) {
   if (!validacao.valido) {
     throw new Error(`Planilha SINAPI gerou pacote inválido: ${validacao.erros.slice(0, 5).join('; ')}`);
   }
-  return validacao.pacoteNormalizado;
+
+  const normalizado = validacao.pacoteNormalizado;
+  if (validarVolumeMinimo) {
+    const resVol = validarVolumeMinimoSinapi(normalizado);
+    if (!resVol.ok) {
+      throw new Error(`Trava SINAPI (Volume Mínimo) falhou: ${resVol.erros.join('; ')}`);
+    }
+  }
+  if (validarConsistencia) {
+    const resCons = validarConsistenciaPrecosSinapi(normalizado);
+    if (!resCons.ok) {
+      throw new Error(`Trava SINAPI (Consistência de Preços) falhou: ${resCons.erros.slice(0, 5).join('; ')}`);
+    }
+  }
+
+  return normalizado;
 }
 
 // ─── Helpers SQL Bulk (SQLite + PostgreSQL) ──────────────────────────────────
@@ -216,7 +267,11 @@ async function executarGruposEmTransacao(prisma, chunks, fnExecChunk, { chunksPo
  * Importa um pacote orcalivre-sinapi v1 validado usando bulk multi-row
  * INSERT ... ON CONFLICT DO UPDATE (compatível com SQLite e PostgreSQL).
  */
-async function importarPacoteSinapi(prisma, pacoteRaw, { onProgress, origemObservacao } = {}) {
+async function importarPacoteSinapi(
+  prisma,
+  pacoteRaw,
+  { onProgress, origemObservacao, validarSaltoVsBanco = true } = {}
+) {
   if (importacaoEmAndamento) {
     const err = new Error('Já existe uma importação SINAPI em andamento. Aguarde a conclusão.');
     err.status = 409;
@@ -233,18 +288,31 @@ async function importarPacoteSinapi(prisma, pacoteRaw, { onProgress, origemObser
 
   const pacote = validacao.pacoteNormalizado;
   const { mes, ano } = pacote.referencia;
-  const sqlite = config.isSqlite();
-  const emitir = (percentual, mensagem) => {
-    if (typeof onProgress === 'function') {
-      onProgress(percentual, mensagem);
-    }
-  };
 
+  // Adquire lock ANTES de qualquer await assíncrono (evita race condition em chamadas simultâneas)
   importacaoEmAndamento = true;
   const inicio = Date.now();
   let versaoId = null;
 
   try {
+    // Trava 4 — Detector de Salto Anômalo vs. Versão Ativa no Banco (fail-closed antes de gravar)
+    if (validarSaltoVsBanco) {
+      const resSalto = await validarSaltoAnomaloSinapiBanco(prisma, pacote);
+      if (!resSalto.ok) {
+        const err = new Error(resSalto.erro);
+        err.status = 422;
+        err.saltoMediano = resSalto.medianaAbs;
+        throw err;
+      }
+    }
+
+    const sqlite = config.isSqlite();
+    const emitir = (percentual, mensagem) => {
+      if (typeof onProgress === 'function') {
+        onProgress(percentual, mensagem);
+      }
+    };
+
     // 1. Registrar/atualizar versão como PROCESSANDO
     const versaoExistente = await prisma.sinapiAtualizacao.findFirst({
       where: { estado: 'NACIONAL', mesReferencia: mes, anoReferencia: ano },

@@ -9,6 +9,8 @@ import type {
   ProjetoPadrao,
   CubManualItemInput,
   ReleaseCubItem,
+  StatusBaseHistoricaCub,
+  SincronizacaoCubProgresso,
 } from '../types/cub';
 
 // ─── Constantes ───────────────────────────────────────────────
@@ -25,9 +27,9 @@ const MESES = [
 ];
 
 const inputCls =
-  'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 ' +
+  'w-full rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-gray-800 dark:text-slate-100 ' +
   'focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 ' +
-  'disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed';
+  'disabled:bg-gray-50 dark:disabled:bg-slate-800 disabled:text-gray-400 disabled:cursor-not-allowed';
 
 // ─── Toast ────────────────────────────────────────────────────
 
@@ -130,7 +132,7 @@ function SecaoPacoteCub({ onImportado, toast }: SecaoPacoteCubProps) {
 
   return (
     <div className="px-6 py-5 space-y-5">
-      <div className="rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-xs text-cyan-900 leading-relaxed">
+      <div className="rounded-xl border border-cyan-200 dark:border-cyan-800/60 bg-cyan-50 dark:bg-cyan-950/35 px-4 py-3 text-xs text-cyan-900 dark:text-cyan-200 leading-relaxed">
         <strong>Formato aberto recomendado:</strong> importe um arquivo{' '}
         <code className="font-mono font-semibold">cub.json</code> ou{' '}
         <code className="font-mono font-semibold">cub.json.gz</code> no padrão{' '}
@@ -138,13 +140,13 @@ function SecaoPacoteCub({ onImportado, toast }: SecaoPacoteCubProps) {
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-gray-700">Pacote CUB (.json ou .json.gz)</label>
+        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Pacote CUB (.json ou .json.gz)</label>
         <label
           className={[
             'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors',
             arquivo
-              ? 'border-cyan-500 bg-cyan-50'
-              : 'border-gray-300 bg-gray-50 hover:border-cyan-500 hover:bg-cyan-50',
+              ? 'border-cyan-500 bg-cyan-50 dark:bg-cyan-950/35'
+              : 'border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/60 hover:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-cyan-950/30',
             importando ? 'pointer-events-none opacity-60' : '',
           ].join(' ')}
         >
@@ -158,14 +160,14 @@ function SecaoPacoteCub({ onImportado, toast }: SecaoPacoteCubProps) {
           {arquivo ? (
             <>
               <span className="text-2xl">📦</span>
-              <span className="text-sm font-medium text-cyan-900">{arquivo.name}</span>
-              <span className="text-xs text-cyan-700">{(arquivo.size / 1024).toFixed(1)} KB — clique para trocar</span>
+              <span className="text-sm font-medium text-cyan-900 dark:text-cyan-200">{arquivo.name}</span>
+              <span className="text-xs text-cyan-700 dark:text-cyan-300">{(arquivo.size / 1024).toFixed(1)} KB — clique para trocar</span>
             </>
           ) : (
             <>
               <span className="text-2xl">📦</span>
-              <span className="text-sm font-medium text-gray-700">Clique para selecionar o pacote CUB</span>
-              <span className="text-xs text-gray-400">Arquivos .json ou .json.gz — máx. 20 MB</span>
+              <span className="text-sm font-medium text-gray-700 dark:text-slate-200">Clique para selecionar o pacote CUB</span>
+              <span className="text-xs text-gray-400 dark:text-slate-500">Arquivos .json ou .json.gz — máx. 20 MB</span>
             </>
           )}
         </label>
@@ -188,12 +190,12 @@ function SecaoPacoteCub({ onImportado, toast }: SecaoPacoteCubProps) {
       </div>
 
       {resumo && (
-        <div className="rounded-xl border border-green-200 bg-green-50 p-4 space-y-2">
-          <div className="text-sm font-semibold text-green-800">
+        <div className="rounded-xl border border-green-200 dark:border-green-800/60 bg-green-50 dark:bg-green-950/35 p-4 space-y-2">
+          <div className="text-sm font-semibold text-green-800 dark:text-green-300">
             Importação concluída — {resumo.inseridos} inseridos, {resumo.atualizados} atualizados
             {resumo.ignorados > 0 ? `, ${resumo.ignorados} ignorados` : ''}
           </div>
-          <div className="divide-y divide-green-100 text-xs text-green-900">
+          <div className="divide-y divide-green-100 dark:divide-green-900/50 text-xs text-green-900 dark:text-green-200">
             {resumo.tabelas.map((t, i) => (
               <div key={i} className="flex items-center justify-between py-1">
                 <span className="font-medium">
@@ -360,26 +362,26 @@ function SecaoManual({ alvo, onSalvo, toast }: SecaoManualProps) {
 
   return (
     <div className="px-6 py-5 space-y-5">
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 leading-relaxed">
+      <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
         <strong>Fallback manual definitivo:</strong> use esta grade para cadastrar ou corrigir valores CUB diretamente caso o PDF de algum Sinduscon mude de layout. Linhas vazias ou zeradas são ignoradas ao salvar.
       </div>
 
       {/* Filtros UF / Mês / Ano / Modalidade */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">Estado (UF)</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Estado (UF)</label>
           <select value={estado} onChange={e => setEstado(e.target.value)} disabled={salvando} className={inputCls}>
             {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">Mês</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Mês</label>
           <select value={mes} onChange={e => setMes(parseInt(e.target.value, 10))} disabled={salvando} className={inputCls}>
             {MESES.map((nome, i) => <option key={i + 1} value={i + 1}>{nome}</option>)}
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">Ano</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Ano</label>
           <input
             type="number"
             min={2000}
@@ -391,8 +393,8 @@ function SecaoManual({ alvo, onSalvo, toast }: SecaoManualProps) {
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">Modalidade</label>
-          <div className="flex rounded-lg border border-gray-200 p-1 bg-gray-50 gap-1 h-[38px]">
+          <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Modalidade</label>
+          <div className="flex rounded-lg border border-gray-200 dark:border-slate-700 p-1 bg-gray-50 dark:bg-slate-800 gap-1 h-[38px]">
             {[{ value: false, label: 'Sem des.' }, { value: true, label: 'Com des.' }].map(op => (
               <button
                 key={String(op.value)}
@@ -402,8 +404,8 @@ function SecaoManual({ alvo, onSalvo, toast }: SecaoManualProps) {
                 className={[
                   'flex-1 rounded-md text-xs font-medium transition-all duration-150',
                   desonerado === op.value
-                    ? 'bg-white text-cyan-800 shadow-sm border border-cyan-200'
-                    : 'text-gray-500 hover:text-gray-700',
+                    ? 'bg-white dark:bg-slate-900 text-cyan-800 dark:text-cyan-300 shadow-sm border border-cyan-200 dark:border-cyan-700/60'
+                    : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200',
                 ].join(' ')}
               >
                 {op.label}
@@ -413,7 +415,7 @@ function SecaoManual({ alvo, onSalvo, toast }: SecaoManualProps) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-gray-500">
+      <div className="flex items-center justify-between text-xs text-gray-500 dark:text-slate-400">
         <span>
           {carregando
             ? 'Carregando valores existentes…'
@@ -421,14 +423,14 @@ function SecaoManual({ alvo, onSalvo, toast }: SecaoManualProps) {
               ? `${encontrados} projeto(s) já cadastrado(s) para ${estado} ${String(mes).padStart(2, '0')}/${ano} (${desonerado ? 'com' : 'sem'} desoneração).`
               : `Nenhum valor cadastrado ainda para ${estado} ${String(mes).padStart(2, '0')}/${ano} (${desonerado ? 'com' : 'sem'} desoneração).`}
         </span>
-        <span className="font-medium text-gray-700">{totalPreenchidos} / {projetos.length} preenchido(s)</span>
+        <span className="font-medium text-gray-700 dark:text-slate-200">{totalPreenchidos} / {projetos.length} preenchido(s)</span>
       </div>
 
       {/* Grade editável */}
-      <div className="overflow-x-auto rounded-xl border border-gray-200">
+      <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-slate-700">
         <table className="w-full text-xs">
           <thead>
-            <tr className="border-b border-gray-200 bg-gray-50 text-gray-600">
+            <tr className="border-b border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-600 dark:text-slate-300">
               <th className="py-2.5 px-3 text-left font-semibold">Código</th>
               <th className="py-2.5 px-2 text-left font-semibold">Projeto-Padrão</th>
               <th className="py-2.5 px-2 text-right font-semibold">Materiais</th>
@@ -438,15 +440,15 @@ function SecaoManual({ alvo, onSalvo, toast }: SecaoManualProps) {
               <th className="py-2.5 px-3 text-right font-semibold">Total (R$/m²)</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
             {projetos.map(p => {
               const l = linhas[p.codigo] ?? LINHA_VAZIA;
               const total = calcularTotalLinha(l);
               const invalido = Number.isNaN(total);
               return (
-                <tr key={p.codigo} className="hover:bg-gray-50">
-                  <td className="py-1.5 px-3 font-mono font-bold text-cyan-800 whitespace-nowrap">{p.codigo}</td>
-                  <td className="py-1.5 px-2 text-gray-600 max-w-[180px] truncate" title={p.nome}>{p.nome}</td>
+                <tr key={p.codigo} className="hover:bg-gray-50 dark:hover:bg-slate-800/50">
+                  <td className="py-1.5 px-3 font-mono font-bold text-cyan-800 dark:text-cyan-400 whitespace-nowrap">{p.codigo}</td>
+                  <td className="py-1.5 px-2 text-gray-600 dark:text-slate-300 max-w-[180px] truncate" title={p.nome}>{p.nome}</td>
                   {(['materiais', 'maoDeObra', 'despesasAdministrativas', 'equipamentos'] as Array<keyof LinhaManual>).map(campo => (
                     <td key={campo} className="py-1.5 px-1.5">
                       <input
@@ -456,11 +458,11 @@ function SecaoManual({ alvo, onSalvo, toast }: SecaoManualProps) {
                         value={l[campo]}
                         disabled={salvando || carregando}
                         onChange={e => atualizarCampo(p.codigo, campo, e.target.value)}
-                        className="w-24 rounded-md border border-gray-200 px-2 py-1 text-right font-mono text-xs text-gray-800 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                        className="w-24 rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-right font-mono text-xs text-gray-800 dark:text-slate-100 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                       />
                     </td>
                   ))}
-                  <td className={`py-1.5 px-3 text-right font-mono font-semibold whitespace-nowrap ${invalido ? 'text-red-600' : total > 0 ? 'text-gray-900' : 'text-gray-300'}`}>
+                  <td className={`py-1.5 px-3 text-right font-mono font-semibold whitespace-nowrap ${invalido ? 'text-red-600 dark:text-red-400' : total > 0 ? 'text-gray-900 dark:text-slate-100' : 'text-gray-300 dark:text-slate-600'}`}>
                     {invalido ? 'Inválido' : fmtBRL(total)}
                   </td>
                 </tr>
@@ -577,13 +579,13 @@ function SecaoUploadPDF({ onImportado, toast }: SecaoUploadPDFProps) {
     <div className="px-6 py-5 space-y-5">
       {/* File picker */}
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-gray-700">Arquivo PDF (Relatório 5)</label>
+        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Arquivo PDF (Relatório 5)</label>
         <label
           className={[
             'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors',
             arquivo
-              ? 'border-brand-400 bg-brand-50'
-              : 'border-gray-300 bg-gray-50 hover:border-brand-400 hover:bg-brand-50',
+              ? 'border-brand-400 bg-brand-50 dark:bg-brand-900/30'
+              : 'border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/60 hover:border-brand-400 hover:bg-brand-50 dark:hover:bg-brand-900/25',
             importando ? 'pointer-events-none opacity-60' : '',
           ].join(' ')}
         >
@@ -599,16 +601,16 @@ function SecaoUploadPDF({ onImportado, toast }: SecaoUploadPDFProps) {
               <svg className="h-8 w-8 text-brand-500" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />
               </svg>
-              <span className="text-sm font-medium text-brand-700">{arquivo.name}</span>
-              <span className="text-xs text-brand-500">{(arquivo.size / 1024).toFixed(0)} KB — clique para trocar</span>
+              <span className="text-sm font-medium text-brand-700 dark:text-brand-300">{arquivo.name}</span>
+              <span className="text-xs text-brand-500 dark:text-brand-400">{(arquivo.size / 1024).toFixed(0)} KB — clique para trocar</span>
             </>
           ) : (
             <>
               <svg className="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
               </svg>
-              <span className="text-sm font-medium text-gray-700">Clique para selecionar o PDF</span>
-              <span className="text-xs text-gray-400">Relatório 5 — máx. 20 MB</span>
+              <span className="text-sm font-medium text-gray-700 dark:text-slate-200">Clique para selecionar o PDF</span>
+              <span className="text-xs text-gray-400 dark:text-slate-500">Relatório 5 — máx. 20 MB</span>
             </>
           )}
         </label>
@@ -617,24 +619,24 @@ function SecaoUploadPDF({ onImportado, toast }: SecaoUploadPDFProps) {
       {/* Grade de metadados */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">Estado (UF)</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Estado (UF)</label>
           <select value={form.estado} onChange={e => setField('estado', e.target.value)} disabled={importando} className={inputCls}>
             {UFS.map(uf => <option key={uf} value={uf}>{uf}</option>)}
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">Mês</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Mês</label>
           <select value={form.mes} onChange={e => setField('mes', parseInt(e.target.value, 10))} disabled={importando} className={inputCls}>
             {MESES.map((nome, i) => <option key={i + 1} value={i + 1}>{nome}</option>)}
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">Ano</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Ano</label>
           <input type="number" min={2020} max={2099} value={form.ano} onChange={e => setField('ano', parseInt(e.target.value, 10))} disabled={importando} className={inputCls} />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">Modalidade</label>
-          <div className="flex rounded-lg border border-gray-200 p-1 bg-gray-50 gap-1 h-[38px]">
+          <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Modalidade</label>
+          <div className="flex rounded-lg border border-gray-200 dark:border-slate-700 p-1 bg-gray-50 dark:bg-slate-800 gap-1 h-[38px]">
             {[{ value: false, label: 'Sem des.' }, { value: true, label: 'Com des.' }].map(op => (
               <button
                 key={String(op.value)}
@@ -644,8 +646,8 @@ function SecaoUploadPDF({ onImportado, toast }: SecaoUploadPDFProps) {
                 className={[
                   'flex-1 rounded-md text-xs font-medium transition-all duration-150',
                   form.desonerado === op.value
-                    ? 'bg-white text-brand-700 shadow-sm border border-brand-200'
-                    : 'text-gray-500 hover:text-gray-700',
+                    ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm border border-brand-200 dark:border-brand-700/60'
+                    : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200',
                 ].join(' ')}
               >
                 {op.label}
@@ -694,30 +696,30 @@ function SecaoUploadPDF({ onImportado, toast }: SecaoUploadPDFProps) {
 
       {/* Modal de divergência entre PDF e metadados informados */}
       {divModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-transparent dark:border-slate-700 shadow-xl p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="flex-shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-amber-100">
-                <svg className="h-5 w-5 text-amber-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <div className="flex-shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60">
+                <svg className="h-5 w-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
                 </svg>
               </div>
               <div>
-                <h3 className="text-base font-semibold text-gray-900">Divergência detectada no PDF</h3>
-                <p className="mt-1 text-sm text-gray-600">{divModal.mensagem}</p>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-slate-100">Divergência detectada no PDF</h3>
+                <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">{divModal.mensagem}</p>
               </div>
             </div>
 
-            <div className="rounded-xl border border-gray-200 bg-gray-50 text-sm divide-y divide-gray-200">
+            <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/70 text-sm divide-y divide-gray-200 dark:divide-slate-700">
               <div className="flex gap-4 px-4 py-2.5">
-                <span className="w-28 text-gray-500">PDF contém</span>
-                <span className="font-medium text-gray-800">
+                <span className="w-28 text-gray-500 dark:text-slate-400">PDF contém</span>
+                <span className="font-medium text-gray-800 dark:text-slate-100">
                   {divModal.detectado.estado} / {divModal.detectado.desonerado ? 'Com desoneração' : 'Sem desoneração'}
                 </span>
               </div>
               <div className="flex gap-4 px-4 py-2.5">
-                <span className="w-28 text-gray-500">Selecionado</span>
-                <span className="font-medium text-gray-800">
+                <span className="w-28 text-gray-500 dark:text-slate-400">Selecionado</span>
+                <span className="font-medium text-gray-800 dark:text-slate-100">
                   {divModal.informado.estado} / {divModal.informado.desonerado ? 'Com desoneração' : 'Sem desoneração'}
                 </span>
               </div>
@@ -727,7 +729,7 @@ function SecaoUploadPDF({ onImportado, toast }: SecaoUploadPDFProps) {
               <button
                 type="button"
                 onClick={() => setDivModal(null)}
-                className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                className="flex-1 rounded-xl border border-gray-300 dark:border-slate-700 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
               >
                 Cancelar
               </button>
@@ -817,7 +819,7 @@ function SecaoImportacao({ onImportado, toast, inCard = false }: SecaoImportacao
     <div className="px-6 py-5 space-y-5">
         {/* Textarea */}
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">
+          <label className="text-sm font-medium text-gray-700 dark:text-slate-300">
             Conteúdo do Relatório 5
           </label>
           <textarea
@@ -828,7 +830,7 @@ function SecaoImportacao({ onImportado, toast, inCard = false }: SecaoImportacao
             disabled={importando}
             className={`${inputCls} resize-y font-mono text-xs leading-relaxed`}
           />
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-gray-400 dark:text-slate-500">
             {form.conteudo.trim() ? `${form.conteudo.trim().split('\n').length} linhas` : 'Campo obrigatório'}
           </p>
         </div>
@@ -837,7 +839,7 @@ function SecaoImportacao({ onImportado, toast, inCard = false }: SecaoImportacao
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {/* Estado */}
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-gray-700">Estado (UF)</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Estado (UF)</label>
             <select
               value={form.estado}
               onChange={e => setField('estado', e.target.value)}
@@ -852,7 +854,7 @@ function SecaoImportacao({ onImportado, toast, inCard = false }: SecaoImportacao
 
           {/* Mês */}
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-gray-700">Mês</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Mês</label>
             <select
               value={form.mes}
               onChange={e => setField('mes', parseInt(e.target.value, 10))}
@@ -867,7 +869,7 @@ function SecaoImportacao({ onImportado, toast, inCard = false }: SecaoImportacao
 
           {/* Ano */}
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-gray-700">Ano</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Ano</label>
             <input
               type="number"
               min={2020}
@@ -881,8 +883,8 @@ function SecaoImportacao({ onImportado, toast, inCard = false }: SecaoImportacao
 
           {/* Modalidade */}
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-gray-700">Modalidade</label>
-            <div className="flex rounded-lg border border-gray-200 p-1 bg-gray-50 gap-1 h-[38px]">
+            <label className="text-sm font-medium text-gray-700 dark:text-slate-300">Modalidade</label>
+            <div className="flex rounded-lg border border-gray-200 dark:border-slate-700 p-1 bg-gray-50 dark:bg-slate-800 gap-1 h-[38px]">
               {[
                 { value: false, label: 'Sem des.' },
                 { value: true,  label: 'Com des.' },
@@ -895,8 +897,8 @@ function SecaoImportacao({ onImportado, toast, inCard = false }: SecaoImportacao
                   className={[
                     'flex-1 rounded-md text-xs font-medium transition-all duration-150',
                     form.desonerado === op.value
-                      ? 'bg-white text-brand-700 shadow-sm border border-brand-200'
-                      : 'text-gray-500 hover:text-gray-700',
+                      ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm border border-brand-200 dark:border-brand-700/60'
+                      : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200',
                   ].join(' ')}
                 >
                   {op.label}
@@ -946,12 +948,12 @@ function SecaoImportacao({ onImportado, toast, inCard = false }: SecaoImportacao
   );
 
   return inCard ? inner : (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-      <div className="border-b border-gray-100 px-6 py-4">
-        <h2 className="text-base font-semibold text-gray-800">Upload de Relatório CUB</h2>
-        <p className="mt-0.5 text-xs text-gray-500">
+    <div className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div className="border-b border-gray-100 dark:border-slate-800 px-6 py-4">
+        <h2 className="text-base font-semibold text-gray-800 dark:text-slate-100">Upload de Relatório CUB</h2>
+        <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
           Cole o texto do Relatório 5 do{' '}
-          <span className="font-medium text-gray-700">cub.org.br</span>{' '}
+          <span className="font-medium text-gray-700 dark:text-slate-200">cub.org.br</span>{' '}
           e configure os metadados antes de importar.
         </p>
       </div>
@@ -1017,11 +1019,11 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
 
   return (
     <>
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+      <div className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800 px-6 py-4">
           <div>
-            <h2 className="text-base font-semibold text-gray-800">Dados Disponíveis no Banco</h2>
-            <p className="mt-0.5 text-xs text-gray-500">
+            <h2 className="text-base font-semibold text-gray-800 dark:text-slate-100">Dados Disponíveis no Banco</h2>
+            <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
               {dados.length > 0
                 ? `${dados.length} combinação${dados.length !== 1 ? 'ões' : ''} de estado/período/modalidade`
                 : 'Nenhum dado importado ainda'}
@@ -1033,7 +1035,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
                 type="button"
                 onClick={onExportar}
                 disabled={exportando}
-                className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:border-cyan-400 hover:bg-cyan-50 hover:text-cyan-800 disabled:opacity-50 transition-colors"
+                className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:border-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-950/40 hover:text-cyan-800 dark:hover:text-cyan-300 disabled:opacity-50 transition-colors"
               >
                 {exportando ? 'Exportando…' : '↓ Exportar cub.json'}
               </button>
@@ -1049,7 +1051,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
 
         {dados.length === 0 && !carregando ? (
           <div className="px-6 py-10 text-center">
-            <p className="text-sm text-gray-400 italic">
+            <p className="text-sm text-gray-400 dark:text-slate-500 italic">
               Nenhum dado CUB importado. Use o formulário acima para importar o primeiro relatório.
             </p>
           </div>
@@ -1057,7 +1059,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50 text-xs text-gray-500">
+                <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/70 text-xs text-gray-500 dark:text-slate-400">
                   <th className="py-3 pl-6 pr-4 text-left font-semibold uppercase tracking-wide">Estado</th>
                   <th className="py-3 px-4 text-left font-semibold uppercase tracking-wide">Período</th>
                   <th className="py-3 px-4 text-left font-semibold uppercase tracking-wide">Modalidade</th>
@@ -1065,28 +1067,28 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
                   <th className="py-3 pl-4 pr-6 text-right font-semibold uppercase tracking-wide">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
                 {dados.map((d, i) => (
-                  <tr key={i} className="hover:bg-gray-50 transition-colors">
+                  <tr key={i} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="py-3 pl-6 pr-4">
-                      <span className="inline-flex items-center justify-center w-9 h-7 rounded-md bg-brand-50 font-mono text-xs font-bold text-brand-700">
+                      <span className="inline-flex items-center justify-center w-9 h-7 rounded-md bg-brand-50 dark:bg-brand-900/40 font-mono text-xs font-bold text-brand-700 dark:text-brand-300">
                         {d.estado}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-gray-700">{fmtPeriodo(d.mesReferencia)}</td>
+                    <td className="py-3 px-4 text-gray-700 dark:text-slate-200">{fmtPeriodo(d.mesReferencia)}</td>
                     <td className="py-3 px-4">
                       <span
                         className={[
                           'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
                           d.desonerado
-                            ? 'bg-cyan-100 text-cyan-700'
-                            : 'bg-gray-100 text-gray-600',
+                            ? 'bg-cyan-100 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300'
+                            : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300',
                         ].join(' ')}
                       >
                         {d.desonerado ? 'Com desoneração' : 'Sem desoneração'}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-gray-800 font-medium">
+                    <td className="py-3 px-4 text-right font-mono text-gray-800 dark:text-slate-100 font-medium">
                       {d.totalProjetos}
                     </td>
                     <td className="py-3 pl-4 pr-6">
@@ -1096,7 +1098,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
                           type="button"
                           title="Editar manualmente"
                           onClick={() => onEditar(d)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-cyan-50 hover:text-cyan-700 transition-colors"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-cyan-50 dark:hover:bg-cyan-950/50 hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors"
                         >
                           <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
@@ -1107,7 +1109,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
                           type="button"
                           title="Ver PDF"
                           onClick={() => handleVerPdf(d)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-brand-50 hover:text-brand-600 transition-colors"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-brand-50 dark:hover:bg-brand-900/40 hover:text-brand-600 dark:hover:text-brand-300 transition-colors"
                         >
                           <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
@@ -1119,7 +1121,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
                           type="button"
                           title="Excluir registros"
                           onClick={() => setDeleteTarget(d)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400 transition-colors"
                         >
                           <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
@@ -1137,17 +1139,17 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
 
       {/* Modal de confirmação de exclusão */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-transparent dark:border-slate-700 shadow-xl p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="flex-shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
-                <svg className="h-5 w-5 text-red-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <div className="flex-shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-950/60">
+                <svg className="h-5 w-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
                 </svg>
               </div>
               <div>
-                <h3 className="text-base font-semibold text-gray-900">Confirmar exclusão</h3>
-                <p className="mt-1 text-sm text-gray-600">
+                <h3 className="text-base font-semibold text-gray-900 dark:text-slate-100">Confirmar exclusão</h3>
+                <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
                   Tem certeza que deseja excluir os dados de{' '}
                   <strong>{deleteTarget.estado}</strong> /{' '}
                   {fmtPeriodo(deleteTarget.mesReferencia)} /{' '}
@@ -1161,7 +1163,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={deletando}
-                className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                className="flex-1 rounded-xl border border-gray-300 dark:border-slate-700 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
               >
                 Cancelar
               </button>
@@ -1204,6 +1206,12 @@ export default function AdminCub() {
   const [erroReleases, setErroReleases] = useState<string | null>(null);
   const [baixandoUrl, setBaixandoUrl] = useState<string | null>(null);
 
+  // Base Histórica CUB & 29 Insumos (2008–Atual)
+  const [statusHistorico, setStatusHistorico] = useState<StatusBaseHistoricaCub | null>(null);
+  const [verificandoHistorico, setVerificandoHistorico] = useState(false);
+  const [sincronizando, setSincronizando] = useState(false);
+  const [progressoSync, setProgressoSync] = useState<SincronizacaoCubProgresso | null>(null);
+
   const { toasts, toast }           = useToast();
 
   const carregarDados = useCallback(async () => {
@@ -1215,6 +1223,18 @@ export default function AdminCub() {
       // falha silenciosa — tabela mostra vazia
     } finally {
       setCarregando(false);
+    }
+  }, []);
+
+  const carregarStatusHistorico = useCallback(async (refresh = false) => {
+    setVerificandoHistorico(true);
+    try {
+      const res = await cubApi.statusBaseHistorica(refresh);
+      setStatusHistorico(res);
+    } catch {
+      // silencioso
+    } finally {
+      setVerificandoHistorico(false);
     }
   }, []);
 
@@ -1239,7 +1259,29 @@ export default function AdminCub() {
   useEffect(() => {
     carregarDados();
     carregarReleases(false);
-  }, [carregarDados, carregarReleases]);
+    carregarStatusHistorico(false);
+  }, [carregarDados, carregarReleases, carregarStatusHistorico]);
+
+  async function handleSincronizarBaseHistorica(modo: 'auto' | 'completo' = 'auto') {
+    setSincronizando(true);
+    setProgressoSync({ etapa: 'iniciando', percentual: 1, mensagem: 'Iniciando sincronização...' });
+    try {
+      const res = await cubApi.sincronizarBaseHistorica({
+        modo,
+        onProgress: (p) => setProgressoSync(p),
+      });
+      toast(
+        `Base histórica atualizada (${res.modo}): CUB +${res.cub.inseridos}/↺${res.cub.atualizados} · Insumos +${res.insumos.inseridos}/↺${res.insumos.atualizados}.`,
+        'success'
+      );
+      await Promise.all([carregarDados(), carregarStatusHistorico(false)]);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Erro ao sincronizar base histórica CUB.', 'error');
+    } finally {
+      setSincronizando(false);
+      setTimeout(() => setProgressoSync(null), 1500);
+    }
+  }
 
   async function handleBaixarRelease(rel: ReleaseCubItem) {
     setBaixandoUrl(rel.downloadUrl);
@@ -1301,7 +1343,7 @@ export default function AdminCub() {
   const releaseMaisRecente = releases[0] ?? null;
 
   return (
-    <div className="min-h-full bg-gray-50 flex flex-col">
+    <div className="min-h-full bg-gray-50 dark:bg-slate-950 flex flex-col">
       {/* Topbar padrão */}
       <div className="topbar">
         <div className="topbar-left">
@@ -1312,14 +1354,132 @@ export default function AdminCub() {
           <div className="topbar-title">Admin CUB</div>
         </div>
         <div className="topbar-actions">
-          <span className="text-xs text-slate-500">GitHub Releases · Relatório 5 · Pacotes · Manual</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">GitHub Releases · Relatório 5 · Pacotes · Manual</span>
         </div>
       </div>
 
       <div className="w-full mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
 
+        {/* Card em destaque — Base Histórica CUB & 29 Insumos (2008–Atual) */}
+        <div className="rounded-2xl border border-cyan-300 dark:border-cyan-800/60 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 text-white"
+            style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
+          >
+            <div>
+              <h2 className="text-sm font-bold">Base Histórica CUB & 29 Insumos (2008–Atual)</h2>
+              <p className="text-xs text-white/80">
+                Sincronização 1-clique com a Release oficial <code className="font-mono">dados-cub</code> (4 parcelas + Lote Básico ABNT NBR 12721)
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => carregarStatusHistorico(true)}
+              disabled={verificandoHistorico || sincronizando}
+              className="rounded-lg border border-white/40 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/25 disabled:opacity-50 transition-colors"
+            >
+              {verificandoHistorico ? 'Verificando…' : '↺ Verificar'}
+            </button>
+          </div>
+          <div className="px-6 py-4 space-y-3">
+            {statusHistorico ? (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/70 px-3 py-2">
+                    <div className="text-gray-500 dark:text-slate-400">Registros CUB</div>
+                    <div className="font-bold text-gray-900 dark:text-slate-100 text-sm">
+                      {statusHistorico.local.totalCub.toLocaleString('pt-BR')}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/70 px-3 py-2">
+                    <div className="text-gray-500 dark:text-slate-400">Preços 29 Insumos</div>
+                    <div className="font-bold text-gray-900 dark:text-slate-100 text-sm">
+                      {statusHistorico.local.totalInsumos.toLocaleString('pt-BR')}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/70 px-3 py-2">
+                    <div className="text-gray-500 dark:text-slate-400">Cobertura Local</div>
+                    <div className="font-bold text-gray-900 dark:text-slate-100 text-sm">
+                      {statusHistorico.local.primeiroMes && statusHistorico.local.ultimoMes
+                        ? `${statusHistorico.local.primeiroMes} → ${statusHistorico.local.ultimoMes}`
+                        : 'Sem histórico'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/70 px-3 py-2">
+                    <div className="text-gray-500 dark:text-slate-400">UFs / Disponível</div>
+                    <div className="font-bold text-gray-900 dark:text-slate-100 text-sm">
+                      {statusHistorico.local.totalUfsCub} UFs
+                      {statusHistorico.remoto.ultimoMesGlobal
+                        ? ` · até ${statusHistorico.remoto.ultimoMesGlobal}`
+                        : ''}
+                    </div>
+                  </div>
+                </div>
+
+                {statusHistorico.haAtualizacaoDisponivel && (
+                  <div className="rounded-lg border border-cyan-200 dark:border-cyan-800/60 bg-cyan-50 dark:bg-cyan-950/35 px-3.5 py-2 text-xs text-cyan-900 dark:text-cyan-200">
+                    <strong>Atualização disponível:</strong> dados oficiais até{' '}
+                    <strong>{statusHistorico.remoto.ultimoMesGlobal}</strong>{' '}
+                    ({statusHistorico.tipoSyncRecomendado === 'completo'
+                      ? 'download completo da série histórica ~4 MB'
+                      : 'atualização incremental rápida ~150 KB'}).
+                  </div>
+                )}
+
+                {!statusHistorico.remoto.disponivel && statusHistorico.remoto.offline && (
+                  <div className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/35 px-3.5 py-2 text-xs text-amber-900 dark:text-amber-200">
+                    Release <code className="font-mono">dados-cub</code> indisponível no momento ou sem internet. Os recursos locais e importação manual continuam funcionando normalmente.
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-gray-500 dark:text-slate-400">Carregando status da base histórica…</p>
+            )}
+
+            {progressoSync && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-gray-700 dark:text-slate-300">
+                  <span>{progressoSync.mensagem}</span>
+                  <span className="font-mono font-semibold">{progressoSync.percentual}%</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-slate-700">
+                  <div
+                    className="h-full bg-brand-600 transition-all duration-200"
+                    style={{ width: `${Math.min(100, Math.max(2, progressoSync.percentual))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={sincronizando || !statusHistorico?.remoto.disponivel}
+                onClick={() => handleSincronizarBaseHistorica('auto')}
+                className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
+              >
+                {sincronizando
+                  ? 'Sincronizando…'
+                  : statusHistorico?.possuiHistorico
+                    ? '↓ Atualizar Base Histórica'
+                    : '↓ Baixar Base Histórica Completa'}
+              </button>
+              {statusHistorico?.possuiHistorico && statusHistorico?.remoto.disponivel && (
+                <button
+                  type="button"
+                  disabled={sincronizando}
+                  onClick={() => handleSincronizarBaseHistorica('completo')}
+                  className="rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+                >
+                  Rebaixar histórico completo
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Card compacto — Baixar CUB das Releases do GitHub */}
-        <div className="rounded-2xl border border-cyan-300 bg-white shadow-sm overflow-hidden">
+        <div className="rounded-2xl border border-cyan-300 dark:border-cyan-800/60 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
           <div
             className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 text-white"
             style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
@@ -1339,28 +1499,28 @@ export default function AdminCub() {
           </div>
           <div className="px-6 py-4">
             {carregandoReleases && releases.length === 0 && !erroReleases ? (
-              <p className="text-xs text-gray-500">Consultando Releases do GitHub…</p>
+              <p className="text-xs text-gray-500 dark:text-slate-400">Consultando Releases do GitHub…</p>
             ) : erroReleases ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              <div className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/35 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200">
                 <strong>Modo offline ou indisponível:</strong> {erroReleases} Use as abas manuais abaixo normalmente.
               </div>
             ) : !releaseMaisRecente ? (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-slate-400">
                 Nenhum pacote CUB publicado nas Releases do GitHub ainda. Use o importador de pacote, cadastro manual ou upload de PDF abaixo.
               </p>
             ) : (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="text-sm text-gray-800">
-                    <span className="font-bold text-cyan-900">{releaseMaisRecente.nome}</span>
-                    <span className="ml-2 text-xs text-gray-500">
+                  <div className="text-sm text-gray-800 dark:text-slate-200">
+                    <span className="font-bold text-cyan-900 dark:text-cyan-300">{releaseMaisRecente.nome}</span>
+                    <span className="ml-2 text-xs text-gray-500 dark:text-slate-400">
                       {releaseMaisRecente.mes && releaseMaisRecente.ano
                         ? `${MESES[releaseMaisRecente.mes - 1]}/${releaseMaisRecente.ano} · `
                         : ''}
                       {fmtTamanhoCub(releaseMaisRecente.tamanhoBytes)} · {releaseMaisRecente.tag}
                     </span>
                     {releaseMaisRecente.jaImportada && (
-                      <span className="ml-2 inline-flex rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700">
+                      <span className="ml-2 inline-flex rounded-full border border-green-200 dark:border-green-800/60 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 text-[11px] font-semibold text-green-700 dark:text-green-300">
                         ✓ Já importada
                       </span>
                     )}
@@ -1378,18 +1538,18 @@ export default function AdminCub() {
                 </div>
 
                 {releases.length > 1 && (
-                  <div className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-gray-50 px-3">
+                  <div className="divide-y divide-gray-100 dark:divide-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/60 px-3">
                     {releases.slice(1).map(rel => (
                       <div key={rel.downloadUrl} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
                         <div>
-                          <span className="font-semibold text-gray-800">{rel.nome}</span>
-                          <span className="ml-2 text-gray-500">{fmtTamanhoCub(rel.tamanhoBytes)} · {rel.tag}</span>
+                          <span className="font-semibold text-gray-800 dark:text-slate-100">{rel.nome}</span>
+                          <span className="ml-2 text-gray-500 dark:text-slate-400">{fmtTamanhoCub(rel.tamanhoBytes)} · {rel.tag}</span>
                         </div>
                         <button
                           type="button"
                           disabled={baixandoUrl !== null}
                           onClick={() => handleBaixarRelease(rel)}
-                          className="rounded-md border border-brand-600 bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50"
+                          className="rounded-md border border-brand-600 dark:border-brand-500 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/30 disabled:opacity-50"
                         >
                           {baixandoUrl === rel.downloadUrl ? 'Baixando…' : 'Baixar'}
                         </button>
@@ -1403,17 +1563,17 @@ export default function AdminCub() {
         </div>
 
         {/* Card com abas de importação */}
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+        <div className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
           {/* Cabeçalho do card */}
-          <div className="border-b border-gray-100 px-6 py-4">
-            <h2 className="text-base font-semibold text-gray-800">Atualizar Valores CUB</h2>
-            <p className="mt-0.5 text-xs text-gray-500">
+          <div className="border-b border-gray-100 dark:border-slate-800 px-6 py-4">
+            <h2 className="text-base font-semibold text-gray-800 dark:text-slate-100">Atualizar Valores CUB</h2>
+            <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
               Prefira o pacote aberto <code className="font-mono">cub.json</code> ou use o cadastro manual como fallback caso algum Sinduscon altere o PDF.
             </p>
           </div>
 
           {/* Abas */}
-          <div className="flex flex-wrap border-b border-gray-100 px-6">
+          <div className="flex flex-wrap border-b border-gray-100 dark:border-slate-800 px-6">
             {([
               { id: 'pacote' as Aba, label: 'Pacote CUB (.json)' },
               { id: 'manual' as Aba, label: 'Cadastro Manual'    },
@@ -1427,8 +1587,8 @@ export default function AdminCub() {
                 className={[
                   'mr-6 py-3 text-sm font-medium border-b-2 transition-colors duration-150 -mb-px',
                   abaAtiva === aba.id
-                    ? 'border-cyan-700 text-cyan-800'
-                    : 'border-transparent text-gray-500 hover:text-gray-700',
+                    ? 'border-cyan-700 dark:border-cyan-400 text-cyan-800 dark:text-cyan-300'
+                    : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200',
                 ].join(' ')}
               >
                 {aba.label}

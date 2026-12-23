@@ -153,13 +153,13 @@ export default function ModalCalculadoraBDI({
 
   const inputStyle: React.CSSProperties = {
     width: '100%',
-    border: '1px solid #cbd5e1',
+    border: '1px solid var(--input-border)',
     borderRadius: 7,
     padding: '7px 26px 7px 10px',
     fontSize: 13,
     fontFamily: "'DM Mono', monospace",
-    color: '#0f172a',
-    background: '#ffffff',
+    color: 'var(--input-text)',
+    background: 'var(--input-bg)',
     outline: 'none',
   };
 
@@ -172,11 +172,11 @@ export default function ModalCalculadoraBDI({
   ) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 }}>
-        <label style={{ fontSize: 11.5, fontWeight: 600, color: '#334155' }}>
-          {label} <span style={{ color: '#0588A6', fontFamily: "'DM Mono', monospace" }}>({sigla})</span>
+        <label style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
+          {label} <span style={{ color: 'var(--text-brand)', fontFamily: "'DM Mono', monospace" }}>({sigla})</span>
         </label>
         {dica && (
-          <span style={{ fontSize: 10, color: '#64748b', whiteSpace: 'nowrap' }}>{dica}</span>
+          <span style={{ fontSize: 10, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{dica}</span>
         )}
       </div>
       <div style={{ position: 'relative' }}>
@@ -207,15 +207,16 @@ export default function ModalCalculadoraBDI({
     >
       <div
         onClick={onClose}
-        style={{ position: 'absolute', inset: 0, background: 'rgba(15, 23, 42, 0.58)', backdropFilter: 'blur(3px)' }}
+        style={{ position: 'absolute', inset: 0, background: 'var(--overlay-bg)', backdropFilter: 'blur(3px)' }}
       />
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          position: 'relative', background: '#ffffff', borderRadius: 14,
+          position: 'relative', background: 'var(--bg-surface)', borderRadius: 14,
+          border: '1px solid var(--border-color)',
           width: '100%', maxWidth: 680, maxHeight: '92vh',
           display: 'flex', flexDirection: 'column', overflow: 'hidden',
-          boxShadow: '0 24px 60px rgba(15, 23, 42, 0.28)',
+          boxShadow: 'var(--shadow-modal)',
           fontFamily: "'DM Sans', sans-serif",
         }}
       >
@@ -258,7 +259,7 @@ export default function ModalCalculadoraBDI({
         <div style={{ padding: '18px 22px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Seletor rápido de perfil */}
           <div>
-            <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#64748b', marginBottom: 8 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 8 }}>
               Perfil de Referência TCU
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -283,9 +284,9 @@ export default function ModalCalculadoraBDI({
                       fontSize: 12,
                       fontWeight: 600,
                       cursor: 'pointer',
-                      border: `1.5px solid ${ativo ? '#0588A6' : '#cbd5e1'}`,
-                      background: ativo ? '#e8f7fa' : '#ffffff',
-                      color: ativo ? '#025a6e' : '#475569',
+                      border: `1.5px solid ${ativo ? '#0588A6' : 'var(--border-strong)'}`,
+                      background: ativo ? 'var(--bg-brand-soft)' : 'var(--bg-elevated)',
+                      color: ativo ? 'var(--text-brand-strong)' : 'var(--text-secondary)',
                       fontFamily: "'DM Sans', sans-serif",
                     }}
                   >
@@ -298,7 +299,7 @@ export default function ModalCalculadoraBDI({
 
           {/* Parcelas indiretas */}
           <div>
-            <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#64748b', marginBottom: 8 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 8 }}>
               Custos Indiretos, Financeiros e Lucro
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -348,12 +349,12 @@ export default function ModalCalculadoraBDI({
           </div>
 
           {/* Tributos */}
-          <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14 }}>
+          <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border-color)', borderRadius: 10, padding: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#475569' }}>
+              <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>
                 Tributos sobre Faturamento (I)
               </div>
-              <div style={{ fontSize: 11.5, fontWeight: 700, color: '#025a6e', fontFamily: "'DM Mono', monospace" }}>
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-brand-strong)', fontFamily: "'DM Mono', monospace" }}>
                 Total I = {formatarPctBr(calculo.tributos)}
               </div>
             </div>
@@ -366,10 +367,10 @@ export default function ModalCalculadoraBDI({
 
             <label style={{
               display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer',
-              fontSize: 12.5, color: '#334155', fontWeight: 500,
+              fontSize: 12.5, color: 'var(--text-secondary)', fontWeight: 500,
               padding: '6px 10px', borderRadius: 8,
-              background: cprbAtivo ? '#e8f7fa' : '#ffffff',
-              border: `1px solid ${cprbAtivo ? '#a3dce8' : '#cbd5e1'}`,
+              background: cprbAtivo ? 'var(--bg-brand-soft)' : 'var(--bg-elevated)',
+              border: `1px solid ${cprbAtivo ? 'var(--info-border)' : 'var(--border-strong)'}`,
             }}>
               <input
                 type="checkbox"
@@ -380,7 +381,7 @@ export default function ModalCalculadoraBDI({
               <span>
                 Incluir <strong>CPRB 4,50%</strong> (Desoneração da Folha)
                 {orcamento.desonerado && (
-                  <span style={{ marginLeft: 6, fontSize: 10.5, color: '#025a6e', fontWeight: 600 }}>
+                  <span style={{ marginLeft: 6, fontSize: 10.5, color: 'var(--text-brand-strong)', fontWeight: 600 }}>
                     • orçamento desonerado
                   </span>
                 )}
@@ -391,30 +392,30 @@ export default function ModalCalculadoraBDI({
           {/* Resultado em tempo real */}
           <div style={{
             borderRadius: 10,
-            border: `1.5px solid ${calculo.erro ? '#fca5a5' : '#a3dce8'}`,
-            background: calculo.erro ? '#fef2f2' : '#f0f9fb',
+            border: `1.5px solid ${calculo.erro ? 'var(--red-border)' : 'var(--info-border)'}`,
+            background: calculo.erro ? 'var(--red-bg)' : 'var(--info-bg)',
             padding: 14,
             display: 'flex',
             flexDirection: 'column',
             gap: 8,
           }}>
             {calculo.erro ? (
-              <div style={{ color: '#b91c1c', fontSize: 13, fontWeight: 600 }}>
+              <div style={{ color: 'var(--red-text)', fontSize: 13, fontWeight: 600 }}>
                 ⚠ {calculo.erro}
               </div>
             ) : (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
                   <div>
-                    <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#025a6e' }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--info-text)' }}>
                       BDI Calculado (Acórdão TCU 2622/2013)
                     </div>
-                    <div style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
                       Faixa de referência: {formatarPctBr(faixas.bdi.min)} a {formatarPctBr(faixas.bdi.max)}
                     </div>
                   </div>
                   <div style={{
-                    fontSize: 28, fontWeight: 800, color: '#025a6e',
+                    fontSize: 28, fontWeight: 800, color: 'var(--info-text)',
                     fontFamily: "'DM Mono', monospace", letterSpacing: '-0.02em', whiteSpace: 'nowrap',
                   }}>
                     {formatarPctBr(bdiArredondado)}
@@ -423,17 +424,17 @@ export default function ModalCalculadoraBDI({
 
                 <div style={{
                   fontSize: 10.5, fontFamily: "'DM Mono', monospace",
-                  color: '#334155', background: '#ffffff',
-                  border: '1px solid #ccebf1', borderRadius: 6,
+                  color: 'var(--text-secondary)', background: 'var(--bg-surface)',
+                  border: '1px solid var(--info-border)', borderRadius: 6,
                   padding: '6px 10px', overflowX: 'auto', whiteSpace: 'nowrap',
                 }}>
                   {formula}
                 </div>
 
                 {totalSemBdi > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#334155', paddingTop: 2 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-secondary)', paddingTop: 2 }}>
                     <span>Custo direto: <strong>{fmtMoeda(totalSemBdi)}</strong></span>
-                    <span>Total com BDI: <strong style={{ color: '#025a6e' }}>{fmtMoeda(totalComBdiPreview)}</strong></span>
+                    <span>Total com BDI: <strong style={{ color: 'var(--info-text)' }}>{fmtMoeda(totalComBdiPreview)}</strong></span>
                   </div>
                 )}
               </>
@@ -443,7 +444,7 @@ export default function ModalCalculadoraBDI({
 
         {/* Rodapé */}
         <div style={{
-          padding: '12px 22px', borderTop: '1px solid #e2e8f0', background: '#f8fafc',
+          padding: '12px 22px', borderTop: '1px solid var(--border-color)', background: 'var(--bg-subtle)',
           display: 'flex', justifyContent: 'flex-end', gap: 10, flexShrink: 0,
         }}>
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={salvando}>

@@ -108,6 +108,7 @@ model Orcamento {
   cliente          Cliente?       @relation(fields: [clienteId], references: [id])
   itens            OrcamentoItem[]
   cronograma       CronogramaTarefa[]
+  medicoes         Medicao[]
   parametrosCalculo ParametroCalculo?
 
   @@map("orcamentos")
@@ -137,6 +138,7 @@ model OrcamentoItem {
   parent      OrcamentoItem? @relation("ItemHierarquia", fields: [parentId], references: [id])
   filhos      OrcamentoItem[] @relation("ItemHierarquia")
   insumo      Insumo?        @relation(fields: [insumoId], references: [id])
+  medicaoItens MedicaoItem[]
 
   // ─────────────────────────────────────────────
   // CAMPOS DE MATCHING AUTOMÁTICO (Fase 2)
@@ -304,6 +306,7 @@ model CubValor {
 
   // CUB total = soma das 4 composições
   cubTotal                Decimal
+  possuiComposicao        Boolean  @default(true) // false quando portal antigo publica apenas o total
 
   fonte                   String   @default("CBIC") // Câmara Brasileira da Ind. da Construção
   createdAt               DateTime @default(now())
@@ -313,7 +316,52 @@ model CubValor {
 
   // Impede duplicidade: um valor por (estado + mês + projeto-padrão + modalidade)
   @@unique([estado, mesReferencia, projetoPadraoId, desonerado])
+  @@index([estado, projetoPadraoId, desonerado, mesReferencia])
+  @@index([mesReferencia, projetoPadraoId, desonerado])
   @@map("cub_valores")
+}
+
+// ─────────────────────────────────────────────
+// CUB — 29 INSUMOS DO LOTE BÁSICO (ABNT NBR 12721:2006)
+// Catálogo fixo numerado de 1 a 29
+// ─────────────────────────────────────────────
+model CubInsumo {
+  id                String   @id @default(uuid())
+  codigo            Int      @unique // 1..29
+  nomeCurto         String
+  descricaoCompleta String
+  unidade           String   // item 4 (Cimento) sempre padronizado em "50 kg"
+  categoria         String   // "MATERIAL" | "MAO_DE_OBRA" | "DESPESA_ADMIN" | "EQUIPAMENTO"
+  ativo             Boolean  @default(true)
+  createdAt         DateTime @default(now())
+
+  precos CubInsumoPreco[]
+
+  @@map("cub_insumos")
+}
+
+// ─────────────────────────────────────────────
+// CUB — PREÇOS MEDIANOS MENSAIS DOS 29 INSUMOS
+// Itens 1..25 e 29 usam modalidade = "PADRAO"
+// Itens 26..28 usam "SEM_ENCARGOS" | "COM_ENCARGOS" | "DESONERADO"
+// ─────────────────────────────────────────────
+model CubInsumoPreco {
+  id            String   @id @default(uuid())
+  estado        String   // UF ou "BR"
+  mesReferencia DateTime // primeiro dia do mês: 2024-01-01T00:00:00Z
+  insumoId      String
+  modalidade    String   // "PADRAO" | "SEM_ENCARGOS" | "COM_ENCARGOS" | "DESONERADO"
+  precoMediano  Decimal
+  fonte         String   @default("CBIC")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  insumo CubInsumo @relation(fields: [insumoId], references: [id], onDelete: Cascade)
+
+  @@unique([estado, mesReferencia, insumoId, modalidade])
+  @@index([estado, insumoId, modalidade, mesReferencia])
+  @@index([mesReferencia, insumoId, modalidade])
+  @@map("cub_insumo_precos")
 }
 
 // ─────────────────────────────────────────────
@@ -460,6 +508,7 @@ model Empresa {
 
   clientes              Cliente[]
   orcamentos            Orcamento[]
+  medicoes              Medicao[]
   composicoesProprias    BasePropiaComposicao[]
   contadorBasePropria    ContadorBasePropria?
 
@@ -530,4 +579,50 @@ model BasePropriaInsumo {
   composicao      BasePropiaComposicao @relation(fields: [composicaoId], references: [id], onDelete: Cascade)
 
   @@map("base_propria_insumos")
+}
+
+// ─────────────────────────────────────────────
+// BOLETIM DE MEDIÇÃO DE OBRA (Etapa 8 — v1.2.0)
+// ─────────────────────────────────────────────
+model Medicao {
+  id               String   @id @default(uuid())
+  orcamentoId      String
+  empresaId        String
+  numero           Int
+  descricao        String
+  dataInicio       DateTime
+  dataFim          DateTime
+  status           String   @default("ABERTA")
+  observacoes      String?
+  valorTotalMedido Decimal  @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  orcamento Orcamento     @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+  empresa   Empresa       @relation(fields: [empresaId], references: [id])
+  itens     MedicaoItem[]
+
+  @@unique([orcamentoId, numero])
+  @@index([orcamentoId])
+  @@index([empresaId])
+  @@map("medicoes")
+}
+
+model MedicaoItem {
+  id               String   @id @default(uuid())
+  medicaoId        String
+  orcamentoItemId  String
+  quantidadeMedida Decimal  @default(0)
+  percentualMedido Decimal  @default(0)
+  valorMedido      Decimal  @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  medicao       Medicao       @relation(fields: [medicaoId], references: [id], onDelete: Cascade)
+  orcamentoItem OrcamentoItem @relation(fields: [orcamentoItemId], references: [id], onDelete: Cascade)
+
+  @@unique([medicaoId, orcamentoItemId])
+  @@index([medicaoId])
+  @@index([orcamentoItemId])
+  @@map("medicao_itens")
 }

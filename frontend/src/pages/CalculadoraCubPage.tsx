@@ -72,8 +72,8 @@ function BarraProgresso({ etapaAtual }: { etapaAtual: number }) {
                   concluida
                     ? 'bg-brand-600 border-brand-600 text-white'
                     : ativa
-                      ? 'bg-white border-brand-600 text-brand-600'
-                      : 'bg-white border-gray-200 text-gray-400',
+                      ? 'bg-white dark:bg-slate-900 border-brand-600 dark:border-brand-400 text-brand-600 dark:text-brand-400'
+                      : 'bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700 text-gray-400 dark:text-slate-500',
                 ].join(' ')}
               >
                 {concluida ? (
@@ -87,7 +87,7 @@ function BarraProgresso({ etapaAtual }: { etapaAtual: number }) {
               <span
                 className={[
                   'text-[10px] text-center leading-tight font-medium',
-                  ativa ? 'text-brand-600' : concluida ? 'text-brand-500' : 'text-gray-400',
+                  ativa ? 'text-brand-600 dark:text-brand-400' : concluida ? 'text-brand-500 dark:text-brand-400' : 'text-gray-400 dark:text-slate-500',
                 ].join(' ')}
               >
                 {etapa.label}
@@ -99,7 +99,7 @@ function BarraProgresso({ etapaAtual }: { etapaAtual: number }) {
                 <div
                   className={[
                     'h-0.5 w-full transition-all duration-300',
-                    concluida ? 'bg-brand-600' : 'bg-gray-200',
+                    concluida ? 'bg-brand-600' : 'bg-gray-200 dark:bg-slate-700',
                   ].join(' ')}
                 />
               </div>
@@ -222,7 +222,7 @@ export default function CalculadoraCubPage() {
   // ── Renderização ──────────────────────────────────────────
 
   return (
-    <div className="min-h-full bg-gray-50 flex flex-col">
+    <div className="min-h-full bg-gray-50 dark:bg-slate-950 flex flex-col">
       {/* Topbar padrão */}
       <div className="topbar">
         <div className="topbar-left">
@@ -233,7 +233,7 @@ export default function CalculadoraCubPage() {
           <div className="topbar-title">Orç. Paramétrico</div>
         </div>
         <div className="topbar-actions">
-          <span className="text-xs text-slate-500">ABNT NBR 12721 · CUB</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">ABNT NBR 12721 · CUB</span>
         </div>
       </div>
 
@@ -244,21 +244,21 @@ export default function CalculadoraCubPage() {
 
         {/* Mensagem de erro global */}
         {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="rounded-lg border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
             {error}
           </div>
         )}
 
         {/* Card de conteúdo da etapa */}
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
 
           {/* Título da etapa + botão voltar */}
-          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+          <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800 px-6 py-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">
                 Etapa {etapa} de {ETAPAS.length}
               </p>
-              <h2 className="text-base font-semibold text-gray-800">
+              <h2 className="text-base font-semibold text-gray-800 dark:text-slate-100">
                 {ETAPAS[etapa - 1].label}
               </h2>
             </div>
@@ -266,7 +266,7 @@ export default function CalculadoraCubPage() {
               <button
                 type="button"
                 onClick={handleVoltar}
-                className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+                className="flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
               >
                 <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />

@@ -200,7 +200,7 @@ function SinapiModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
+      <div className="relative bg-white dark:bg-slate-900 dark:border dark:border-slate-700 rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
         style={{ width: '80vw', height: '70vh', maxWidth: 1200 }}>
 
         {/* Header */}
@@ -219,15 +219,15 @@ function SinapiModal({
         </div>
 
         {/* Seletor de capítulo */}
-        <div className="px-6 py-3 border-b border-slate-200 bg-slate-50 flex-shrink-0">
+        <div className="px-6 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 flex-shrink-0">
           <div className="flex items-center gap-3">
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">
+            <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide whitespace-nowrap">
               Adicionar ao capítulo:
             </label>
             <select
               value={capituloSelecionado}
               onChange={e => setCapituloSelecionado(e.target.value)}
-              className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 bg-white"
+              className="flex-1 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 bg-white"
             >
               <option value="">— Selecione um capítulo —</option>
               {capitulos.map(cap => (
@@ -240,7 +240,7 @@ function SinapiModal({
         </div>
 
         {/* Barra de busca */}
-        <div className="px-6 py-3 border-b border-slate-200 flex-shrink-0">
+        <div className="px-6 py-3 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
           <div className="flex gap-3 items-center">
             <input
               type="text"
@@ -248,7 +248,7 @@ function SinapiModal({
               onChange={e => setBusca(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && executarBusca(1)}
               placeholder="Buscar composição (ex: alvenaria, concreto, fundação...)"
-              className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="flex-1 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
               autoFocus={open}
             />
             <input
@@ -257,7 +257,7 @@ function SinapiModal({
               onChange={e => setNaoContem(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && executarBusca(1)}
               placeholder="Não contém (ex: telefônica...)"
-              className="w-48 border border-red-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
+              className="w-48 border border-red-200 dark:border-red-800 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
             />
             <button
               onClick={() => executarBusca(1)}
@@ -296,13 +296,13 @@ function SinapiModal({
             <>
               <div className="px-6 pt-3 pb-2 flex items-center justify-between">
                 <p className="text-xs text-slate-400">
-                  <strong className="text-slate-600">{total.toLocaleString('pt-BR')}</strong> resultados
+                  <strong className="text-slate-600 dark:text-slate-300">{total.toLocaleString('pt-BR')}</strong> resultados
                   {total > LIMIT && ` — página ${page} de ${totalPages}`}
                 </p>
               </div>
               <table className="w-full text-sm">
                 <thead className="sticky top-0 z-10">
-                  <tr className="text-left text-xs text-slate-400 uppercase bg-slate-50 border-b border-slate-200">
+                  <tr className="text-left text-xs text-slate-400 uppercase bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                     <th className="px-4 py-2 font-medium">Código</th>
                     <th className="px-4 py-2 font-medium">Descrição</th>
                     <th className="px-4 py-2 font-medium text-center">Und</th>
@@ -316,18 +316,18 @@ function SinapiModal({
                       ? `R$ ${Number(comp.precoUnitario).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
                       : '—';
                     return (
-                      <tr key={comp.id} className="border-b border-slate-100 hover:bg-cyan-50 transition-colors">
-                        <td className="px-4 py-2.5 font-mono text-xs text-slate-500">{comp.codigoSinapi}</td>
-                        <td className="px-4 py-2.5 text-slate-700 max-w-xs">
+                      <tr key={comp.id} className="border-b border-slate-100 dark:border-slate-800 hover:bg-cyan-50 dark:hover:bg-slate-800/70 transition-colors">
+                        <td className="px-4 py-2.5 font-mono text-xs text-slate-500 dark:text-slate-400">{comp.codigoSinapi}</td>
+                        <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200 max-w-xs">
                           <span className="line-clamp-2 text-xs">{comp.descricao}</span>
                         </td>
-                        <td className="px-4 py-2.5 text-center text-slate-500 text-xs">{comp.unidade}</td>
-                        <td className="px-4 py-2.5 text-right font-medium text-emerald-700 text-xs">{preco}</td>
+                        <td className="px-4 py-2.5 text-center text-slate-500 dark:text-slate-400 text-xs">{comp.unidade}</td>
+                        <td className="px-4 py-2.5 text-right font-medium text-emerald-700 dark:text-emerald-400 text-xs">{preco}</td>
                         <td className="px-4 py-2.5 text-center">
                           <div className="flex items-center justify-center gap-2">
                             <button
                               onClick={() => setVerDetalhe({ codigo: comp.codigoSinapi, descricao: comp.descricao })}
-                              className="px-2 py-1 text-xs border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded-lg transition-colors"
+                              className="px-2 py-1 text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-lg transition-colors"
                               title="Ver detalhamento analítico"
                             >
                               👁
@@ -335,7 +335,7 @@ function SinapiModal({
                             <button
                               onClick={() => handleAdicionar(comp)}
                               disabled={!capituloSelecionado || adicionando === comp.id}
-                              className="px-3 py-1 text-xs font-semibold bg-cyan-600 hover:bg-cyan-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg transition-colors whitespace-nowrap"
+                              className="px-3 py-1 text-xs font-semibold bg-cyan-600 hover:bg-cyan-700 disabled:bg-slate-200 dark:disabled:bg-slate-700 disabled:text-slate-400 text-white rounded-lg transition-colors whitespace-nowrap"
                             >
                               {adicionando === comp.id ? '...' : '+ Adicionar'}
                             </button>
@@ -352,17 +352,17 @@ function SinapiModal({
 
         {/* Paginação */}
         {!carregando && totalPages > 1 && (
-          <div className="border-t border-slate-200 bg-white px-6 py-3 flex items-center justify-center gap-2 flex-shrink-0 rounded-b-xl">
+          <div className="border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-6 py-3 flex items-center justify-center gap-2 flex-shrink-0 rounded-b-xl">
             <button
               onClick={() => executarBusca(page - 1)}
               disabled={page === 1}
-              className="px-3 py-1.5 text-sm rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition-colors"
+              className="px-3 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >← Anterior</button>
-            <span className="text-sm text-slate-500">{page} / {totalPages}</span>
+            <span className="text-sm text-slate-500 dark:text-slate-400">{page} / {totalPages}</span>
             <button
               onClick={() => executarBusca(page + 1)}
               disabled={page === totalPages}
-              className="px-3 py-1.5 text-sm rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition-colors"
+              className="px-3 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >Próxima →</button>
           </div>
         )}
@@ -464,7 +464,7 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
+      <div className="relative bg-white dark:bg-slate-900 dark:border dark:border-slate-700 rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
         style={{ width: '75vw', maxWidth: 1000, height: '75vh' }}>
 
         {/* Header */}
@@ -475,11 +475,11 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
         </div>
 
         {/* Seletor de capítulo + busca */}
-        <div style={{ padding: '12px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', gap: 10, flexShrink: 0 }}>
+        <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: 10, flexShrink: 0 }}>
           <select
             value={capituloSelecionado}
             onChange={e => setCapituloSelecionado(e.target.value)}
-            style={{ padding: '7px 10px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 13, minWidth: 200, background: '#fff' }}
+            style={{ padding: '7px 10px', border: '1px solid var(--input-border)', borderRadius: 8, fontSize: 13, minWidth: 200, background: 'var(--input-bg)', color: 'var(--input-text)' }}
           >
             {capitulos.map(c => (
               <option key={c.id} value={c.id}>
@@ -488,7 +488,7 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
             ))}
           </select>
           <input
-            style={{ flex: 1, padding: '7px 12px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 13 }}
+            style={{ flex: 1, padding: '7px 12px', border: '1px solid var(--input-border)', borderRadius: 8, fontSize: 13, background: 'var(--input-bg)', color: 'var(--input-text)' }}
             placeholder="Buscar na base própria..."
             value={busca}
             onChange={e => setBusca(e.target.value)}
@@ -498,7 +498,7 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
 
         {/* Total de resultados */}
         {total > 0 && (
-          <div style={{ padding: '6px 20px', fontSize: 12, color: '#64748b', borderBottom: '1px solid #f1f5f9', flexShrink: 0 }}>
+          <div style={{ padding: '6px 20px', fontSize: 12, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-subtle)', flexShrink: 0 }}>
             {total} composição{total !== 1 ? 'ões' : ''} encontrada{total !== 1 ? 's' : ''}
           </div>
         )}
@@ -506,10 +506,10 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
         {/* Lista de composições */}
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {carregando && (
-            <div style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>Carregando...</div>
+            <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-faint)' }}>Carregando...</div>
           )}
           {!carregando && composicoes.length === 0 && (
-            <div style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>
+            <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-faint)' }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>🧱</div>
               {buscaDebounced ? 'Nenhuma composição encontrada' : 'Nenhuma composição cadastrada na Base Própria'}
             </div>
@@ -517,19 +517,19 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
           {composicoes.map(comp => {
             const precoFinal = calcularTotal(comp.insumos);
             return (
-              <div key={comp.id} style={{ padding: '12px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div key={comp.id} style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 11, fontFamily: 'monospace', background: '#e8f7fa', color: '#0588A6', padding: '2px 7px', borderRadius: 4, fontWeight: 600 }}>
+                    <span style={{ fontSize: 11, fontFamily: 'monospace', background: 'var(--bg-brand-soft)', color: 'var(--text-brand)', padding: '2px 7px', borderRadius: 4, fontWeight: 600 }}>
                       {comp.codigo}
                     </span>
-                    <span style={{ fontSize: 13, color: '#1e293b', fontWeight: 500 }}>{comp.descricao}</span>
+                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{comp.descricao}</span>
                   </div>
-                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>
                     {comp.unidade} · {comp.insumos.length} insumo{comp.insumos.length !== 1 ? 's' : ''}
                   </div>
                 </div>
-                <div style={{ fontWeight: 700, color: '#059669', fontSize: 14, whiteSpace: 'nowrap' }}>
+                <div style={{ fontWeight: 700, color: 'var(--green-text)', fontSize: 14, whiteSpace: 'nowrap' }}>
                   {fmtMoeda(precoFinal)}
                 </div>
                 <button
@@ -537,8 +537,8 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
                   disabled={adicionando === comp.id || !capituloSelecionado}
                   style={{
                     padding: '6px 14px', borderRadius: 8, border: '1px solid #0588A6',
-                    background: adicionando === comp.id ? '#e8f7fa' : '#0588A6',
-                    color: adicionando === comp.id ? '#0588A6' : '#fff',
+                    background: adicionando === comp.id ? 'var(--bg-brand-soft)' : '#0588A6',
+                    color: adicionando === comp.id ? 'var(--text-brand)' : '#fff',
                     fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap'
                   }}
                 >
@@ -551,14 +551,14 @@ function ModalBasePropria({ orcamentoId, capitulos, onClose, onAdicionado }: Mod
 
         {/* Paginação */}
         {totalPages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '10px 0', borderTop: '1px solid #e2e8f0', flexShrink: 0 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '10px 0', borderTop: '1px solid var(--border-color)', flexShrink: 0 }}>
             <button onClick={() => buscarComposicoes(page - 1)} disabled={page === 1}
-              style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', cursor: 'pointer', fontSize: 13 }}>
+              style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid var(--border-color)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 13 }}>
               ← Anterior
             </button>
-            <span style={{ fontSize: 13, color: '#64748b', padding: '5px 12px' }}>{page} / {totalPages}</span>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)', padding: '5px 12px' }}>{page} / {totalPages}</span>
             <button onClick={() => buscarComposicoes(page + 1)} disabled={page === totalPages}
-              style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', cursor: 'pointer', fontSize: 13 }}>
+              style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid var(--border-color)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 13 }}>
               Próxima →
             </button>
           </div>
@@ -659,7 +659,7 @@ function ModalDetalhamento({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col"
+      <div className="relative bg-white dark:bg-slate-900 dark:border dark:border-slate-700 rounded-xl shadow-2xl flex flex-col"
         style={{ width: '80vw', height: '70vh', maxWidth: 1100 }}>
 
         {/* Header */}
@@ -679,19 +679,19 @@ function ModalDetalhamento({
 
         {/* Info da composição */}
         {composicao && !carregando && (
-          <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 flex items-center gap-6 text-sm flex-shrink-0">
-            <span className="text-slate-500">Código: <strong className="text-slate-700 font-mono">{codigoSinapi}</strong></span>
-            <span className="text-slate-500">Unidade: <strong className="text-slate-700">{composicao.unidade}</strong></span>
-            <span className="text-slate-500">Estado: <strong className="text-slate-700">{uf}</strong></span>
-            <span className="text-slate-500">
+          <div className="px-6 py-3 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center gap-6 text-sm flex-shrink-0">
+            <span className="text-slate-500 dark:text-slate-400">Código: <strong className="text-slate-700 dark:text-slate-200 font-mono">{codigoSinapi}</strong></span>
+            <span className="text-slate-500 dark:text-slate-400">Unidade: <strong className="text-slate-700 dark:text-slate-200">{composicao.unidade}</strong></span>
+            <span className="text-slate-500 dark:text-slate-400">Estado: <strong className="text-slate-700 dark:text-slate-200">{uf}</strong></span>
+            <span className="text-slate-500 dark:text-slate-400">
               Custo total:{' '}
-              <strong className="text-emerald-700">
+              <strong className="text-emerald-700 dark:text-emerald-400">
                 {composicao.precoTotal
                   ? `R$ ${Number(composicao.precoTotal).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
                   : '—'}
               </strong>
               {composicao.usouFallbackSP && (
-                <span className="ml-1 px-1.5 py-0.5 rounded text-xs bg-amber-100 text-amber-700 border border-amber-200">ref. SP</span>
+                <span className="ml-1 px-1.5 py-0.5 rounded text-xs bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">ref. SP</span>
               )}
             </span>
           </div>
@@ -710,7 +710,7 @@ function ModalDetalhamento({
           {composicao && !carregando && composicao.itens && composicao.itens.length > 0 && (
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10">
-                <tr className="text-left text-xs text-slate-400 uppercase bg-slate-50 border-b border-slate-200">
+                <tr className="text-left text-xs text-slate-400 uppercase bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                   <th className="px-4 py-3 font-medium">Tipo</th>
                   <th className="px-4 py-3 font-medium">Código</th>
                   <th className="px-4 py-3 font-medium">Descrição</th>
@@ -722,37 +722,37 @@ function ModalDetalhamento({
               </thead>
               <tbody>
                 {composicao.itens.map(item => (
-                  <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50">
+                  <tr key={item.id} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60">
                     <td className="px-4 py-2.5">
                       <span className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${
-                        item.itemTipo === 'INSUMO' ? 'bg-blue-50 text-blue-600' : 'bg-brand-50 text-brand-700'
+                        item.itemTipo === 'INSUMO' ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400' : 'bg-brand-50 dark:bg-cyan-950/50 text-brand-700 dark:text-cyan-300'
                       }`}>
                         {item.itemTipo === 'INSUMO' ? 'Insumo' : 'Composição'}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-slate-500">{item.itemCodigo}</td>
-                    <td className="px-4 py-2.5 text-slate-700 text-xs">{item.itemDescricao}</td>
-                    <td className="px-4 py-2.5 text-center text-slate-500 text-xs">{item.unidade}</td>
-                    <td className="px-4 py-2.5 text-right font-mono text-slate-600 text-xs">
+                    <td className="px-4 py-2.5 font-mono text-xs text-slate-500 dark:text-slate-400">{item.itemCodigo}</td>
+                    <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200 text-xs">{item.itemDescricao}</td>
+                    <td className="px-4 py-2.5 text-center text-slate-500 dark:text-slate-400 text-xs">{item.unidade}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-slate-600 dark:text-slate-300 text-xs">
                       {Number(item.coeficiente).toLocaleString('pt-BR', { maximumFractionDigits: 6 })}
                     </td>
                     <td className="px-4 py-2.5 text-right text-xs">
                       {precosItens[item.itemCodigo] !== undefined ? (
                         precosItens[item.itemCodigo].preco ? (
-                          <span className="text-slate-500 font-medium">
+                          <span className="text-slate-500 dark:text-slate-400 font-medium">
                             R$ {Number(precosItens[item.itemCodigo].preco).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
-                        ) : <span className="text-slate-300">—</span>
-                      ) : <span className="text-slate-300 text-xs">...</span>}
+                        ) : <span className="text-slate-300 dark:text-slate-600">—</span>
+                      ) : <span className="text-slate-300 dark:text-slate-600 text-xs">...</span>}
                     </td>
                     <td className="px-4 py-2.5 text-right text-xs" style={{ minWidth: 110 }}>
                       {precosItens[item.itemCodigo]?.preco && item.coeficiente ? (
                         <div className="flex flex-col items-end gap-1">
-                          <span className={precosItens[item.itemCodigo].fallback ? 'text-amber-600 font-medium whitespace-nowrap' : 'text-emerald-700 font-medium whitespace-nowrap'}>
+                          <span className={precosItens[item.itemCodigo].fallback ? 'text-amber-600 dark:text-amber-400 font-medium whitespace-nowrap' : 'text-emerald-700 dark:text-emerald-400 font-medium whitespace-nowrap'}>
                             R$ {(Number(precosItens[item.itemCodigo].preco) * Number(item.coeficiente)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
                           {precosItens[item.itemCodigo].fallback && (
-                            <span style={{ whiteSpace: 'nowrap', padding: '1px 5px', borderRadius: 3, fontSize: 10, fontWeight: 600, background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
+                            <span style={{ whiteSpace: 'nowrap', padding: '1px 5px', borderRadius: 3, fontSize: 10, fontWeight: 600, background: 'var(--amber-bg)', color: 'var(--amber-text)', border: '1px solid var(--amber-border)' }}>
                               ref. SP
                             </span>
                           )}
@@ -772,9 +772,9 @@ function ModalDetalhamento({
         </div>
 
         {/* Rodapé */}
-        <div className="p-4 border-t border-slate-200 flex justify-end flex-shrink-0 rounded-b-xl">
+        <div className="p-4 border-t border-slate-200 dark:border-slate-700 flex justify-end flex-shrink-0 rounded-b-xl">
           <button onClick={onClose}
-            className="px-4 py-2 text-sm rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">
+            className="px-4 py-2 text-sm rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium">
             Fechar
           </button>
         </div>
@@ -870,7 +870,7 @@ function ModalDetalhamentoBP({ codigo, descricao, onClose }: ModalDetalhamentoBP
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
+      <div className="relative bg-white dark:bg-slate-900 dark:border dark:border-slate-700 rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
         style={{ width: '75vw', maxWidth: 1100, maxHeight: '80vh' }}>
 
         {/* Header — igual ao ModalDetalhamento */}
@@ -888,13 +888,13 @@ function ModalDetalhamentoBP({ codigo, descricao, onClose }: ModalDetalhamentoBP
 
         {/* Barra de info — igual ao ModalDetalhamento */}
         {composicao && (
-          <div className="flex items-center gap-6 px-6 py-2.5 border-b border-slate-100 text-sm flex-shrink-0">
-            <span className="text-slate-500">Código: <strong className="text-slate-700">{composicao.codigo}</strong></span>
-            <span className="text-slate-500">Unidade: <strong className="text-slate-700">{composicao.unidade}</strong></span>
-            <span className="text-slate-500">Custo total: <strong className="text-emerald-600">
+          <div className="flex items-center gap-6 px-6 py-2.5 border-b border-slate-100 dark:border-slate-800 text-sm flex-shrink-0">
+            <span className="text-slate-500 dark:text-slate-400">Código: <strong className="text-slate-700 dark:text-slate-200">{composicao.codigo}</strong></span>
+            <span className="text-slate-500 dark:text-slate-400">Unidade: <strong className="text-slate-700 dark:text-slate-200">{composicao.unidade}</strong></span>
+            <span className="text-slate-500 dark:text-slate-400">Custo total: <strong className="text-emerald-600 dark:text-emerald-400">
               R$ {totalInsumos.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </strong></span>
-            <span style={{ fontSize: 11, fontWeight: 700, background: '#dcfce7', color: '#166534', padding: '2px 8px', borderRadius: 4 }}>PRÓPRIA</span>
+            <span style={{ fontSize: 11, fontWeight: 700, background: 'var(--green-bg)', color: 'var(--green-text)', padding: '2px 8px', borderRadius: 4 }}>PRÓPRIA</span>
           </div>
         )}
 
@@ -912,7 +912,7 @@ function ModalDetalhamentoBP({ codigo, descricao, onClose }: ModalDetalhamentoBP
           {composicao && !carregando && composicao.insumos.length > 0 && (
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10">
-                <tr className="text-left text-xs text-slate-400 uppercase bg-slate-50 border-b border-slate-200">
+                <tr className="text-left text-xs text-slate-400 uppercase bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                   <th className="px-4 py-3 font-medium">Tipo</th>
                   <th className="px-4 py-3 font-medium">Descrição</th>
                   <th className="px-4 py-3 font-medium text-center">Und</th>
@@ -923,27 +923,27 @@ function ModalDetalhamentoBP({ codigo, descricao, onClose }: ModalDetalhamentoBP
               </thead>
               <tbody>
                 {composicao.insumos.map(ins => (
-                  <tr key={ins.id} className="border-b border-slate-100 hover:bg-slate-50">
+                  <tr key={ins.id} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60">
                     <td className="px-4 py-2.5">
                       <span className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${
-                        ins.tipo === 'MATERIAL' ? 'bg-blue-50 text-blue-600' :
-                        ins.tipo === 'MAO_DE_OBRA' ? 'bg-brand-50 text-brand-700' :
-                        'bg-amber-50 text-amber-600'
+                        ins.tipo === 'MATERIAL' ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400' :
+                        ins.tipo === 'MAO_DE_OBRA' ? 'bg-brand-50 dark:bg-cyan-950/50 text-brand-700 dark:text-cyan-300' :
+                        'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'
                       }`}>
                         {ins.tipo === 'MATERIAL' ? 'Insumo' : ins.tipo === 'MAO_DE_OBRA' ? 'Composição' : 'Equipamento'}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-slate-700 text-xs">{ins.descricao}</td>
-                    <td className="px-4 py-2.5 text-center text-slate-500 text-xs">{ins.unidade}</td>
-                    <td className="px-4 py-2.5 text-right font-mono text-slate-600 text-xs">
+                    <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200 text-xs">{ins.descricao}</td>
+                    <td className="px-4 py-2.5 text-center text-slate-500 dark:text-slate-400 text-xs">{ins.unidade}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-slate-600 dark:text-slate-300 text-xs">
                       {Number(ins.coeficiente).toLocaleString('pt-BR', { maximumFractionDigits: 6 })}
                     </td>
                     <td className="px-4 py-2.5 text-right text-xs">
-                      <span className="text-slate-500 font-medium">
+                      <span className="text-slate-500 dark:text-slate-400 font-medium">
                         R$ {Number(ins.precoUnitario).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-right text-xs text-emerald-700 font-medium" style={{ minWidth: 110 }}>
+                    <td className="px-4 py-2.5 text-right text-xs text-emerald-700 dark:text-emerald-400 font-medium" style={{ minWidth: 110 }}>
                       R$ {(ins.coeficiente * ins.precoUnitario).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
                   </tr>
@@ -954,8 +954,8 @@ function ModalDetalhamentoBP({ codigo, descricao, onClose }: ModalDetalhamentoBP
         </div>
 
         {/* Rodapé */}
-        <div className="flex justify-end px-6 py-3 border-t border-slate-100 flex-shrink-0">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" style={{ background: 'none', border: '1px solid #e2e8f0', cursor: 'pointer' }}>
+        <div className="flex justify-end px-6 py-3 border-t border-slate-100 dark:border-slate-800 flex-shrink-0">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors" style={{ background: 'none', border: '1px solid var(--border-color)', cursor: 'pointer' }}>
             Fechar
           </button>
         </div>
@@ -1140,16 +1140,16 @@ function ModalEditarItem({ item, orcamentoId, uf, desonerado, onClose, onSalvo }
     }
   }
 
-  const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' };
+  const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' };
   const tipoBadge = (tipo: string) => ({
-    background: tipo === 'MATERIAL' ? '#dbeafe' : tipo === 'MAO_DE_OBRA' ? '#dcfce7' : '#fef3c7',
-    color: tipo === 'MATERIAL' ? '#1d4ed8' : tipo === 'MAO_DE_OBRA' ? '#166534' : '#92400e',
+    background: tipo === 'MATERIAL' ? 'var(--blue-bg)' : tipo === 'MAO_DE_OBRA' ? 'var(--green-bg)' : 'var(--amber-bg)',
+    color: tipo === 'MATERIAL' ? 'var(--blue-text)' : tipo === 'MAO_DE_OBRA' ? 'var(--green-text)' : 'var(--amber-text)',
   });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
+      <div className="relative bg-white dark:bg-slate-900 dark:border dark:border-slate-700 rounded-xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}
         style={{ width: '80vw', maxWidth: 1100, height: '80vh' }}>
 
         {/* Header */}
@@ -1172,20 +1172,20 @@ function ModalEditarItem({ item, orcamentoId, uf, desonerado, onClose, onSalvo }
         </div>
 
         {/* Campos principais */}
-        <div style={{ padding: '16px 24px', borderBottom: '1px solid #e2e8f0', flexShrink: 0, display: 'grid', gridTemplateColumns: '1fr 90px 90px', gap: 12 }}>
+        <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-color)', flexShrink: 0, display: 'grid', gridTemplateColumns: '1fr 90px 90px', gap: 12 }}>
           <div>
             <label style={labelStyle}>DESCRIÇÃO *</label>
-            <input className="form-input" value={descricao} onChange={e => setDescricao(e.target.value)}
+            <input className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-3 py-1.5 text-sm" value={descricao} onChange={e => setDescricao(e.target.value)}
               style={{ marginTop: 4, width: '100%' }} autoFocus />
           </div>
           <div>
             <label style={labelStyle}>UNIDADE</label>
-            <input className="form-input" value={unidade} onChange={e => setUnidade(e.target.value)}
+            <input className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-3 py-1.5 text-sm" value={unidade} onChange={e => setUnidade(e.target.value)}
               style={{ marginTop: 4, width: '100%' }} />
           </div>
           <div>
             <label style={labelStyle}>QUANTIDADE</label>
-            <input className="form-input" type="number" value={quantidade} onChange={e => setQuantidade(e.target.value)}
+            <input className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-3 py-1.5 text-sm" type="number" value={quantidade} onChange={e => setQuantidade(e.target.value)}
               style={{ marginTop: 4, width: '100%' }} />
           </div>
         </div>
@@ -1200,11 +1200,11 @@ function ModalEditarItem({ item, orcamentoId, uf, desonerado, onClose, onSalvo }
           </div>
 
           {carregandoInsumos && (
-            <div style={{ textAlign: 'center', padding: 20, color: '#94a3b8' }}>Carregando insumos...</div>
+            <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-faint)' }}>Carregando insumos...</div>
           )}
 
           {!carregandoInsumos && insumos.length === 0 && !adicionandoInsumo && (
-            <div style={{ fontSize: 13, color: '#94a3b8', fontStyle: 'italic', padding: '8px 0' }}>
+            <div style={{ fontSize: 13, color: 'var(--text-faint)', fontStyle: 'italic', padding: '8px 0' }}>
               Nenhum insumo — clique em "+ Adicionar" para incluir
             </div>
           )}
@@ -1212,38 +1212,38 @@ function ModalEditarItem({ item, orcamentoId, uf, desonerado, onClose, onSalvo }
           {!carregandoInsumos && insumos.length > 0 && (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ background: '#f8fafc' }}>
+                <tr style={{ background: 'var(--bg-subtle)' }}>
                   {['TIPO', 'DESCRIÇÃO', 'UN', 'COEF.', 'R$/UN', 'TOTAL', ''].map(col => (
-                    <th key={col} style={{ padding: '8px 12px', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', textAlign: 'left', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, background: '#f8fafc' }}>{col}</th>
+                    <th key={col} style={{ padding: '8px 12px', fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'left', borderBottom: '1px solid var(--border-color)', position: 'sticky', top: 0, background: 'var(--bg-subtle)' }}>{col}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {insumos.map(ins => (
-                  <tr key={ins.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <tr key={ins.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '8px 12px' }}>
                       <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 3, ...tipoBadge(ins.tipo) }}>
                         {ins.tipo === 'MATERIAL' ? 'MAT' : ins.tipo === 'MAO_DE_OBRA' ? 'MO' : 'EQP'}
                       </span>
                     </td>
-                    <td style={{ padding: '8px 12px', fontSize: 13, color: '#334155' }}>{ins.descricao}</td>
-                    <td style={{ padding: '8px 12px', fontSize: 11, color: '#64748b' }}>{ins.unidade}</td>
+                    <td style={{ padding: '8px 12px', fontSize: 13, color: 'var(--text-secondary)' }}>{ins.descricao}</td>
+                    <td style={{ padding: '8px 12px', fontSize: 11, color: 'var(--text-muted)' }}>{ins.unidade}</td>
                     <td style={{ padding: '8px 12px' }}>
                       <input type="number" value={ins.coeficiente}
                         onChange={e => setInsumos(prev => prev.map(i => i.id === ins.id ? { ...i, coeficiente: parseFloat(e.target.value) || 0 } : i))}
-                        style={{ width: 70, padding: '3px 6px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 12, textAlign: 'right' }} />
+                        style={{ width: 70, padding: '3px 6px', border: '1px solid var(--input-border)', background: 'var(--input-bg)', color: 'var(--input-text)', borderRadius: 6, fontSize: 12, textAlign: 'right' }} />
                     </td>
                     <td style={{ padding: '8px 12px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                         <input type="number" value={ins.precoUnitario}
                           onChange={e => setInsumos(prev => prev.map(i => i.id === ins.id ? { ...i, precoUnitario: parseFloat(e.target.value) || 0 } : i))}
-                          style={{ width: 90, padding: '3px 6px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 12, textAlign: 'right' }} />
+                          style={{ width: 90, padding: '3px 6px', border: '1px solid var(--input-border)', background: 'var(--input-bg)', color: 'var(--input-text)', borderRadius: 6, fontSize: 12, textAlign: 'right' }} />
                         {ins.usouFallbackSP && (
-                          <span style={{ fontSize: 10, fontWeight: 700, background: '#fef3c7', color: '#92400e', padding: '1px 5px', borderRadius: 3 }}>ref. SP</span>
+                          <span style={{ fontSize: 10, fontWeight: 700, background: 'var(--amber-bg)', color: 'var(--amber-text)', padding: '1px 5px', borderRadius: 3 }}>ref. SP</span>
                         )}
                       </div>
                     </td>
-                    <td style={{ padding: '8px 12px', fontSize: 12, fontWeight: 600, color: '#059669' }}>{fmtMoeda(ins.coeficiente * ins.precoUnitario)}</td>
+                    <td style={{ padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--green-text)' }}>{fmtMoeda(ins.coeficiente * ins.precoUnitario)}</td>
                     <td style={{ padding: '8px 12px' }}>
                       <button onClick={() => setInsumos(prev => prev.filter(i => i.id !== ins.id))}
                         style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 16 }}>×</button>
@@ -1255,11 +1255,11 @@ function ModalEditarItem({ item, orcamentoId, uf, desonerado, onClose, onSalvo }
           )}
 
           {adicionandoInsumo && (
-            <div style={{ background: '#f8fafc', borderRadius: 8, padding: 12, marginTop: 8, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border-color)', borderRadius: 8, padding: 12, marginTop: 8, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr 80px 80px 110px', gap: 8, alignItems: 'end' }}>
                 <div>
                   <label style={labelStyle}>TIPO</label>
-                  <select className="form-select" value={novoInsumo.tipo} onChange={e => setNovoInsumo(p => ({ ...p, tipo: e.target.value }))}
+                  <select className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-2 py-1.5 text-sm" value={novoInsumo.tipo} onChange={e => setNovoInsumo(p => ({ ...p, tipo: e.target.value }))}
                     style={{ marginTop: 3, width: '100%' }}>
                     <option value="MATERIAL">Material</option>
                     <option value="MAO_DE_OBRA">Mão de Obra</option>
@@ -1268,22 +1268,22 @@ function ModalEditarItem({ item, orcamentoId, uf, desonerado, onClose, onSalvo }
                 </div>
                 <div>
                   <label style={labelStyle}>DESCRIÇÃO *</label>
-                  <input className="form-input" value={novoInsumo.descricao} onChange={e => setNovoInsumo(p => ({ ...p, descricao: e.target.value }))}
+                  <input className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-2.5 py-1.5 text-sm" value={novoInsumo.descricao} onChange={e => setNovoInsumo(p => ({ ...p, descricao: e.target.value }))}
                     placeholder="Descrição do insumo" style={{ marginTop: 3, width: '100%' }} autoFocus />
                 </div>
                 <div>
                   <label style={labelStyle}>UN *</label>
-                  <input className="form-input" value={novoInsumo.unidade} onChange={e => setNovoInsumo(p => ({ ...p, unidade: e.target.value }))}
+                  <input className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-2.5 py-1.5 text-sm" value={novoInsumo.unidade} onChange={e => setNovoInsumo(p => ({ ...p, unidade: e.target.value }))}
                     style={{ marginTop: 3, width: '100%' }} />
                 </div>
                 <div>
                   <label style={labelStyle}>COEF.</label>
-                  <input className="form-input" type="number" value={novoInsumo.coeficiente} onChange={e => setNovoInsumo(p => ({ ...p, coeficiente: e.target.value }))}
+                  <input className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-2.5 py-1.5 text-sm" type="number" value={novoInsumo.coeficiente} onChange={e => setNovoInsumo(p => ({ ...p, coeficiente: e.target.value }))}
                     style={{ marginTop: 3, width: '100%' }} />
                 </div>
                 <div>
                   <label style={labelStyle}>R$/UN</label>
-                  <input className="form-input" type="number" value={novoInsumo.precoUnitario} onChange={e => setNovoInsumo(p => ({ ...p, precoUnitario: e.target.value }))}
+                  <input className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-2.5 py-1.5 text-sm" type="number" value={novoInsumo.precoUnitario} onChange={e => setNovoInsumo(p => ({ ...p, precoUnitario: e.target.value }))}
                     placeholder="0,00" style={{ marginTop: 3, width: '100%' }} />
                 </div>
               </div>
@@ -1330,7 +1330,7 @@ function ConfirmarExclusaoModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
+      <div className="relative bg-white dark:bg-slate-900 dark:border dark:border-slate-700 rounded-xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
         <div className="bg-red-900 text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-red-500 rounded-lg flex items-center justify-center text-sm">✕</div>
@@ -1339,17 +1339,17 @@ function ConfirmarExclusaoModal({
           <button onClick={onClose} className="text-red-300 hover:text-white transition-colors text-lg leading-none">✕</button>
         </div>
         <div className="p-6 space-y-4">
-          <p className="text-sm text-slate-600">Tem certeza que deseja excluir este item do orçamento?</p>
-          <div className="bg-slate-50 rounded-lg px-4 py-3">
+          <p className="text-sm text-slate-600 dark:text-slate-300">Tem certeza que deseja excluir este item do orçamento?</p>
+          <div className="bg-slate-50 dark:bg-slate-800 rounded-lg px-4 py-3">
             <p className="text-xs text-slate-400 mb-1 font-semibold uppercase tracking-wide">Item</p>
-            <p className="text-sm text-slate-700 font-medium line-clamp-2">{itemDesc}</p>
+            <p className="text-sm text-slate-700 dark:text-slate-100 font-medium line-clamp-2">{itemDesc}</p>
           </div>
           <p className="text-xs text-slate-400">Esta ação não pode ser desfeita.</p>
           <div className="flex gap-3 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+              className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
             >
               Cancelar
             </button>
@@ -1392,7 +1392,7 @@ function MoverItemModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+      <div className="relative bg-white dark:bg-slate-900 dark:border dark:border-slate-700 rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
         <div
           className="text-white px-6 py-4 flex items-center justify-between"
           style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
@@ -1404,18 +1404,18 @@ function MoverItemModal({
           <button onClick={onClose} className="text-white/80 hover:text-white transition-colors text-lg leading-none">✕</button>
         </div>
         <div className="p-6 space-y-4">
-          <div className="bg-slate-50 rounded-lg px-4 py-3">
+          <div className="bg-slate-50 dark:bg-slate-800 rounded-lg px-4 py-3">
             <p className="text-xs text-slate-400 mb-1 font-semibold uppercase tracking-wide">Item</p>
-            <p className="text-sm text-slate-700 font-medium line-clamp-2">{itemDesc}</p>
+            <p className="text-sm text-slate-700 dark:text-slate-100 font-medium line-clamp-2">{itemDesc}</p>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">
               Mover para o capítulo
             </label>
             <select
               value={capituloDestino}
               onChange={e => setCapituloDestino(e.target.value)}
-              className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 bg-white"
+              className="w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 bg-white"
             >
               <option value="">— Selecione o capítulo destino —</option>
               {capitulos.map(cap => (
@@ -1427,7 +1427,7 @@ function MoverItemModal({
           </div>
           <div className="flex gap-3 pt-1">
             <button type="button" onClick={onClose}
-              className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+              className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors">
               Cancelar
             </button>
             <button type="button"
@@ -1501,7 +1501,7 @@ function ModalAtualizacaoSinapi({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={!confirmando ? onClose : undefined} />
-      <div className="relative bg-white rounded-xl shadow-2xl flex flex-col"
+      <div className="relative bg-white dark:bg-slate-900 dark:border dark:border-slate-700 rounded-xl shadow-2xl flex flex-col"
         style={{ width: '80vw', maxWidth: 900, maxHeight: '80vh' }}>
 
         {/* Header */}
@@ -1524,22 +1524,22 @@ function ModalAtualizacaoSinapi({
         </div>
 
         {/* Cards de resumo */}
-        <div style={{ display: 'flex', gap: 12, padding: '14px 24px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', flexShrink: 0 }}>
+        <div style={{ display: 'flex', gap: 12, padding: '14px 24px', background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border-color)', flexShrink: 0 }}>
           {[
-            { label: 'Itens a atualizar', value: String(preview.itens.length), color: '#1e293b' },
-            { label: 'Total atual',       value: fmtR(preview.totalAtual),      color: '#64748b' },
-            { label: 'Total novo',        value: fmtR(preview.totalNovo),       color: '#1e293b' },
+            { label: 'Itens a atualizar', value: String(preview.itens.length), color: 'var(--text-primary)' },
+            { label: 'Total atual',       value: fmtR(preview.totalAtual),      color: 'var(--text-muted)' },
+            { label: 'Total novo',        value: fmtR(preview.totalNovo),       color: 'var(--text-primary)' },
             {
               label: 'Diferença',
               value: `${preview.diferencaTotal >= 0 ? '+' : '-'}${fmtR(preview.diferencaTotal)}`,
-              color: preview.diferencaTotal >= 0 ? '#15803d' : '#dc2626',
+              color: preview.diferencaTotal >= 0 ? 'var(--green-text)' : 'var(--red-text)',
             },
           ].map(card => (
             <div key={card.label} style={{
-              flex: 1, background: 'white', borderRadius: 8,
-              padding: '8px 12px', border: '1px solid #e2e8f0',
+              flex: 1, background: 'var(--bg-surface)', borderRadius: 8,
+              padding: '8px 12px', border: '1px solid var(--border-color)',
             }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+              <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.4 }}>
                 {card.label}
               </div>
               <div style={{ fontSize: 15, fontWeight: 700, color: card.color, marginTop: 3 }}>
@@ -1559,11 +1559,11 @@ function ModalAtualizacaoSinapi({
           ) : (
             <table style={{ width: '100%', fontSize: 13, borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+                <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                   {['Código', 'Descrição', 'Preço atual', 'Novo preço', 'Diferença'].map(h => (
                     <th key={h} style={{
                       padding: '8px 14px', textAlign: h === 'Descrição' ? 'left' : 'right',
-                      fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase',
+                      fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase',
                       ...(h === 'Código' && { textAlign: 'left' }),
                     }}>{h}</th>
                   ))}
@@ -1571,26 +1571,26 @@ function ModalAtualizacaoSinapi({
               </thead>
               <tbody>
                 {preview.itens.map(item => (
-                  <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '9px 14px', fontFamily: 'monospace', fontSize: 11, color: '#64748b' }}>
+                  <tr key={item.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td style={{ padding: '9px 14px', fontFamily: 'monospace', fontSize: 11, color: 'var(--text-muted)' }}>
                       {item.codigoSinapi}
                     </td>
-                    <td style={{ padding: '9px 14px', color: '#334155', maxWidth: 280 }}>
+                    <td style={{ padding: '9px 14px', color: 'var(--text-secondary)', maxWidth: 280 }}>
                       <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } as React.CSSProperties}>
                         {item.descricao}
                       </span>
                     </td>
-                    <td style={{ padding: '9px 14px', textAlign: 'right', color: '#64748b' }}>
+                    <td style={{ padding: '9px 14px', textAlign: 'right', color: 'var(--text-muted)' }}>
                       {fmtR(item.precoAtual)}
                     </td>
-                    <td style={{ padding: '9px 14px', textAlign: 'right', fontWeight: 600, color: '#1e293b' }}>
+                    <td style={{ padding: '9px 14px', textAlign: 'right', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {fmtR(item.precoNovo)}
                     </td>
                     <td style={{ padding: '9px 14px', textAlign: 'right' }}>
-                      <span style={{ fontWeight: 600, color: item.diferenca >= 0 ? '#15803d' : '#dc2626' }}>
+                      <span style={{ fontWeight: 600, color: item.diferenca >= 0 ? 'var(--green-text)' : 'var(--red-text)' }}>
                         {item.diferenca >= 0 ? '+' : '-'}{fmtR(item.diferenca)}
                       </span>
-                      <span style={{ display: 'block', fontSize: 10, color: item.percentualMudanca >= 0 ? '#15803d' : '#dc2626' }}>
+                      <span style={{ display: 'block', fontSize: 10, color: item.percentualMudanca >= 0 ? 'var(--green-text)' : 'var(--red-text)' }}>
                         ({item.percentualMudanca >= 0 ? '+' : ''}{item.percentualMudanca.toFixed(1)}%)
                       </span>
                     </td>
@@ -1602,13 +1602,13 @@ function ModalAtualizacaoSinapi({
         </div>
 
         {/* Rodapé */}
-        <div style={{ padding: '12px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', gap: 10, justifyContent: 'flex-end', flexShrink: 0 }}>
+        <div style={{ padding: '12px 24px', borderTop: '1px solid var(--border-color)', display: 'flex', gap: 10, justifyContent: 'flex-end', flexShrink: 0 }}>
           <button
             disabled={confirmando}
             onClick={onClose}
             style={{
-              padding: '9px 20px', borderRadius: 8, border: '1px solid #e2e8f0',
-              background: 'white', color: '#64748b', fontSize: 14, fontWeight: 600,
+              padding: '9px 20px', borderRadius: 8, border: '1px solid var(--border-color)',
+              background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: 14, fontWeight: 600,
               cursor: confirmando ? 'not-allowed' : 'pointer',
             }}
           >
@@ -1960,6 +1960,15 @@ export default function OrcamentoPage() {
               )}
             </div>
             <div className="topbar-actions">
+              {orc && (orc.status === 'APROVADO' || orc.status === 'EM_OBRA') && (
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => navigate(`/medicoes?orcamentoId=${orc.id}`)}
+                  title="Abrir Boletim de Medição desta obra"
+                >
+                  Medições
+                </button>
+              )}
               <button
                 className="btn btn-outline btn-sm"
                 onClick={handleExportarArquivo}
@@ -1989,8 +1998,8 @@ export default function OrcamentoPage() {
 
           {/* Barra do Cliente */}
           <div style={{
-            background: 'white',
-            borderBottom: '1px solid var(--slate-200)',
+            background: 'var(--bg-surface)',
+            borderBottom: '1px solid var(--border-color)',
             padding: '6px 24px',
             display: 'flex',
             alignItems: 'center',
@@ -1998,30 +2007,30 @@ export default function OrcamentoPage() {
             flexShrink: 0,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--slate-400)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
                 Nº Orça.
               </span>
-              <span style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color: '#0588A6', whiteSpace: 'nowrap' }}>
+              <span style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color: 'var(--text-brand)', whiteSpace: 'nowrap' }}>
                 {orc?.numeroOrcamento ?? '—'}
               </span>
             </div>
-            <span style={{ color: 'var(--slate-200)', fontSize: 16 }}>|</span>
+            <span style={{ color: 'var(--border-color)', fontSize: 16 }}>|</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--slate-400)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
                 Cliente
               </span>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--slate-800)' }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
                 {orc?.cliente?.nome ?? '— Sem cliente —'}
               </span>
             </div>
             {orc?.enderecoObra && (
               <>
-                <span style={{ color: 'var(--slate-200)', fontSize: 16 }}>|</span>
+                <span style={{ color: 'var(--border-color)', fontSize: 16 }}>|</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--slate-400)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '.5px', whiteSpace: 'nowrap' }}>
                     Endereço da Obra
                   </span>
-                  <span style={{ fontSize: 13, color: 'var(--slate-600)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                     {orc.enderecoObra}
                   </span>
                 </div>
@@ -2599,161 +2608,149 @@ export default function OrcamentoPage() {
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --brand-900:#013a47; --brand-800:#025a6e; --brand-700:#037a96;
-    --brand-600:#0588A6; --brand-500:#0598b8; --brand-400:#36adc6;
-    --brand-300:#6cc4d6; --brand-200:#a3dce8; --brand-100:#d0eef4; --brand-50:#e8f7fa;
-    --slate-900:#0f172a;  --slate-800:#1e293b; --slate-700:#334155;
-    --slate-600:#475569;  --slate-500:#64748b; --slate-400:#94a3b8;
-    --slate-300:#cbd5e1;  --slate-200:#e2e8f0; --slate-100:#f1f5f9; --slate-50:#f8fafc;
-    --green-600:#16a34a; --green-100:#dcfce7;
-    --amber-600:#d97706; --amber-100:#fef3c7;
-    --red-600:#dc2626;
-    --sidebar-w:180px; --panel-w:380px;
-  }
-  body { font-family:'DM Sans',sans-serif; background:var(--slate-100); color:var(--slate-900); }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg-app); color:var(--text-primary); }
 
   /* Topbar */
-  .topbar { background:white; border-bottom:1px solid var(--slate-200); padding:0 24px; height:56px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+  .topbar { background:var(--bg-surface); border-bottom:1px solid var(--border-color); padding:0 24px; height:56px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
   .topbar-left { display:flex; align-items:center; gap:12px; min-width:0; }
-  .topbar-breadcrumb { font-size:12px; color:var(--slate-500); display:flex; align-items:center; gap:6px; white-space:nowrap; }
-  .topbar-breadcrumb span { color:var(--slate-300); }
-  .topbar-title { font-size:15px; font-weight:700; color:var(--slate-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:300px; }
+  .topbar-breadcrumb { font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  .topbar-breadcrumb span { color:var(--border-strong); }
+  .topbar-title { font-size:15px; font-weight:700; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:300px; }
   .topbar-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
 
   /* Buttons */
   .btn { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; border:none; transition:all .15s; white-space:nowrap; font-family:'DM Sans',sans-serif; }
   .btn:disabled { opacity:.5; cursor:not-allowed; }
-  .btn-ghost   { background:transparent; color:var(--slate-600); }
-  .btn-ghost:hover:not(:disabled)   { background:var(--slate-100); }
-  .btn-outline { background:transparent; color:var(--brand-600); border:1.5px solid var(--brand-200); }
-  .btn-outline:hover:not(:disabled) { background:var(--brand-50); }
+  .btn-ghost   { background:transparent; color:var(--text-secondary); }
+  .btn-ghost:hover:not(:disabled)   { background:var(--bg-hover); }
+  .btn-outline { background:transparent; color:var(--text-brand); border:1.5px solid var(--brand-300); }
+  .btn-outline:hover:not(:disabled) { background:var(--bg-brand-soft); }
   .btn-primary { background:var(--brand-600); color:white; box-shadow:0 2px 8px rgba(5,136,166,.3); }
   .btn-primary:hover:not(:disabled) { background:var(--brand-700); }
   .btn-sm { padding:5px 10px; font-size:12px; border-radius:6px; }
 
   /* Infobar */
-  .infobar { background:white; border-bottom:1px solid var(--slate-200); padding:8px 24px; display:flex; align-items:center; flex-shrink:0; }
-  .infobar-block { flex:1; display:flex; flex-direction:column; gap:2px; padding:0 16px; border-right:1px solid var(--slate-200); }
+  .infobar { background:var(--bg-surface); border-bottom:1px solid var(--border-color); padding:8px 24px; display:flex; align-items:center; flex-shrink:0; }
+  .infobar-block { flex:1; display:flex; flex-direction:column; gap:2px; padding:0 16px; border-right:1px solid var(--border-color); }
   .infobar-block:first-child { padding-left:0; }
   .infobar-block:last-child  { border-right:none; }
-  .infobar-label { font-size:9px; font-weight:600; color:var(--slate-400); text-transform:uppercase; letter-spacing:.5px; }
-  .infobar-value { font-size:15px; font-weight:700; color:var(--slate-900); font-family:'DM Mono',monospace; cursor:default; white-space:nowrap; }
-  .infobar-value.highlight { color:var(--brand-600); }
-  .infobar-sub   { font-size:10px; color:var(--slate-500); }
+  .infobar-label { font-size:9px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; }
+  .infobar-value { font-size:15px; font-weight:700; color:var(--text-primary); font-family:'DM Mono',monospace; cursor:default; white-space:nowrap; }
+  .infobar-value.highlight { color:var(--text-brand); }
+  .infobar-sub   { font-size:10px; color:var(--text-muted); }
   .bdi-edit-wrap { display:flex; align-items:center; gap:6px; }
-  .bdi-input { font-family:'DM Mono',monospace; font-size:15px; font-weight:700; color:var(--brand-600); border:none; width:56px; border-bottom:2px solid var(--brand-400); outline:none; background:transparent; }
+  .bdi-input { font-family:'DM Mono',monospace; font-size:15px; font-weight:700; color:var(--text-brand); border:none; width:56px; border-bottom:2px solid var(--brand-400); outline:none; background:transparent; }
 
   /* Table */
   .table-area { flex:1; overflow:hidden; display:flex; }
-  .table-wrap  { flex:1; overflow-y:auto; }
+  .table-wrap  { flex:1; overflow-y:auto; background:var(--bg-surface); }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   thead { position:sticky; top:0; z-index:10; }
-  thead tr { background:var(--slate-900); }
-  th { padding:10px 14px; text-align:left; font-size:10px; font-weight:600; color:var(--slate-400); text-transform:uppercase; letter-spacing:.8px; white-space:nowrap; border-bottom:2px solid var(--brand-700); }
+  thead tr { background:var(--table-head-bg); }
+  th { padding:10px 14px; text-align:left; font-size:10px; font-weight:600; color:var(--table-head-text); text-transform:uppercase; letter-spacing:.8px; white-space:nowrap; border-bottom:2px solid var(--brand-700); }
   th.right { text-align:right; }
-  tr.row-capitulo { background:var(--brand-50); }
-  tr.row-capitulo:hover { background:var(--brand-100); }
-  tr.row-grupo { background:var(--slate-50); }
-  tr.row-grupo:hover { background:var(--slate-100); }
-  tr.row-item  { background:white; }
-  tr.row-item:hover { background:#fdfcff; }
-  tr.selected { outline:1px solid var(--brand-300); }
+  tr.row-capitulo { background:var(--row-cap-bg); }
+  tr.row-capitulo:hover { background:var(--row-cap-hover); }
+  tr.row-grupo { background:var(--bg-subtle); }
+  tr.row-grupo:hover { background:var(--bg-hover); }
+  tr.row-item  { background:var(--bg-surface); }
+  tr.row-item:hover { background:var(--bg-hover); }
+  tr.selected { outline:1px solid var(--brand-400); }
   tr.saving { opacity:.6; }
-  tr { border-bottom:1px solid var(--slate-100); cursor:default; transition:background .1s; }
-  tr.row-capitulo { border-bottom:2px solid var(--brand-200); }
+  tr { border-bottom:1px solid var(--border-subtle); cursor:default; transition:background .1s; }
+  tr.row-capitulo { border-bottom:2px solid var(--row-cap-border); }
   td { padding:0; }
   .td-inner { padding:10px 14px; display:flex; align-items:center; gap:8px; }
   .td-inner.right { justify-content:flex-end; }
   .indent-0 { padding-left:14px; }
   .indent-1 { padding-left:32px; }
   .indent-2 { padding-left:54px; }
-  .row-capitulo .td-inner { font-weight:700; color:var(--brand-800); font-size:12px; letter-spacing:.3px; }
-  .row-grupo .td-inner    { font-weight:600; color:var(--slate-700); font-size:12px; }
-  .row-item .td-inner     { font-weight:400; color:var(--slate-700); }
-  .toggle-btn { width:18px; height:18px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:transparent; border:none; cursor:pointer; color:var(--brand-500); font-size:10px; border-radius:4px; transition:background .1s; }
-  .toggle-btn:hover { background:rgba(5,136,166,.1); }
-  .codigo-chip { font-family:'DM Mono',monospace; font-size:10px; font-weight:500; color:var(--slate-500); flex-shrink:0; min-width:72px; }
-  .row-capitulo .codigo-chip { color:var(--brand-600); font-weight:600; min-width:auto; }
-  .sinapi-tag { flex-shrink:0; display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; background:var(--green-100); color:var(--green-600); }
-  .un-chip { flex-shrink:0; font-family:'DM Mono',monospace; font-size:11px; font-weight:500; color:var(--slate-400); background:var(--slate-100); padding:2px 7px; border-radius:4px; min-width:36px; text-align:center; }
-  .edit-cell { display:inline-flex; align-items:center; gap:3px; font-family:'DM Mono',monospace; font-size:12px; font-weight:500; color:var(--slate-700); padding:4px 8px; border-radius:6px; min-width:80px; cursor:pointer; transition:background .1s; }
-  .edit-cell:hover { background:var(--brand-100); color:var(--brand-700); }
-  .edit-input { font-family:'DM Mono',monospace; font-size:12px; font-weight:500; color:var(--brand-700); border:1.5px solid var(--brand-400); border-radius:6px; padding:3px 8px; width:100px; outline:none; background:var(--brand-50); }
-  .desc-edit-input { flex:1; font-size:13px; font-weight:600; padding:3px 8px; border:1.5px solid var(--brand-400); border-radius:6px; background:var(--brand-50); color:var(--brand-900); font-family:'DM Sans',sans-serif; outline:none; min-width:0; box-shadow:0 0 0 3px rgba(5,136,166,.12); }
-  .total-cell { font-family:'DM Mono',monospace; font-size:12px; font-weight:600; color:var(--slate-800); }
-  .row-capitulo .total-cell { color:var(--brand-700); font-size:13px; }
+  .row-capitulo .td-inner { font-weight:700; color:var(--text-brand-strong); font-size:12px; letter-spacing:.3px; }
+  .row-grupo .td-inner    { font-weight:600; color:var(--text-secondary); font-size:12px; }
+  .row-item .td-inner     { font-weight:400; color:var(--text-secondary); }
+  .toggle-btn { width:18px; height:18px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:transparent; border:none; cursor:pointer; color:var(--text-brand); font-size:10px; border-radius:4px; transition:background .1s; }
+  .toggle-btn:hover { background:rgba(5,136,166,.15); }
+  .codigo-chip { font-family:'DM Mono',monospace; font-size:10px; font-weight:500; color:var(--text-muted); flex-shrink:0; min-width:72px; }
+  .row-capitulo .codigo-chip { color:var(--text-brand); font-weight:600; min-width:auto; }
+  .sinapi-tag { flex-shrink:0; display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; background:var(--green-bg); color:var(--green-text); }
+  .un-chip { flex-shrink:0; font-family:'DM Mono',monospace; font-size:11px; font-weight:500; color:var(--text-muted); background:var(--bg-subtle); padding:2px 7px; border-radius:4px; min-width:36px; text-align:center; }
+  .edit-cell { display:inline-flex; align-items:center; gap:3px; font-family:'DM Mono',monospace; font-size:12px; font-weight:500; color:var(--text-secondary); padding:4px 8px; border-radius:6px; min-width:80px; cursor:pointer; transition:background .1s; }
+  .edit-cell:hover { background:var(--bg-brand-soft-hover); color:var(--text-brand-strong); }
+  .edit-input { font-family:'DM Mono',monospace; font-size:12px; font-weight:500; color:var(--text-brand-strong); border:1.5px solid var(--brand-400); border-radius:6px; padding:3px 8px; width:100px; outline:none; background:var(--bg-brand-soft); }
+  .desc-edit-input { flex:1; font-size:13px; font-weight:600; padding:3px 8px; border:1.5px solid var(--brand-400); border-radius:6px; background:var(--input-bg); color:var(--input-text); font-family:'DM Sans',sans-serif; outline:none; min-width:0; box-shadow:0 0 0 3px rgba(5,136,166,.16); }
+  .total-cell { font-family:'DM Mono',monospace; font-size:12px; font-weight:600; color:var(--text-primary); }
+  .row-capitulo .total-cell { color:var(--text-brand-strong); font-size:13px; }
   .cap-progress-wrap { display:flex; flex-direction:column; gap:3px; max-width:100px; }
-  .cap-progress-bar-track { height:3px; background:var(--brand-100); border-radius:2px; overflow:hidden; }
+  .cap-progress-bar-track { height:3px; background:var(--bg-brand-soft-hover); border-radius:2px; overflow:hidden; }
   .cap-progress-bar-fill  { height:100%; background:var(--brand-500); border-radius:2px; transition:width .4s; }
-  .cap-pct { font-size:10px; color:var(--brand-500); font-weight:600; }
+  .cap-pct { font-size:10px; color:var(--text-brand); font-weight:600; }
   .row-actions { display:flex; align-items:center; gap:4px; opacity:0; transition:opacity .1s; }
   tr:hover .row-actions { opacity:1; }
-  .action-btn { width:24px; height:24px; border-radius:5px; border:none; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--slate-400); transition:all .1s; font-family:'DM Sans',sans-serif; }
-  .action-btn:hover:not(:disabled) { background:var(--slate-100); color:var(--slate-700); }
-  .action-btn.danger:hover:not(:disabled) { background:#fee2e2; color:var(--red-600); }
+  .action-btn { width:24px; height:24px; border-radius:5px; border:none; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--text-muted); transition:all .1s; font-family:'DM Sans',sans-serif; }
+  .action-btn:hover:not(:disabled) { background:var(--bg-hover); color:var(--text-primary); }
+  .action-btn.danger:hover:not(:disabled) { background:var(--red-bg); color:var(--red-text); }
   .action-btn:disabled { opacity:.4; cursor:not-allowed; }
   .action-btn-menu { padding:4px 8px; border-radius:6px; border:none; background:var(--brand-600); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; color:white; transition:all .1s; font-family:'DM Sans',sans-serif; opacity:0; }
   tr:hover .action-btn-menu { opacity:1; }
   .action-btn-menu:hover { background:var(--brand-700); }
-  .menu-acoes-dropdown { position:absolute; right:0; top:calc(100% + 4px); background:white; border:1px solid var(--slate-200); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.12); z-index:100; min-width:160px; padding:4px; }
-  .menu-acoes-item { width:100%; display:flex; align-items:center; gap:8px; padding:8px 12px; border:none; background:transparent; cursor:pointer; font-size:13px; color:var(--slate-700); border-radius:7px; transition:background .1s; font-family:'DM Sans',sans-serif; text-align:left; }
-  .menu-acoes-item:hover { background:var(--slate-100); }
-  .menu-acoes-item.danger { color:var(--red-600); }
-  .menu-acoes-item.danger:hover { background:#fee2e2; }
+  .menu-acoes-dropdown { position:absolute; right:0; top:calc(100% + 4px); background:var(--bg-elevated); border:1px solid var(--border-strong); border-radius:10px; box-shadow:var(--shadow-modal); z-index:100; min-width:160px; padding:4px; }
+  .menu-acoes-item { width:100%; display:flex; align-items:center; gap:8px; padding:8px 12px; border:none; background:transparent; cursor:pointer; font-size:13px; color:var(--text-secondary); border-radius:7px; transition:background .1s; font-family:'DM Sans',sans-serif; text-align:left; }
+  .menu-acoes-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+  .menu-acoes-item.danger { color:var(--red-text); }
+  .menu-acoes-item.danger:hover { background:var(--red-bg); }
   .menu-acoes-icon { font-size:12px; width:16px; text-align:center; flex-shrink:0; }
-  .menu-acoes-divider { height:1px; background:var(--slate-200); margin:4px 0; }
+  .menu-acoes-divider { height:1px; background:var(--border-color); margin:4px 0; }
   .base-badge { display:inline-flex; align-items:center; padding:2px 7px; border-radius:4px; font-size:10px; font-weight:700; letter-spacing:.3px; text-transform:uppercase; flex-shrink:0; }
-  .base-sinapi { background:#dcfce7; color:#166534; }
-  .base-editado { background:#fef3c7; color:#92400e; }
-  .base-tcpo { background:#dbeafe; color:#1e40af; }
-  .base-manual { background:#f1f5f9; color:#475569; }
-  .action-btn-olho { padding:4px 8px; border-radius:6px; border:1px solid var(--slate-200); background:var(--slate-50); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--slate-500); transition:all .1s; font-family:'DM Sans',sans-serif; }
+  .base-sinapi { background:var(--green-bg); color:var(--green-text); }
+  .base-editado { background:var(--amber-bg); color:var(--amber-text); }
+  .base-tcpo { background:var(--blue-bg); color:var(--blue-text); }
+  .base-manual { background:var(--bg-subtle); color:var(--text-secondary); }
+  .action-btn-olho { padding:4px 8px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-subtle); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--text-muted); transition:all .1s; font-family:'DM Sans',sans-serif; }
   tr:hover .action-btn-olho { opacity:1; }
-  .action-btn-olho:hover { background:var(--slate-100); color:var(--slate-600); }
-  .order-btn { width:22px; height:22px; border-radius:5px; border:1px solid var(--slate-200); background:white; color:var(--slate-500); font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all .12s; padding:0; line-height:1; }
-  .order-btn:hover:not(:disabled) { background:var(--brand-50); border-color:var(--brand-300); color:var(--brand-700); }
-  .order-btn:disabled { opacity:.32; cursor:not-allowed; background:var(--slate-50); }
+  .action-btn-olho:hover { background:var(--bg-hover); color:var(--text-primary); }
+  .order-btn { width:22px; height:22px; border-radius:5px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-muted); font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all .12s; padding:0; line-height:1; }
+  .order-btn:hover:not(:disabled) { background:var(--bg-brand-soft); border-color:var(--brand-300); color:var(--text-brand); }
+  .order-btn:disabled { opacity:.32; cursor:not-allowed; background:var(--bg-subtle); }
 
 
   /* SINAPI Panel */
-  .sinapi-overlay { position:fixed; inset:0; z-index:40; background:rgba(15,23,42,.4); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:opacity .25s; }
+  .sinapi-overlay { position:fixed; inset:0; z-index:40; background:rgba(2,6,23,.5); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:opacity .25s; }
   .sinapi-overlay.open { opacity:1; /* pointer-events mantido none — cliques passam para a tabela (Bug #9) */ }
-  .sinapi-panel { position:fixed; right:0; top:0; bottom:0; z-index:50; width:var(--panel-w); background:white; box-shadow:-8px 0 40px rgba(15,23,42,.15); display:flex; flex-direction:column; transform:translateX(100%); transition:transform .3s cubic-bezier(.34,1.56,.64,1); }
+  .sinapi-panel { position:fixed; right:0; top:0; bottom:0; z-index:50; width:var(--panel-w); background:var(--bg-surface); box-shadow:-8px 0 40px rgba(0,0,0,.35); display:flex; flex-direction:column; transform:translateX(100%); transition:transform .3s cubic-bezier(.34,1.56,.64,1); }
   .sinapi-panel.open { transform:translateX(0); }
   .sinapi-header { background:var(--brand-800); padding:18px 20px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
   .sinapi-title { font-size:15px; font-weight:700; color:white; }
   .sinapi-sub   { font-size:11px; color:var(--brand-300); margin-top:2px; }
   .sinapi-close { width:30px; height:30px; border-radius:8px; border:none; background:rgba(255,255,255,.1); color:white; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:background .1s; }
   .sinapi-close:hover { background:rgba(255,255,255,.2); }
-  .sinapi-tip { background:#fef3c7; border-bottom:1px solid #fde68a; padding:8px 16px; font-size:12px; color:#92400e; flex-shrink:0; }
-  .sinapi-search-wrap { position:relative; padding:12px 16px; border-bottom:1px solid var(--slate-200); flex-shrink:0; }
-  .sinapi-search-icon { position:absolute; left:28px; top:50%; transform:translateY(-50%); font-size:16px; color:var(--slate-400); }
-  .sinapi-search { width:100%; padding:9px 32px; border:1.5px solid var(--slate-200); border-radius:8px; font-size:13px; outline:none; transition:border-color .15s; font-family:'DM Sans',sans-serif; }
+  .sinapi-tip { background:var(--amber-bg); border-bottom:1px solid var(--amber-border); padding:8px 16px; font-size:12px; color:var(--amber-text); flex-shrink:0; }
+  .sinapi-search-wrap { position:relative; padding:12px 16px; border-bottom:1px solid var(--border-color); flex-shrink:0; }
+  .sinapi-search-icon { position:absolute; left:28px; top:50%; transform:translateY(-50%); font-size:16px; color:var(--text-faint); }
+  .sinapi-search { width:100%; padding:9px 32px; border:1.5px solid var(--input-border); border-radius:8px; font-size:13px; outline:none; background:var(--input-bg); color:var(--input-text); transition:border-color .15s; font-family:'DM Sans',sans-serif; }
   .sinapi-search:focus { border-color:var(--brand-400); }
-  .sinapi-clear { position:absolute; right:28px; top:50%; transform:translateY(-50%); border:none; background:none; cursor:pointer; color:var(--slate-400); font-size:12px; }
-  .sinapi-count { padding:6px 16px; font-size:11px; color:var(--slate-500); flex-shrink:0; }
+  .sinapi-clear { position:absolute; right:28px; top:50%; transform:translateY(-50%); border:none; background:none; cursor:pointer; color:var(--text-faint); font-size:12px; }
+  .sinapi-count { padding:6px 16px; font-size:11px; color:var(--text-muted); flex-shrink:0; }
   .sinapi-list  { flex:1; overflow-y:auto; padding:8px 12px; display:flex; flex-direction:column; gap:6px; }
   .sinapi-loading { display:flex; flex-direction:column; gap:8px; padding:4px; }
-  .sinapi-skeleton { height:80px; background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%); background-size:200% 100%; animation:shimmer 1.4s infinite; border-radius:10px; }
+  .sinapi-skeleton { height:80px; background:linear-gradient(90deg,var(--skel-a) 25%,var(--skel-b) 50%,var(--skel-a) 75%); background-size:200% 100%; animation:shimmer 1.4s infinite; border-radius:10px; }
   @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
-  .sinapi-item { border:1.5px solid var(--slate-200); border-radius:10px; padding:12px 14px; cursor:pointer; transition:all .15s; background:white; }
-  .sinapi-item:hover { border-color:var(--brand-300); background:var(--brand-50); box-shadow:0 2px 8px rgba(5,136,166,.1); }
+  .sinapi-item { border:1.5px solid var(--border-color); border-radius:10px; padding:12px 14px; cursor:pointer; transition:all .15s; background:var(--bg-surface); }
+  .sinapi-item:hover { border-color:var(--brand-400); background:var(--bg-brand-soft); box-shadow:0 2px 8px rgba(5,136,166,.12); }
   .sinapi-item-top  { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
-  .sinapi-codigo    { font-family:'DM Mono',monospace; font-size:11px; font-weight:600; color:var(--brand-600); background:var(--brand-100); padding:2px 7px; border-radius:4px; }
-  .sinapi-fonte     { font-size:10px; font-weight:600; color:var(--slate-400); }
-  .sinapi-item-desc { font-size:12px; color:var(--slate-700); line-height:1.4; margin-bottom:10px; }
+  .sinapi-codigo    { font-family:'DM Mono',monospace; font-size:11px; font-weight:600; color:var(--text-brand); background:var(--bg-brand-soft-hover); padding:2px 7px; border-radius:4px; }
+  .sinapi-fonte     { font-size:10px; font-weight:600; color:var(--text-faint); }
+  .sinapi-item-desc { font-size:12px; color:var(--text-secondary); line-height:1.4; margin-bottom:10px; }
   .sinapi-item-bottom { display:flex; align-items:center; justify-content:space-between; }
-  .sinapi-preco { font-family:'DM Mono',monospace; font-size:13px; font-weight:700; color:var(--slate-800); }
+  .sinapi-preco { font-family:'DM Mono',monospace; font-size:13px; font-weight:700; color:var(--text-primary); }
   .sinapi-add-btn { padding:5px 12px; border-radius:7px; border:none; background:var(--brand-600); color:white; font-size:12px; font-weight:600; cursor:pointer; transition:background .15s; font-family:'DM Sans',sans-serif; }
   .sinapi-add-btn:hover:not(.disabled):not(:disabled) { background:var(--brand-700); }
-  .sinapi-add-btn.disabled, .sinapi-add-btn:disabled { background:var(--slate-300); cursor:not-allowed; }
-  .sinapi-empty { text-align:center; padding:40px 20px; color:var(--slate-400); font-size:13px; }
+  .sinapi-add-btn.disabled, .sinapi-add-btn:disabled { background:var(--border-strong); cursor:not-allowed; }
+  .sinapi-empty { text-align:center; padding:40px 20px; color:var(--text-faint); font-size:13px; }
 
   /* Skeleton */
   .skeleton-wrap { padding:16px 24px; display:flex; flex-direction:column; gap:12px; }
   .skeleton-row  { display:flex; align-items:center; gap:16px; }
-  .skel { height:14px; background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%); background-size:200% 100%; animation:shimmer 1.4s infinite; border-radius:6px; flex-shrink:0; }
+  .skel { height:14px; background:linear-gradient(90deg,var(--skel-a) 25%,var(--skel-b) 50%,var(--skel-a) 75%); background-size:200% 100%; animation:shimmer 1.4s infinite; border-radius:6px; flex-shrink:0; }
 
   /* Toast */
   .toast-container { position:fixed; bottom:24px; right:24px; z-index:100; display:flex; flex-direction:column; gap:8px; }
@@ -2763,7 +2760,7 @@ const CSS = `
   .toast-info    { background:var(--brand-900); color:var(--brand-300); border:1px solid var(--brand-700); }
   .toast-icon    { font-size:15px; }
   @keyframes slideIn { from{transform:translateX(20px);opacity:0} to{transform:translateX(0);opacity:1} }
-  ::-webkit-scrollbar { width:5px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--slate-300); border-radius:3px; } ::-webkit-scrollbar-thumb:hover { background:var(--slate-400); }
+  ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--scrollbar-thumb); border-radius:3px; } ::-webkit-scrollbar-thumb:hover { background:var(--scrollbar-thumb-hover); }
   input[type=number]::-webkit-inner-spin-button,
   input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   input[type=number] { -moz-appearance: textfield; }

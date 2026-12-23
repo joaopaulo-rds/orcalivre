@@ -64,3 +64,7 @@ desktop/resources-staging/
 
 # Cobertura de testes
 coverage/
+
+# Cache e saídas locais do coletor CUB
+importers/.cache/
+importers/out/

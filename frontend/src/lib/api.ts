@@ -660,6 +660,9 @@ import type {
   PacoteCubV1,
   ReleaseCubItem,
   ReleasesCubResponse,
+  StatusBaseHistoricaCub,
+  SincronizacaoCubProgresso,
+  SincronizacaoCubResultado,
 } from '../types/cub';
 
 // Re-exporta os tipos para que consumidores possam importar tudo de api.ts
@@ -677,6 +680,9 @@ export type {
   PacoteCubV1,
   ReleaseCubItem,
   ReleasesCubResponse,
+  StatusBaseHistoricaCub,
+  SincronizacaoCubProgresso,
+  SincronizacaoCubResultado,
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -797,6 +803,74 @@ export const cubApi = {
   /** Baixa e importa um pacote CUB oficial diretamente das Releases do GitHub */
   importarGithub: (downloadUrl: string): Promise<ImportarPacoteCubResultado> =>
     api.post<ImportarPacoteCubResultado>('/cub/importar-github', { downloadUrl }).then(r => r.data),
+
+  /** Consulta cobertura local e disponibilidade de atualização da Base Histórica CUB (2008–Atual) */
+  statusBaseHistorica: (refresh = false): Promise<StatusBaseHistoricaCub> =>
+    api.get<StatusBaseHistoricaCub>('/cub/status-base-historica', {
+      params: refresh ? { refresh: 'true' } : undefined,
+    }).then(r => r.data),
+
+  /** Sincroniza a Base Histórica CUB & 29 Insumos via SSE */
+  sincronizarBaseHistorica: async (opts: {
+    modo?: 'auto' | 'completo' | 'incremental';
+    onProgress?: (p: SincronizacaoCubProgresso) => void;
+  } = {}): Promise<SincronizacaoCubResultado> => {
+    const token = localStorage.getItem('orcalivre_token');
+    const res = await fetch(`${API_BASE_URL}/cub/sincronizar-github`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ modo: opts.modo ?? 'auto' }),
+    });
+
+    if (!res.ok) {
+      let msg = `Erro HTTP ${res.status}`;
+      try {
+        const j = await res.json();
+        if (j?.error) msg = j.error;
+      } catch { /* ignora */ }
+      throw new Error(msg);
+    }
+
+    const reader = res.body?.getReader();
+    if (!reader) throw new Error('Resposta SSE sem stream legível.');
+
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let resultadoFinal: SincronizacaoCubResultado | null = null;
+    let erroSse: string | null = null;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocos = buffer.split('\n\n');
+      buffer = blocos.pop() ?? '';
+
+      for (const bloco of blocos) {
+        const linhas = bloco.split('\n');
+        let evento = 'message';
+        let dataStr = '';
+        for (const linha of linhas) {
+          if (linha.startsWith('event:')) evento = linha.slice(6).trim();
+          else if (linha.startsWith('data:')) dataStr += linha.slice(5).trim();
+        }
+        if (!dataStr) continue;
+        try {
+          const parsed = JSON.parse(dataStr);
+          if (evento === 'progresso') opts.onProgress?.(parsed as SincronizacaoCubProgresso);
+          else if (evento === 'concluido') resultadoFinal = parsed as SincronizacaoCubResultado;
+          else if (evento === 'erro') erroSse = parsed?.mensagem || 'Erro durante a sincronização CUB.';
+        } catch { /* ignora linha inválida */ }
+      }
+    }
+
+    if (erroSse) throw new Error(erroSse);
+    if (!resultadoFinal) throw new Error('Sincronização encerrada sem confirmação de conclusão.');
+    return resultadoFinal;
+  },
 
   /** Salva uma estimativa CUB no banco */
   salvarResultadoCub: (payload: {
@@ -1237,4 +1311,331 @@ export const backupApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }).then(r => r.data);
   },
+};
+
+// ═══════════════════════════════════════════════════════════
+// API — BOLETIM DE MEDIÇÃO DE OBRA (Etapa 8 — v1.2.0)
+// ═══════════════════════════════════════════════════════════
+
+export type StatusMedicao = 'ABERTA' | 'FECHADA';
+
+export interface MedicaoResumoItem {
+  id: string;
+  orcamentoId: string;
+  numero: number;
+  descricao: string;
+  dataInicio: string;
+  dataFim: string;
+  status: StatusMedicao;
+  observacoes: string | null;
+  valorTotalMedido: number;
+  qtdItensMedidos: number;
+  percentualMedido: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MedicoesOrcamentoResponse {
+  orcamento: {
+    id: string;
+    nome: string;
+    numeroOrcamento: string | null;
+    status: StatusOrcamento;
+    estado: string | null;
+    desonerado: boolean;
+    bdiPercentual: number;
+    cliente: { id: string; nome: string } | null;
+  };
+  medicoes: MedicaoResumoItem[];
+  resumo: {
+    valorTotalOrcado: number;
+    valorTotalOrcadoSemBdi: number;
+    bdiPercentual: number;
+    totalMedidoFechado: number;
+    percentualFechado: number;
+    totalMedidoGeral: number;
+    percentualGeral: number;
+    saldoValor: number;
+    saldoPercentual: number;
+    temMedicaoAberta: boolean;
+    medicaoAbertaId: string | null;
+    proximoNumero: number;
+  };
+}
+
+export interface MedicaoItemDetalhe {
+  orcamentoItemId: string;
+  codigo: string;
+  descricao: string;
+  unidade: string;
+  ordem: number;
+  quantidadeOrcada: number;
+  precoUnitarioSemBdi: number;
+  precoUnitarioComBdi: number;
+  valorOrcadoSemBdi: number;
+  valorOrcadoComBdi: number;
+  acumuladoAnteriorQtd: number;
+  acumuladoAnteriorPct: number;
+  acumuladoAnteriorValor: number;
+  quantidadeMedida: number;
+  percentualMedido: number;
+  valorMedidoSemBdi: number;
+  valorMedido: number;
+  acumuladoTotalQtd: number;
+  acumuladoTotalPct: number;
+  acumuladoTotalValor: number;
+  saldoQtd: number;
+  saldoValor: number;
+  saldoPct: number;
+  excedeOrcado: boolean;
+}
+
+export interface MedicaoCapituloDetalhe {
+  id: string;
+  codigo: string;
+  descricao: string;
+  ordem: number;
+  valorOrcadoSemBdi: number;
+  valorOrcadoComBdi: number;
+  acumuladoAnteriorValor: number;
+  acumuladoAnteriorPct: number;
+  medidoAtualSemBdi: number;
+  medidoAtualValor: number;
+  medidoAtualPct: number;
+  acumuladoTotalValor: number;
+  acumuladoTotalPct: number;
+  saldoValor: number;
+  saldoPct: number;
+  itens: MedicaoItemDetalhe[];
+}
+
+export interface MedicaoResumoDetalhe {
+  valorTotalOrcadoSemBdi: number;
+  valorTotalOrcado: number;
+  bdiPercentual: number;
+  acumuladoAnteriorValor: number;
+  acumuladoAnteriorPct: number;
+  medidoAtualSemBdi: number;
+  medidoAtualBdiValor: number;
+  medidoAtualValor: number;
+  medidoAtualPct: number;
+  acumuladoTotalValor: number;
+  acumuladoTotalPct: number;
+  saldoValor: number;
+  saldoPct: number;
+  totalItensMedidos: number;
+}
+
+export interface MedicaoDetalheResponse {
+  medicao: {
+    id: string;
+    orcamentoId: string;
+    empresaId: string;
+    numero: number;
+    descricao: string;
+    dataInicio: string;
+    dataFim: string;
+    status: StatusMedicao;
+    observacoes: string | null;
+    valorTotalMedido: number;
+    createdAt: string;
+    updatedAt: string;
+  };
+  orcamento: {
+    id: string;
+    nome: string;
+    numeroOrcamento: string | null;
+    estado: string | null;
+    desonerado: boolean;
+    bdiPercentual: number;
+    areaM2: string | null;
+    status: StatusOrcamento;
+    mesReferenceSinapi: number | null;
+    anoReferenceSinapi: number | null;
+    cliente: {
+      id: string;
+      nome: string;
+      cnpjCpf?: string | null;
+      endereco?: string | null;
+      email?: string | null;
+      telefone?: string | null;
+      celular?: string | null;
+    } | null;
+  };
+  resumo: MedicaoResumoDetalhe;
+  capitulos: MedicaoCapituloDetalhe[];
+  ehUltima: boolean;
+  temCronograma: boolean;
+  possuiAditivo: boolean;
+}
+
+export interface SalvarMedicaoItensPayload {
+  itens: Array<{
+    orcamentoItemId: string;
+    quantidadeMedida?: number;
+    percentualMedido?: number;
+  }>;
+  permitirAditivo?: boolean;
+  observacoes?: string | null;
+}
+
+export interface FecharMedicaoResponse {
+  ok: boolean;
+  medicao: MedicaoDetalheResponse['medicao'];
+  cronogramaSincronizado: {
+    tarefasAtualizadas: number;
+    capitulosAtualizados: number;
+  };
+}
+
+export const medicoesApi = {
+  listarPorOrcamento: (orcamentoId: string): Promise<MedicoesOrcamentoResponse> =>
+    api.get<MedicoesOrcamentoResponse>(`/medicoes/orcamento/${orcamentoId}`).then(r => r.data),
+
+  criar: (payload: {
+    orcamentoId: string;
+    descricao?: string;
+    dataInicio: string;
+    dataFim: string;
+    observacoes?: string | null;
+  }): Promise<MedicaoDetalheResponse['medicao']> =>
+    api.post<MedicaoDetalheResponse['medicao']>('/medicoes', payload).then(r => r.data),
+
+  buscarPorId: (id: string): Promise<MedicaoDetalheResponse> =>
+    api.get<MedicaoDetalheResponse>(`/medicoes/${id}`).then(r => r.data),
+
+  atualizar: (id: string, payload: {
+    descricao?: string;
+    dataInicio?: string;
+    dataFim?: string;
+    observacoes?: string | null;
+  }): Promise<MedicaoDetalheResponse['medicao']> =>
+    api.put<MedicaoDetalheResponse['medicao']>(`/medicoes/${id}`, payload).then(r => r.data),
+
+  salvarItens: (id: string, payload: SalvarMedicaoItensPayload): Promise<MedicaoDetalheResponse> =>
+    api.put<MedicaoDetalheResponse>(`/medicoes/${id}/itens`, payload).then(r => r.data),
+
+  fechar: (id: string, payload?: {
+    sincronizarCronograma?: boolean;
+    observacoes?: string | null;
+  }): Promise<FecharMedicaoResponse> =>
+    api.post<FecharMedicaoResponse>(`/medicoes/${id}/fechar`, payload ?? {}).then(r => r.data),
+
+  excluir: (id: string): Promise<{ ok: boolean }> =>
+    api.delete<{ ok: boolean }>(`/medicoes/${id}`).then(r => r.data),
+};
+
+// ═══════════════════════════════════════════════════════════
+// API — HISTÓRICO CUB & MATERIAIS (Etapa 10 — v1.2.0)
+// ═══════════════════════════════════════════════════════════
+
+import type {
+  FiltrosCubHistoricoResponse,
+  SerieCubHistoricoResponse,
+  MaterialVsMaoObraResponse,
+  RankingEstadualCubResponse,
+  InsumosSerieResponse,
+  InsumoRankingEstadualResponse,
+  ReajusteCubPayload,
+  ReajusteCubResponse,
+  GranularidadeCub,
+  FiltroDesoneradoCub,
+  ModalidadeMaoObraCub,
+} from '../types/cubHistorico';
+
+export type {
+  FiltrosCubHistoricoResponse,
+  SerieCubHistoricoResponse,
+  MaterialVsMaoObraResponse,
+  RankingEstadualCubResponse,
+  InsumosSerieResponse,
+  InsumoRankingEstadualResponse,
+  ReajusteCubPayload,
+  ReajusteCubResponse,
+};
+
+export const cubHistoricoApi = {
+  getFiltros: (): Promise<FiltrosCubHistoricoResponse> =>
+    api.get<FiltrosCubHistoricoResponse>('/cub-historico/filtros').then(r => r.data),
+
+  getSerie: (params: {
+    estados: string[];
+    projetos: string[];
+    desonerado: FiltroDesoneradoCub;
+    anoInicio: number;
+    anoFim: number;
+    granularidade: GranularidadeCub;
+  }): Promise<SerieCubHistoricoResponse> =>
+    api.get<SerieCubHistoricoResponse>('/cub-historico/serie', {
+      params: {
+        estados: params.estados.join(','),
+        projetos: params.projetos.join(','),
+        desonerado: params.desonerado,
+        anoInicio: params.anoInicio,
+        anoFim: params.anoFim,
+        granularidade: params.granularidade,
+      },
+    }).then(r => r.data),
+
+  getMaterialVsMaoObra: (params: {
+    estado: string;
+    projeto: string;
+    desonerado: boolean;
+    anoInicio: number;
+    anoFim: number;
+  }): Promise<MaterialVsMaoObraResponse> =>
+    api.get<MaterialVsMaoObraResponse>('/cub-historico/material-vs-mao-obra', {
+      params: {
+        ...params,
+        desonerado: String(params.desonerado),
+      },
+    }).then(r => r.data),
+
+  getRanking: (params: {
+    mes?: number | null;
+    ano?: number | null;
+    projeto: string;
+    desonerado: boolean;
+  }): Promise<RankingEstadualCubResponse> =>
+    api.get<RankingEstadualCubResponse>('/cub-historico/ranking', {
+      params: {
+        ...(params.mes && params.ano ? { mes: params.mes, ano: params.ano } : {}),
+        projeto: params.projeto,
+        desonerado: String(params.desonerado),
+      },
+    }).then(r => r.data),
+
+  getInsumosSerie: (params: {
+    insumos: number[];
+    estados: string[];
+    modalidade: ModalidadeMaoObraCub;
+    anoInicio: number;
+    anoFim: number;
+  }): Promise<InsumosSerieResponse> =>
+    api.get<InsumosSerieResponse>('/cub-historico/insumos/serie', {
+      params: {
+        insumos: params.insumos.join(','),
+        estados: params.estados.join(','),
+        modalidade: params.modalidade,
+        anoInicio: params.anoInicio,
+        anoFim: params.anoFim,
+      },
+    }).then(r => r.data),
+
+  getInsumosRankingEstadual: (params: {
+    insumoCodigo: number;
+    mes?: number | null;
+    ano?: number | null;
+    modalidade: ModalidadeMaoObraCub;
+  }): Promise<InsumoRankingEstadualResponse> =>
+    api.get<InsumoRankingEstadualResponse>('/cub-historico/insumos/ranking-estadual', {
+      params: {
+        insumoCodigo: params.insumoCodigo,
+        ...(params.mes && params.ano ? { mes: params.mes, ano: params.ano } : {}),
+        modalidade: params.modalidade,
+      },
+    }).then(r => r.data),
+
+  calcularReajuste: (payload: ReajusteCubPayload): Promise<ReajusteCubResponse> =>
+    api.post<ReajusteCubResponse>('/cub-historico/reajuste', payload).then(r => r.data),
 };

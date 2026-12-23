@@ -35,15 +35,15 @@ interface LinhaComposicaoProps {
 
 function LinhaComposicao({ label, valorM2, valorTotal, pct }: LinhaComposicaoProps) {
   return (
-    <tr className="border-t border-gray-100 text-sm">
-      <td className="py-2.5 pl-4 pr-2 text-gray-600">{label}</td>
-      <td className="py-2.5 px-2 text-right font-mono text-gray-500 text-xs whitespace-nowrap">
+    <tr className="border-t border-gray-100 dark:border-slate-800 text-sm">
+      <td className="py-2.5 pl-4 pr-2 text-gray-600 dark:text-slate-300">{label}</td>
+      <td className="py-2.5 px-2 text-right font-mono text-gray-500 dark:text-slate-400 text-xs whitespace-nowrap">
         {fmtBRL(valorM2)}/m²
       </td>
-      <td className="py-2.5 pl-2 pr-2 text-right font-mono text-gray-800 whitespace-nowrap">
+      <td className="py-2.5 pl-2 pr-2 text-right font-mono text-gray-800 dark:text-slate-100 whitespace-nowrap">
         {fmtBRL(valorTotal)}
       </td>
-      <td className="py-2.5 pl-2 pr-4 text-right text-xs text-gray-400 w-14">
+      <td className="py-2.5 pl-2 pr-4 text-right text-xs text-gray-400 dark:text-slate-500 w-14">
         {fmtN(pct, 1)}%
       </td>
     </tr>
@@ -57,7 +57,7 @@ interface LinhaResumoProps {
   bold?: boolean;
 }
 
-function LinhaResumo({ label, valor, cor = 'text-gray-800', bold = false }: LinhaResumoProps) {
+function LinhaResumo({ label, valor, cor = 'text-gray-800 dark:text-slate-100', bold = false }: LinhaResumoProps) {
   return (
     <div
       className={[
@@ -65,7 +65,7 @@ function LinhaResumo({ label, valor, cor = 'text-gray-800', bold = false }: Linh
         bold ? 'font-semibold' : '',
       ].join(' ')}
     >
-      <span className="text-gray-600">{label}</span>
+      <span className="text-gray-600 dark:text-slate-300">{label}</span>
       <span className={`font-mono ${cor}`}>{fmtBRL(valor)}</span>
     </div>
   );
@@ -92,7 +92,7 @@ function BarraComposicao({ materiais, maoDeObra, despesasAdm, equipamentos, subt
   return (
     <div className="space-y-2">
       {/* Barra empilhada */}
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100">
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-slate-800">
         {segments.map(s => (
           <div
             key={s.label}
@@ -104,7 +104,7 @@ function BarraComposicao({ materiais, maoDeObra, despesasAdm, equipamentos, subt
       {/* Legenda */}
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {segments.map(s => (
-          <span key={s.label} className="flex items-center gap-1 text-xs text-gray-500">
+          <span key={s.label} className="flex items-center gap-1 text-xs text-gray-500 dark:text-slate-400">
             <span className={`inline-block h-2.5 w-2.5 rounded-sm ${s.cor}`} />
             {s.label} ({fmtN((s.valor / subtotal) * 100, 1)}%)
           </span>
@@ -164,7 +164,7 @@ export default function EtapaResultado({
     <div className="space-y-6">
 
       {/* Cabeçalho — cliente + projeto + dados da estimativa */}
-      <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-4 space-y-3">
+      <div className="rounded-xl border border-brand-200 dark:border-brand-700/60 bg-brand-50 dark:bg-brand-900/25 px-4 py-4 space-y-3">
         {/* Bloco cliente */}
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -173,22 +173,22 @@ export default function EtapaResultado({
             </p>
             {cliente ? (
               <>
-                <p className="text-sm font-bold text-brand-800">{cliente.nome}</p>
+                <p className="text-sm font-bold text-brand-800 dark:text-brand-200">{cliente.nome}</p>
                 {cliente.endereco && (
-                  <p className="text-xs text-brand-600 mt-0.5">{cliente.endereco}</p>
+                  <p className="text-xs text-brand-600 dark:text-brand-300 mt-0.5">{cliente.endereco}</p>
                 )}
               </>
             ) : (
-              <p className="text-sm text-brand-600 italic">Estimativa avulsa (sem cliente)</p>
+              <p className="text-sm text-brand-600 dark:text-brand-300 italic">Estimativa avulsa (sem cliente)</p>
             )}
           </div>
           <div className="text-right flex-shrink-0">
             <p className="text-xs text-brand-400">Gerado em</p>
-            <p className="text-xs font-medium text-brand-600">{dataGeracao}</p>
+            <p className="text-xs font-medium text-brand-600 dark:text-brand-300">{dataGeracao}</p>
           </div>
         </div>
 
-        <div className="border-t border-brand-200" />
+        <div className="border-t border-brand-200 dark:border-brand-700/50" />
 
         {/* Bloco parâmetros */}
         <div>
@@ -196,12 +196,12 @@ export default function EtapaResultado({
             Parâmetros
           </p>
           <div className="flex items-center gap-2 mb-1">
-            <span className="font-mono text-sm font-bold text-brand-700">
+            <span className="font-mono text-sm font-bold text-brand-700 dark:text-brand-300">
               {projetoSelecionado.codigo}
             </span>
-            <span className="text-sm text-brand-600">{projetoSelecionado.nome}</span>
+            <span className="text-sm text-brand-600 dark:text-brand-200">{projetoSelecionado.nome}</span>
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-500">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-500 dark:text-brand-300">
             <span>
               Área construída: <strong>{fmtN(input.area)} m²</strong>
               {' → '}
@@ -216,23 +216,23 @@ export default function EtapaResultado({
       </div>
 
       {/* CUB de referência */}
-      <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3">
-        <span className="text-sm text-gray-500">CUB/m² utilizado ({periodoRef})</span>
-        <span className="font-mono text-base font-semibold text-gray-800">
-          {fmtBRL(cubUtilizado)}<span className="text-xs font-normal text-gray-400">/m²</span>
+      <div className="flex items-center justify-between rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-4 py-3">
+        <span className="text-sm text-gray-500 dark:text-slate-400">CUB/m² utilizado ({periodoRef})</span>
+        <span className="font-mono text-base font-semibold text-gray-800 dark:text-slate-100">
+          {fmtBRL(cubUtilizado)}<span className="text-xs font-normal text-gray-400 dark:text-slate-500">/m²</span>
         </span>
       </div>
 
       {/* Composição de custo */}
-      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-        <div className="border-b border-gray-100 px-4 py-3">
-          <h3 className="text-sm font-semibold text-gray-700">Composição do custo direto</h3>
+      <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 overflow-hidden">
+        <div className="border-b border-gray-100 dark:border-slate-800 px-4 py-3">
+          <h3 className="text-sm font-semibold text-gray-700 dark:text-slate-200">Composição do custo direto</h3>
         </div>
 
         {/* Tabela com R$/m² e R$ total por componente */}
         <table className="w-full">
           <thead>
-            <tr className="text-xs text-gray-400 bg-gray-50">
+            <tr className="text-xs text-gray-400 dark:text-slate-400 bg-gray-50 dark:bg-slate-800/80">
               <th className="py-2 pl-4 pr-2 text-left font-medium">Componente</th>
               <th className="py-2 px-2 text-right font-medium">CUB/m²</th>
               <th className="py-2 pl-2 pr-2 text-right font-medium">Total (R$)</th>
@@ -267,7 +267,7 @@ export default function EtapaResultado({
           </tbody>
         </table>
 
-        <div className="border-t border-gray-200 px-4 py-3 space-y-3">
+        <div className="border-t border-gray-200 dark:border-slate-700 px-4 py-3 space-y-3">
           <BarraComposicao
             materiais={materiais}
             maoDeObra={maoDeObra}
@@ -279,29 +279,29 @@ export default function EtapaResultado({
       </div>
 
       {/* Totais */}
-      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-        <div className="border-b border-gray-100 px-4 py-3">
-          <h3 className="text-sm font-semibold text-gray-700">Resumo financeiro</h3>
+      <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 overflow-hidden">
+        <div className="border-b border-gray-100 dark:border-slate-800 px-4 py-3">
+          <h3 className="text-sm font-semibold text-gray-700 dark:text-slate-200">Resumo financeiro</h3>
         </div>
 
-        <div className="divide-y divide-gray-50">
+        <div className="divide-y divide-gray-50 dark:divide-slate-800">
           <LinhaResumo label="Custo direto (sem BDI)" valor={subtotal} />
           <LinhaResumo
             label={`BDI (${fmtN(input.bdi, 1)}%)`}
             valor={bdiValor}
-            cor="text-amber-600"
+            cor="text-amber-600 dark:text-amber-400"
           />
         </div>
 
         {/* Total em destaque */}
-        <div className="border-t-2 border-brand-200 bg-brand-50 px-4 py-4 flex items-center justify-between">
+        <div className="border-t-2 border-brand-200 dark:border-brand-700/60 bg-brand-50 dark:bg-brand-900/30 px-4 py-4 flex items-center justify-between">
           <div>
-            <p className="text-sm font-bold text-brand-800">Estimativa total com BDI</p>
-            <p className="text-xs text-brand-500 mt-0.5">Área: {fmtN(input.area)} m²</p>
+            <p className="text-sm font-bold text-brand-800 dark:text-brand-200">Estimativa total com BDI</p>
+            <p className="text-xs text-brand-500 dark:text-brand-300 mt-0.5">Área: {fmtN(input.area)} m²</p>
           </div>
           <div className="text-right">
-            <p className="font-mono text-xl font-extrabold text-brand-700">{fmtBRL(total)}</p>
-            <p className="text-xs text-brand-500 mt-0.5">
+            <p className="font-mono text-xl font-extrabold text-brand-700 dark:text-brand-300">{fmtBRL(total)}</p>
+            <p className="text-xs text-brand-500 dark:text-brand-300 mt-0.5">
               ≈ {fmtBRL(input.area > 0 ? total / input.area : 0)}/m²
             </p>
           </div>
@@ -309,11 +309,11 @@ export default function EtapaResultado({
       </div>
 
       {/* Aviso metodológico */}
-      <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 flex gap-3">
-        <svg className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <div className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 flex gap-3">
+        <svg className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-500 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
         </svg>
-        <p className="text-xs text-amber-700 leading-relaxed">
+        <p className="text-xs text-amber-700 dark:text-amber-200/90 leading-relaxed">
           Esta estimativa é baseada no CUB ABNT NBR 12721 e não inclui: projeto, terreno,
           instalações especiais, fundações especiais, elevadores, urbanização, impostos sobre
           serviços ou demais itens não considerados no projeto-padrão. Use como referência
@@ -332,7 +332,7 @@ export default function EtapaResultado({
           className={[
             'flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400',
             savedId !== null
-              ? 'bg-green-100 text-green-700 border border-green-300 cursor-default'
+              ? 'bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300 border border-green-300 dark:border-green-700 cursor-default'
               : saving
                 ? 'bg-brand-300 text-white cursor-not-allowed'
                 : 'bg-brand-600 text-white hover:bg-brand-700 active:scale-95',
@@ -382,7 +382,7 @@ export default function EtapaResultado({
             <span
               aria-disabled={pdfLoading}
               className={[
-                'flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400',
+                'flex items-center gap-2 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-5 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 hover:border-gray-400 dark:hover:border-slate-600 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400',
                 pdfLoading ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'cursor-pointer',
               ].join(' ')}
             >
@@ -398,7 +398,7 @@ export default function EtapaResultado({
         <button
           type="button"
           onClick={onNovoCalculo}
-          className="flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400"
+          className="flex items-center gap-2 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-5 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 hover:border-gray-400 dark:hover:border-slate-600 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-400"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />

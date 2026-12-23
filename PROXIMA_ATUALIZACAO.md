@@ -6,13 +6,13 @@
 >
 > **Regra de progresso:** Ao concluir cada etapa, a IA deve marcar os checkboxes `- [x]` correspondentes neste arquivo, validar build/testes conforme os critérios de aceite da etapa e deixar o aplicativo 100% funcional antes de encerrar.
 >
-> **Versão atual publicada:** `v1.0.0` · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
+> **Versão atual concluída:** `v1.2.0` · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
 
 ---
 
 ## Painel Geral das Etapas
 
-### Release `v1.1.0` (7 Etapas Sequenciais)
+### Release `v1.1.0` (7 Etapas Sequenciais — Concluída ✅)
 - [x] **Etapa 1** — Identidade Visual: Nova Logo Oficial (Opção D), Ícone do Windows, Sidebar e Padronização Visual + Polimentos Iniciais
 - [x] **Etapa 2** — Banco de Dados Dual (`v1.1.0` + Auto-Migração SQLite), Perfil Profissional ("Minha Conta") e Relatórios White-Label Clean
 - [x] **Etapa 3** — Editor de Orçamento Pro: Calculadora BDI (TCU), Observações/Validade Editáveis, Reordenação (`↑/↓`) e Status do Orçamento
@@ -21,9 +21,11 @@
 - [x] **Etapa 6** — Automação SINAPI & CUB (Zero PowerShell: GitHub Releases, Upload `.zip` da Caixa e Exportação de Pacotes)
 - [x] **Etapa 7** — Desktop Confiável (Backup Automático Rotativo + Aviso de Nova Versão), Atualização de CI/CD e Publicação da `v1.1.0`
 
-### Release Futura `v1.2.0` (2 Etapas Planejadas)
-- [ ] **Etapa 8 (`v1.2.0`)** — Módulo Boletim de Medição de Obra (Previsto × Realizado)
-- [ ] **Etapa 9 (`v1.2.0`)** — Modo Dark Completo (`Claro` / `Escuro` / `Seguir o Windows`) com Preservação da Folha A4 Branca nos Relatórios
+### Release `v1.2.0` (4 Etapas Sequenciais — Concluída ✅)
+- [x] **Etapa 8 (`v1.2.0`)** — Módulo Boletim de Medição de Obra (Previsto × Realizado)
+- [x] **Etapa 9 (`v1.2.0`)** — Base Histórica CUB & 29 Insumos (2008–2026+): Schema Dual, Coletores Oficiais, Travas de Integridade (CUB + SINAPI), Robô Mensal no GitHub Actions e Importação 1-Clique
+- [x] **Etapa 10 (`v1.2.0`)** — Dashboard Interativo `Histórico CUB & Materiais` (`/cub-historico`): 6 Abas, Gráfico Especial Material × Mão de Obra (Viradas e Spread), Preços dos 29 Insumos, Ranking Estadual, Reajuste e Exportação Excel/PDF
+- [x] **Etapa 11 (`v1.2.0`)** — Modo Dark Completo (`Claro` / `Escuro` / `Seguir o Windows`) cobrindo todo o app (incluindo Medições e Histórico CUB) + Publicação da `v1.2.0`
 
 ---
 
@@ -484,11 +486,11 @@
 > **Escopo separado para `v1.2.0`:** Módulo novo de maior porte (2 novas tabelas no banco, nova tela na barra lateral e novo relatório oficial). Implementar somente após estabilizar e publicar a `v1.1.0`.
 
 ### 8.1 Banco de Dados Dual (`schema.prisma` + `schema.sqlite.prisma` + `sqliteMigrator.js`)
-- [ ] **Model `Medicao`:** `id`, `orcamentoId`, `empresaId`, `numero` (sequencial por orçamento: `1`, `2`, `3`...), `descricao` (ex.: `"1ª Medição — Fundação"`), `dataInicio`, `dataFim`, `status` (`"ABERTA"` | `"FECHADA"`), `observacoes`, `valorTotalMedido`, `createdAt`, `updatedAt`.
-- [ ] **Model `MedicaoItem`:** `id`, `medicaoId`, `orcamentoItemId`, `quantidadeMedida`, `percentualMedido`, `valorMedido` (com constraint/validação para não ultrapassar 100% ou alertar aditivo se exceder o orçado).
+- [x] **Model `Medicao`:** `id`, `orcamentoId`, `empresaId`, `numero` (sequencial por orçamento: `1`, `2`, `3`...), `descricao` (ex.: `"1ª Medição — Fundação"`), `dataInicio`, `dataFim`, `status` (`"ABERTA"` | `"FECHADA"`), `observacoes`, `valorTotalMedido`, `createdAt`, `updatedAt`.
+- [x] **Model `MedicaoItem`:** `id`, `medicaoId`, `orcamentoItemId`, `quantidadeMedida`, `percentualMedido`, `valorMedido` (com constraint/validação para não ultrapassar 100% ou alertar aditivo se exceder o orçado).
 
 ### 8.2 Backend (`backend/routes/medicoes.js`)
-- [ ] CRUD completo protegido por `autenticar` + `empresaId`:
+- [x] CRUD completo protegido por `autenticar` + `empresaId`:
   - `GET /api/medicoes/orcamento/:orcamentoId` (lista medições do orçamento + resumo acumulado)
   - `POST /api/medicoes` (cria nova medição `ABERTA` bloqueando se já existir outra medição aberta no mesmo orçamento)
   - `GET /api/medicoes/:id` (retorna árvore do orçamento cruzada com acumulado anterior, medição atual e saldo restante)
@@ -497,8 +499,8 @@
   - `DELETE /api/medicoes/:id` (permitido apenas para a última medição se estiver `ABERTA`)
 
 ### 8.3 Frontend (`frontend/src/pages/MedicoesPage.tsx` + Sidebar + Relatórios)
-- [ ] **Sidebar (`AppShell.tsx`):** novo item **`Medições`** (`/medicoes`) na seção `Principal`, logo abaixo de `Cronograma` (+ atalho direto em orçamentos com status `Aprovado` ou `Em Obra`).
-- [ ] **Tela de Medições:**
+- [x] **Sidebar (`AppShell.tsx`):** novo item **`Medições`** (`/medicoes`) na seção `Principal`, logo abaixo de `Cronograma` (+ atalho direto em orçamentos com status `Aprovado` ou `Em Obra`).
+- [x] **Tela de Medições:**
   - Seletor de orçamento + lista de medições (`1ª Medição`, `2ª Medição`...) + botão **`+ Nova Medição`** (modal com período e descrição).
   - **4 KPIs no topo:** `Valor Total Orçado` · `Acumulado Anterior` · `Medido nesta Medição` · `Saldo a Executar`.
   - **Planilha hierárquica (Capítulos → Itens):** colunas `Item | Qtd. Orçada | Acumulado Anterior (%) | Medido Agora (Qtd.) | Medido Agora (%) | Valor a Receber (R$) | Saldo` — digitar quantidade calcula `%` e digitar `%` calcula quantidade automaticamente!
@@ -506,29 +508,194 @@
 
 ---
 
-## ETAPA 9 (Futura — `v1.2.0`) — Modo Dark Completo (`Claro` / `Escuro` / `Seguir o Windows`) 🌙
+## ETAPA 9 (`v1.2.0`) — Base Histórica CUB & 29 Insumos (2008–2026+), Travas de Integridade (CUB + SINAPI) e Robô Mensal no GitHub Actions 📊
 
-> **Objetivo:** Oferecer tema escuro nativo e confortável em todas as telas do OrçaLivre (incluindo a tela de Medições da Etapa 8), mantendo a paleta azul-petróleo da marca e garantindo que a folha A4 dos relatórios continue **sempre branca como papel** na pré-visualização e na impressão/PDF.
+> **Objetivo:** Estruturar o banco de dados dual para armazenar 18+ anos de histórico mensal do CUB (com as **4 parcelas** — Materiais, Mão de Obra, Desp. Adm. e Equipamentos) e dos **29 insumos do Lote Básico ABNT NBR 12721:2006**, criar os coletores automatizados para `memoria.cub.org.br` (2008–Set/2015) e `www.cub.org.br/cub-m2-estadual/` (Out/2015–2026+), blindar tanto CUB quanto SINAPI com travas matemáticas contra mudança de layout, e configurar atualização mensal 100% automática e gratuita via GitHub Actions.
 
-### 9.1 Infraestrutura de Temas (`frontend/tailwind.config.js` + `ThemeProvider` + `AppShell.tsx`)
-- [ ] Ativar `darkMode: 'class'` em `frontend/tailwind.config.js`.
-- [ ] Criar `frontend/src/lib/theme.tsx` (`ThemeProvider` + hook `useTheme`) suportando 3 modos: **`light`** (*Claro*), **`dark`** (*Escuro*) e **`system`** (*Seguir o Windows* via `window.matchMedia('(prefers-color-scheme: dark)')`), persistindo a escolha em `localStorage` (`orcalivre_theme`) e aplicando a classe `dark` em `document.documentElement` antes da primeira pintura (script inline leve em `frontend/index.html` para evitar flash branco ao abrir no modo escuro).
-- [ ] Criar tokens semânticos de cor no `:root` e em `html.dark` em `AppShell.tsx` (`--bg-app`, `--bg-surface`, `--bg-subtle`, `--bg-hover`, `--border-color`, `--text-primary`, `--text-secondary`, `--text-muted`, `--input-bg`) para que todos os blocos `const CSS` alternem automaticamente.
+### 9.1 Banco de Dados Dual (`schema.prisma` + `schema.sqlite.prisma` + `sqliteMigrator.js`)
+- [x] **Evolução em `CubValor` (reaproveitando a tabela existente — alimenta Calculadora CUB e Dashboard Histórico ao mesmo tempo):**
+  - Adicionar coluna `possuiComposicao Boolean @default(true)` (para sinalizar meses antigos onde o portal só publica o total sem abertura das 4 parcelas, ex.: desonerado Nov/2013–Set/2015 no `memoria.cub.org.br`, evitando distorcer gráficos de composição).
+  - Adicionar índices compostos de performance para consultas multi-ano (`< 10 ms` no SQLite):
+    - `@@index([estado, projetoPadraoId, desonerado, mesReferencia])`
+    - `@@index([mesReferencia, projetoPadraoId, desonerado])`
+  - Aceitar **1 Sinduscon principal por UF** (ex.: `Sinduscon-MG` para `MG`, `Sinduscon-PR` para `PR`), mais `estado = "BR"` (**CUB Médio Brasil**) e suporte a importações complementares para `SP` e `RS`.
+- [x] **Novas tabelas para os 29 Insumos do Lote Básico ABNT NBR 12721:2006:**
+  - **Model `CubInsumo`** (catálogo fixo com seed automático em `backend/src/scripts/seedCubInsumos.js`, numerado de `1` a `29`):
+    - `id`, `codigo Int @unique` (`1..29`), `nomeCurto String` (ex.: `"Cimento CP-32 II (50kg)"`, `"Aço CA-50 10mm"`, `"Pedreiro"`), `descricaoCompleta String`, `unidade String` (Cimento sempre padronizado em **`50 kg`**), `categoria String` (`"MATERIAL"` [itens 1–25] | `"MAO_DE_OBRA"` [26–27: Pedreiro, Servente] | `"DESPESA_ADMIN"` [28: Engenheiro] | `"EQUIPAMENTO"` [29: Locação betoneira 320 l]), `ativo Boolean @default(true)`.
+    - **Lista exata dos 29 itens ABNT NBR 12721:2006:**
+      1. Chapa compensado plastificado 18 mm 2,20×1,10 m (`m²`)
+      2. Aço CA-50 ø 10 mm (`kg`)
+      3. Concreto fck=25 MPa pré-dosado (`m³`)
+      4. Cimento CP-32 II (`50 kg`)
+      5. Areia média (`m³`)
+      6. Brita nº 02 (`m³`)
+      7. Bloco cerâmico vedação 9×19×19 cm (`un`)
+      8. Bloco de concreto 19×19×39 cm (`un`)
+      9. Telha fibrocimento ondulada 6 mm 2,44×1,10 m (`m²`)
+      10. Porta interna semi-oca 0,60×2,10 m (`un`)
+      11. Esquadria de correr alumínio 2,00×1,40 m (`m²`)
+      12. Janela de correr ferro 1,20×1,20 m (`m²`)
+      13. Fechadura porta interna tipo IV 55 mm (`un`)
+      14. Placa cerâmica (azulejo) 30×40 cm PEI II (`m²`)
+      15. Bancada de pia mármore branco 2,00×0,60 m (`un`)
+      16. Placa de gesso liso 0,60×0,60 m (`m²`)
+      17. Vidro liso transparente 4 mm (`m²`)
+      18. Tinta látex PVA (`l`)
+      19. Emulsão asfáltica impermeabilizante (`kg`)
+      20. Fio de cobre antichama 750 V #2,5 mm² (`m`)
+      21. Disjuntor tripolar 70 A (`un`)
+      22. Bacia sanitária branca com caixa acoplada (`un`)
+      23. Registro de pressão cromado ø 1/2" (`un`)
+      24. Tubo de ferro galvanizado com costura ø 2 1/2" (`m`)
+      25. Tubo de PVC-R rígido esgoto ø 150 mm (`m`)
+      26. Pedreiro (`h`)
+      27. Servente (`h`)
+      28. Engenheiro (`h`)
+      29. Locação de betoneira 320 l (`dia`)
+  - **Model `CubInsumoPreco`:**
+    - `id`, `estado String`, `mesReferencia DateTime`, `insumoId String` (FK `CubInsumo`), `modalidade String`, `precoMediano Decimal`, `fonte String @default("CBIC")`, `createdAt`, `updatedAt`.
+    - **Otimização de armazenamento:** itens `1–25` (Materiais) e `29` (Betoneira) usam sempre `modalidade = "PADRAO"` (evita triplicar 26 itens — economiza ~65% de espaço); apenas `26–28` (`Pedreiro`, `Servente`, `Engenheiro`) gravam `modalidade` em `"SEM_ENCARGOS"` | `"COM_ENCARGOS"` | `"DESONERADO"`.
+    - Chave única `@@unique([estado, mesReferencia, insumoId, modalidade])` + índices `@@index([estado, insumoId, modalidade, mesReferencia])` e `@@index([mesReferencia, insumoId, modalidade])`.
+- [x] Atualizar `sqliteMigrator.js` (criar `cub_insumos`, `cub_insumo_precos`, adicionar `possuiComposicao` e índices em bancos `orcalivre.db` existentes de `v1.0.0`/`v1.1.0`), criar migration PostgreSQL, rodar `npm run prisma:generate` e `npm run db:sqlite:template`.
 
-### 9.2 Sincronização com Electron (`desktop/main.js` + `desktop/preload.js`)
-- [ ] Expor `setNativeTheme(mode: 'light' | 'dark' | 'system')` via `desktop/preload.js` chamando `nativeTheme.themeSource = mode` em `desktop/main.js`, para que a barra de título/menus nativos do Windows e o fundo inicial da janela acompanhem o tema escolhido (e salvar também em `desktop-settings.json` para a tela de Splash respeitar o tema já na abertura).
+### 9.2 Coletores Automatizados (`importers/`) — 1 Sinduscon Principal por Estado
+- [x] **Criar `importers/cub-historico-scraper.js`** (roda fora do app, com `--fonte=memoria|atual|todos`, `--tipo=cub|insumos|todos`, `--uf=GO|ALL`, `--ano-inicio`, `--ano-fim`, `--mes`, `--delay=400`, cache local de HTML/PDF e **checkpoint/retomada automática**):
+  - **Mapa fixo de 1 Sinduscon principal por UF** (ex.: `MG -> Sinduscon-MG`, `PR -> Sinduscon-PR`, `GO -> Sinduscon-GO`, cobrindo as 22 UFs do portal antigo e 21 UFs do portal atual).
+  - **Portal antigo (`http://memoria.cub.org.br/`, Jan/2008 – Set/2015 — HTML puro, sem CAPTCHA):**
+    - `id=6` (*Composição CUB/m²*): extrai as **4 parcelas + Total** dos 19 projetos (sem desoneração).
+    - `id=78` (*CUB Desonerado*, Nov/2013 – Set/2015): extrai o CUB Total desonerado (`possuiComposicao = false`).
+    - `id=2` (*Preços medianos/médios*, `50kg Cimento`): extrai os 29 insumos (`Sem encargos` para todos + `Com encargos` apenas para itens `26–28`).
+  - **Portal atual (`http://www.cub.org.br/cub-m2-estadual/<UF>/`, Out/2015 – 2026+ — POST com CSRF token → PDF, sem CAPTCHA):**
+    - `composicao-cub-m2` (Relatório 5 PDF, `Sem desoneração` e `Com desoneração`): extrai as **4 parcelas + Total** dos 19 projetos reutilizando `importers/lib/cubPdfConverter.js`.
+    - `precos-medianos` (PDF, `50kg Cimento`, `Sem encargos` + `Sem desoneração` + `Com desoneração`): novo parser dedicado **`importers/lib/cubInsumosPdfConverter.js`** para extrair os 29 insumos.
+- [x] **Formatos de pacotes padronizados (`importers/lib/schema.js` + `backend/lib/pacoteSchema.js`):**
+  - `orcalivre-cub` (v1 compatível, aceitando campo opcional `possuiComposicao`) → empacotado em `.json.gz`:
+    - Completo: `orcalivre-cub-historico.json.gz` (~2–3 MB)
+    - Incremental anual: `orcalivre-cub-AAAA.json.gz` (~100–200 KB)
+  - Novo formato `orcalivre-cub-insumos` (v1) → empacotado em `.json.gz`:
+    - Completo: `orcalivre-cub-insumos.json.gz` (~1,5–2,5 MB)
+    - Incremental anual: `orcalivre-cub-insumos-AAAA.json.gz` (~100 KB)
+  - Manifesto leve **`cub-manifest.json`** (~2 KB) listando `ultimaAtualizacao`, `ultimoMesGlobal`, `ultimoMesPorUf`, `pacotes` (`url`, `tamanhoBytes`, `sha256`, `tipo`: `historico` | `anual`, `ano`).
 
-### 9.3 Controles na Interface
-- [ ] **Barra Lateral (`AppShell.tsx`):** botão discreto no rodapé da sidebar (acima do bloco da empresa) para alternar rapidamente entre **Claro** e **Escuro** em 1 clique.
-- [ ] **Página `Minha Conta` (`MinhaContaPage.tsx`):** card **`Aparência`** com seletor completo de 3 opções: **`Claro`** · **`Escuro`** · **`Seguir o Windows`**.
+### 9.3 Travas de Integridade Fail-Closed (CUB + SINAPI) 🛡️
+- [x] **Validador CUB (`importers/lib/cubValidador.js`) — 6 Travas Obrigatórias (na dúvida, bloqueia e NÃO publica):**
+  1. **Resposta e Cabeçalho:** confirma MIME `application/pdf` (ou HTML válido no portal antigo) e valida que UF, Mês/Ano e Modalidade no conteúdo batem com a requisição.
+  2. **Completude:** exige os projetos-padrão esperados no Relatório 5 (incluindo âncoras `R1-N`, `R8-N`, `PP-4-N`, `GI`) e os **29 insumos (1..29)** com unidades corretas (ex.: Cimento em `50 kg`, Pedreiro em `h`).
+  3. **Lei Matemática das 4 Parcelas:** exige `|materiais + maoDeObra + despesasAdministrativas + equipamentos - cubTotal| <= 0.05` (detecta deslocamento/troca de colunas no PDF na hora!).
+  4. **Faixas e Proporções Plausíveis:** rejeita valores `<= 0`, CUB fora de faixa razoável (`< 300` ou `> 20.000`) ou proporções absurdas (ex.: Equipamentos > Materiais).
+  5. **Detector de Salto Anômalo (vs. mês anterior do histórico da mesma UF):** bloqueia automaticamente se **CUB Total** variar `> ±25%` em 1 mês ou se qualquer dos **29 insumos** variar `> ±60%` em 1 mês (pega erro de vírgula decimal ou mudança de unidade `50 kg -> 1 kg`).
+  6. **Disjuntor Geral (Circuit Breaker):** se `> 30%` dos estados falharem na mesma execução (indício de mudança no site ou no layout dos PDFs), aborta toda a publicação mantendo intacta a Release `dados-cub` anterior.
+- [x] **Travas de Integridade no Conversor/Importador SINAPI (`importers/lib/sinapiXlsxConverter.js` + `backend/routes/sinapiImport.js`) — 4 Travas Obrigatórias:**
+  1. **Detecção e Validação Dinâmica do Cabeçalho (fim do `slice(10)` e coluna fixa cega):** localizar a linha real de cabeçalho nas abas `ISD`, `ICD`, `CSD`, `CCD` e validar explicitamente a posição de `Código`, `Descrição`, `Unidade` e todas as **27 UFs (`AC` a `TO`)** — se a Caixa deslocar qualquer linha ou coluna, **bloqueia na hora** com mensagem clara (*"Layout da planilha da Caixa mudou..."*).
+  2. **Volume Mínimo Obrigatório:** exigir volume realista (ex.: `>= 3.000` insumos, `>= 5.000` composições, `>= 20.000` itens analíticos) + códigos-âncora clássicos (evita importar planilha truncada/mal lida).
+  3. **Consistência Desonerado × Não Desonerado e Faixa de Preços:** verificar que `ISD/ICD` e `CSD/CCD` não vieram 100% idênticas por erro e que não há excesso de preços zerados ou fora de faixa.
+  4. **Detector de Salto Anômalo vs. Versão Anterior no Banco:** se já houver versão SINAPI instalada, calcular a variação mediana de uma amostra; se saltar `> ±30%` em 1 mês, bloquear/alertar anomalia antes de gravar ou ativar.
 
-### 9.4 Varredura de Telas, Modais, Gráficos e Regra de Ouro dos Relatórios
-- [ ] Adaptar **todas** as páginas e modais (`Dashboard`, `OrcamentosPage`, `OrcamentoPage`, `Clientes`, `Cronograma`, `CalculadoraCubPage`, `Sinapi`, `BasePropria`, `Relatorios` [somente a casca/listagem], `AdminCub`, `AdminSinapiImport`, `BackupPage`, `MinhaContaPage`, `MedicoesPage`, `LoginPage`, `CadastroPage`), eliminando cores claras fixas (`bg-white`, `#ffffff`, `#f8fafc`, `#0f172a`) onde devem usar tokens semânticos / classes `dark:*`.
-- [ ] **Inputs, Selects, Tabelas e Modais:** garantir contraste adequado (texto claro em fundo escuro `#0f172a` / `#1e293b`, bordas `#334155`, foco em `#36adc6`) e `<option>` de selects legíveis no Windows.
-- [ ] **Gráficos e Gantt (`Cronograma.tsx` + `Dashboard.tsx`):** adaptar cores de grade, eixos, legendas e tooltips do **Recharts** (Curva S) e das barras/colunas do Gantt para leitura confortável no modo escuro.
-- [ ] **REGRA DE OURO — Folha A4 dos Relatórios sempre branca:** isolar o container da folha imprimível dos relatórios (`RelatorioAnaliticoView`, `ResumoPorCapituloView`, `CurvaAbcView`, `CurvaAbcMateriaisView`, `MaterialVsMaoDeObraView`, `ComposicoesAbertasView`, `CronogramaFisicoFinanceiroView` e `BoletimMedicaoView`) em uma classe fixa clara (`.relatorio-papel-a4`), garantindo que a pré-visualização e o `@media print` permaneçam **100% fundo branco e texto escuro** mesmo com o app no Modo Dark.
+### 9.4 Robô Mensal Automático no GitHub Actions + Alerta por Issue/E-mail
+- [x] **Workflow `.github/workflows/atualizar-cub-mensal.yml`:**
+  - Trigger: `schedule` nos dias **10 e 20 de cada mês** (ex.: `cron: '0 11 10,20 * *'`) + `workflow_dispatch` (botão manual **`Run workflow`** com opção de informar mês/ano específico).
+  - Baixa os pacotes atuais da Release fixa **`dados-cub`**, coleta em `www.cub.org.br/cub-m2-estadual/` **somente os últimos 2 meses** (leva `< 1 min`), passa pelas **6 travas do `cubValidador.js`**, faz merge incremental preservando 100% do histórico 2008–2026 (e eventuais dados complementares de `SP`/`RS`/`BR`) e atualiza na Release **`dados-cub`** o `cub-manifest.json`, os pacotes completos e os pacotes incrementais do ano atual.
+  - **Alerta Automático (Issue + E-mail do GitHub):** caso o disjuntor geral dispare ou ocorram falhas de parse/anomalia em múltiplos estados, **não publica nada** e cria/atualiza automaticamente (sem spam) uma **GitHub Issue** com label `alerta-cub` detalhando exatamente o que falhou e o link do log (o GitHub envia e-mail automático ao dono do repositório).
+
+### 9.5 Importação Rápida 1-Clique no Backend e no App (`backend/lib/cubPacoteImporter.js` + `backend/routes/cub.js`)
+- [x] **Otimizar `importarTabelasCub` + criar `importarPacoteCubInsumos`:** usar inserção/atualização em lotes (bulk/chunks em transação) para importar ~140k linhas de CUB + ~160k linhas de Insumos em poucos segundos no SQLite e PostgreSQL, com streaming de progresso via **SSE**.
+- [x] **Novos endpoints em `backend/routes/cub.js`:**
+  - `GET /api/cub/status-base-historica`: retorna quantos registros de CUB e de Insumos existem localmente, faixa de datas (ex.: `01/2008 a 12/2026`), total de UFs e consulta (com cache de 24h, silenciosa offline) o `cub-manifest.json` da Release **`dados-cub`** para informar se há meses novos disponíveis.
+  - `POST /api/cub/sincronizar-github` (SSE, `autenticar` + `isAdmin`, URL validada estritamente contra `https://github.com/joaopaulo-rds/orcalivre/releases/download/dados-cub/`): se a base local ainda não tem histórico, baixa os pacotes completos (`~4 MB` total); se já tem histórico, baixa **somente os pacotes incrementais do ano atual (`~150 KB`)** e aplica `upsert` em `< 1s` sem apagar dados manuais.
+- [x] **UI em `AdminCub.tsx`:** adicionar card **`Base Histórica CUB & 29 Insumos (2008–Atual)`** com status atual, aviso quando há meses novos disponíveis e botão 1-clique **`Baixar / Atualizar Base Histórica`**.
 
 ### Critérios de Aceite da Etapa 9
-- Alternar entre `Claro`, `Escuro` e `Seguir o Windows` funciona instantaneamente em todas as 15+ páginas sem recarregar, sem flash branco ao reabrir e sem nenhum texto/input/select ilegível.
-- A folha A4 dos relatórios continua 100% branca e fiel à impressão mesmo no Modo Dark.
-- `npx tsc --noEmit` e `npm run build` sem erros; bump para `v1.2.0` ao concluir Etapas 8 e 9.
+- Testes automatizados (`npm test` em `importers/` e `backend/`) cobrindo todas as **6 travas do CUB** (incluindo teste simulando PDF com colunas trocadas → rejeitado pela soma das 4 parcelas; cimento mudando para 1kg → rejeitado pelo salto/unidade) e todas as **4 travas do SINAPI** (planilha com coluna deslocada → rejeitada).
+- Coleta validada em pelo menos 1 estado piloto (`--uf=GO`, 2008–2026) gerando pacotes `.json.gz` válidos e importando em segundos no SQLite; workflow `.github/workflows/atualizar-cub-mensal.yml` válido e pronto para rodar na Release `dados-cub`.
+
+---
+
+## ETAPA 10 (`v1.2.0`) — Dashboard Interativo `Histórico CUB & Materiais` (`/cub-historico`) 📈
+
+> **Objetivo:** Criar uma página completa e interativa de inteligência de custos da construção civil brasileira (2008–2026+), com filtros dinâmicos, **6 abas de gráficos e tabelas**, destaque especial para a **Relação Material × Mão de Obra (com detecção automática de viradas)**, análise dos **29 insumos/materiais do Lote Básico** e exportação para Excel e PDF.
+
+### 10.1 Backend Analítico (`backend/routes/cubHistorico.js` montado em `/api/cub-historico`)
+- [x] Protegido por `autenticar`, utilizando consultas indexadas rápidas em `CubValor`, `CubProjetoPadrao`, `CubInsumo` e `CubInsumoPreco`:
+  - `GET /api/cub-historico/filtros`: retorna UFs disponíveis com cobertura de datas, os 19 projetos-padrão e os 29 insumos agrupados por categoria.
+  - `GET /api/cub-historico/serie`: recebe `estados[]` (até 5), `projetos[]` (até 5), `desonerado` (`true` | `false` | `ambos`), `anoInicio`, `anoFim`, `granularidade` (`mensal` | `anual`) → retorna séries mensais/anuais + KPIs calculados (`cubAtual`, `variacaoPeriodoPct`, `variacao12mPct`, `cagrAnualPct`, `maiorAltaMensal`, `maiorAltaAnual`) + variações mensais/anuais para a Matriz Mês×Ano.
+  - `GET /api/cub-historico/material-vs-mao-obra`: recebe `estado`, `projeto`, `desonerado`, `anoInicio`, `anoFim` (filtrando registros com `possuiComposicao = true`) → retorna série temporal enriquecida com `materiais`, `maoDeObra`, `despAdm`, `equipamentos`, `pctMaterial`, `pctMaoObra`, `diffReais`, `diffPontosPercentuais`, `vantagemRelativaPct` (quanto % o maior supera o menor, positivo quando Material > MO e negativo quando MO > Material), `razaoMatMo`, lista automática de **`viradas`** (mês/ano exato de cada cruzamento) e tabela automática de **`ciclos`** (período contínuo, líder, duração em meses, vantagem média % e pico máximo %).
+  - `GET /api/cub-historico/ranking`: recebe `mes`, `ano`, `projeto`, `desonerado` → retorna todos os estados ordenados do maior para o menor `R$/m²` + variação 12m + diferença `%` em relação à Média Brasil (`BR` ou média das UFs).
+  - `GET /api/cub-historico/insumos/serie`: recebe `insumos[]` (até 5), `estados[]` (até 5), `modalidade` (`PADRAO` | `SEM_ENCARGOS` | `COM_ENCARGOS` | `DESONERADO`), `anoInicio`, `anoFim` → retorna séries em `R$` e em **Índice Base 100** + ranking de inflação de todos os 29 insumos no período (`precoInicial`, `precoFinal`, `variacaoPct`, `cagrAnualPct`).
+  - `GET /api/cub-historico/insumos/ranking-estadual`: recebe `insumoCodigo`, `mes`, `ano`, `modalidade` → compara o preço daquele material/serviço (ex.: saco de cimento 50kg ou hora do pedreiro) entre todos os estados.
+  - `POST /api/cub-historico/reajuste`: recebe `{ valorOriginal, estado, projeto, desonerado, mesOrigem, anoOrigem, mesDestino, anoDestino }` → retorna valor corrigido, fator multiplicador, variação `%` e os dois CUBs oficiais usados na memória de cálculo.
+
+### 10.2 Frontend — Página `Histórico CUB` (`frontend/src/pages/HistoricoCubPage.tsx` + `frontend/src/components/cub-historico/`)
+- [x] **Navegação (`AppShell.tsx` + `main.tsx`):** novo item **`Histórico CUB`** (`/cub-historico`) na barra lateral, seção `Ferramentas`, logo abaixo de `Orç. Paramétrico`.
+- [x] **Onboarding / Faixa de Atualização no Topo:**
+  - Se ainda não houver base histórica local: exibe card amigável com botão **`Baixar Histórico CUB & Materiais (2008–Atual)`** (dispara `POST /api/cub/sincronizar-github` com barra de progresso SSE ali mesmo).
+  - Se já houver base e o `cub-manifest.json` indicar meses novos: exibe faixa discreta *"Novos dados do CUB disponíveis (até MM/AAAA) — **[Atualizar agora]**"*.
+- [x] **Barra de Filtros Globais (fixa no topo da página, paleta azul-petróleo):**
+  - **Estados:** multi-select (1 estado principal ou comparar até 5 estados + `Média Brasil`).
+  - **Projeto-Padrão ABNT:** seletor dos 19 projetos (padrão `R1-N`), com modo opcional de comparar até 4 projetos do mesmo estado.
+  - **Modalidade:** `Sem Desoneração` · `Com Desoneração` · `Comparar Ambas`.
+  - **Período:** atalhos rápidos (`12m` · `5 anos` · `10 anos` · `Tudo: 2008–Atual`) + seletores `Ano Início` / `Ano Fim`.
+  - Botões **`Exportar Excel (.xlsx)`** e **`Imprimir / PDF`** para os dados/tabela da aba ativa.
+- [x] **4 Cards KPI Dinâmicos no Topo:**
+  1. `CUB Atual (R$/m²)` (com mês/ano de referência e UF)
+  2. `Variação no Período (%)` + subtítulo `Últimos 12 meses (%)`
+  3. `Crescimento Médio Anual (CAGR %/ano)`
+  4. `Maior Alta Anual / Mensal` no período filtrado
+- [x] **6 Abas Interativas (componentes modulares em `frontend/src/components/cub-historico/` usando `Recharts`):**
+  1. **Aba 1 — `Evolução Histórica` (`AbaEvolucaoCub.tsx`):**
+     - Gráfico de Linhas/Área comparando múltiplos estados ou múltiplos projetos-padrão.
+     - Alternadores: `Mensal` / `Média Anual` / `Dezembro` e **`R$/m²`** / **`Índice Base 100`** (para comparar ritmo de crescimento percentual).
+  2. **Aba 2 — `Inflação & Tabela Mês×Ano` (`AbaInflacaoMatriz.tsx`):**
+     - Gráfico de Barras da variação `%` acumulada em cada ano (`2008..2026+`), destacando picos históricos.
+     - **Tabela Matriz Mês × Ano (Heatmap):** linhas = Anos, colunas = `Jan..Dez` + `Acum. Ano (%)` + `Dez (R$/m²)`, com toggle entre **Valor (`R$/m²`)** e **Variação Mensal (`%`)**.
+  3. **Aba 3 — `Material × Mão de Obra` (`AbaMaterialVsMaoObra.tsx` — Gráficos Especiais):**
+     - **4 Mini-KPIs da Relação:** `Líder Atual (+X%)` · `Média Histórica (Material % × MO %)` · `Maior Pico de Material sobre MO` · `Maior Pico de MO sobre Material`.
+     - **Gráfico A — Curvas Sobrepostas com Viradas:** linha **Material** (`#0588A6`) vs. linha **Mão de Obra** (`#d97706`), alternável entre **`% do CUB`** e **`R$/m²`**, com linhas verticais (`ReferenceLine`) marcando automaticamente cada **mês de cruzamento ("Virada")** + opção de exibir também gráfico de áreas empilhadas das 4 parcelas (Material, MO, Desp. Adm., Equipamentos).
+     - **Gráfico B — Predominância / Spread (Área Bicolor na Linha Zero):** área azul-petróleo acima de zero quando **Material > Mão de Obra** e área âmbar abaixo de zero quando **Mão de Obra > Material**, com seletor de métrica:
+       - `Vantagem Relativa (%)` (*"quanto % um está maior que o outro"*)
+       - `Diferença (p.p.)` (*pontos percentuais de participação no CUB*)
+       - `Diferença (R$/m²)`
+       - `Razão (Material ÷ MO)` (equilíbrio em `1,00x`)
+     - **Tooltip completo por mês:** Material (`R$/m²` e `%`), Mão de Obra (`R$/m²` e `%`), quem lidera, quantos `%` maior, diferença em `p.p.` e em `R$/m²`.
+     - **Tabela Automática de "Ciclos e Viradas Históricas":** lista cada ciclo contínuo (`Início → Fim | Líder | Duração em meses | Vantagem média % | Pico máximo % e mês`).
+  4. **Aba 4 — `Materiais & Insumos (29 itens)` (`AbaInsumosCub.tsx`):**
+     - Filtros próprios: Categoria (`Todos`, `Materiais`, `Mão de Obra`, `Desp. Adm.`, `Equipamento`), Seletor de Insumo(s) (1 insumo em `R$` comparando até 5 estados **OU** até 5 insumos juntos em **Índice Base 100**, ex.: `Aço CA-50 × Cimento 50kg × Areia × Pedreiro`) e Modalidade de Mão de Obra (`Sem encargos — salário-hora puro` | `Com encargos` | `Desonerado`).
+     - **Gráfico de Evolução de Preço** + **Ranking de Inflação dos 29 Insumos** (barras horizontais + tabela ordenável: Preço Inicial, Preço Final, Variação Total `%` e CAGR `%`) + **Matriz Mês×Ano do Insumo** + **Ranking Estadual do Insumo** (ex.: saco de cimento ou hora de pedreiro por estado).
+  5. **Aba 5 — `Ranking Estadual` (`AbaRankingEstadual.tsx`):**
+     - **Slider temporal (2008 → atual)** + seletor de mês para ver o ranking dos estados mudar ao longo dos anos em gráfico de barras horizontais (`R$/m²`, diferença `%` vs. Média Brasil e variação 12 meses).
+  6. **Aba 6 — `Reajuste pelo CUB` (`AbaReajusteCub.tsx`):**
+     - Calculadora prática (*"Quanto custaria hoje uma obra orçada em MM/AAAA?"*): informa Valor Original, Estado, Projeto-Padrão, Modalidade, Mês/Ano Origem e Destino → exibe Valor Corrigido, Variação `%`, Fator e Memória de Cálculo copiável/imprimível.
+
+### Critérios de Aceite da Etapa 10
+- Todas as 6 abas respondem em `< 200 ms` com dados de 18 anos (2008–2026) no SQLite; filtros de multi-estado, multi-projeto e multi-insumo funcionam sem erros no console.
+- A aba **Material × Mão de Obra** identifica e marca corretamente os pontos de virada e a tabela de ciclos bate 100% com a série numérica.
+- Exportação Excel (`.xlsx`) e impressão funcionam em todas as abas; `npx tsc --noEmit`, `npm run build` e `npm test` passam com 0 erros.
+
+---
+
+## ETAPA 11 (`v1.2.0`) — Modo Dark Completo (`Claro` / `Escuro` / `Seguir o Windows`) e Publicação da `v1.2.0` 🌙
+
+> **Objetivo:** Oferecer tema escuro nativo e confortável em **todas** as telas do OrçaLivre (incluindo **Medições** da Etapa 8 e **Histórico CUB & Materiais** da Etapa 10), mantendo a paleta azul-petróleo da marca, garantindo que a folha A4 dos relatórios continue **sempre branca como papel** na pré-visualização e na impressão/PDF, e concluindo a publicação da Release **`v1.2.0`**.
+
+### 11.1 Infraestrutura de Temas (`frontend/tailwind.config.js` + `ThemeProvider` + `AppShell.tsx`)
+- [x] Ativar `darkMode: 'class'` em `frontend/tailwind.config.js`.
+- [x] Criar `frontend/src/lib/theme.tsx` (`ThemeProvider` + hook `useTheme`) suportando 3 modos: **`light`** (*Claro*), **`dark`** (*Escuro*) e **`system`** (*Seguir o Windows* via `window.matchMedia('(prefers-color-scheme: dark)')`), persistindo a escolha em `localStorage` (`orcalivre_theme`) e aplicando a classe `dark` em `document.documentElement` antes da primeira pintura (script inline leve em `frontend/index.html` para evitar flash branco ao abrir no modo escuro).
+- [x] Criar tokens semânticos de cor no `:root` e em `html.dark` em `AppShell.tsx` (`--bg-app`, `--bg-surface`, `--bg-subtle`, `--bg-hover`, `--border-color`, `--text-primary`, `--text-secondary`, `--text-muted`, `--input-bg`) para que todos os blocos `const CSS` alternem automaticamente.
+
+### 11.2 Sincronização com Electron (`desktop/main.js` + `desktop/preload.js`)
+- [x] Expor `setNativeTheme(mode: 'light' | 'dark' | 'system')` via `desktop/preload.js` chamando `nativeTheme.themeSource = mode` em `desktop/main.js`, para que a barra de título/menus nativos do Windows e o fundo inicial da janela acompanhem o tema escolhido (e salvar também em `desktop-settings.json` para a tela de Splash respeitar o tema já na abertura).
+
+### 11.3 Controles na Interface
+- [x] **Barra Lateral (`AppShell.tsx`):** botão discreto no rodapé da sidebar (acima do bloco da empresa) para alternar rapidamente entre **Claro** e **Escuro** em 1 clique.
+- [x] **Página `Minha Conta` (`MinhaContaPage.tsx`):** card **`Aparência`** com seletor completo de 3 opções: **`Claro`** · **`Escuro`** · **`Seguir o Windows`**.
+
+### 11.4 Varredura de Telas, Modais, Gráficos e Regra de Ouro dos Relatórios
+- [x] Adaptar **todas** as páginas e modais (`Dashboard`, `OrcamentosPage`, `OrcamentoPage`, `Clientes`, `Cronograma`, `CalculadoraCubPage`, `HistoricoCubPage`, `MedicoesPage`, `Sinapi`, `BasePropria`, `Relatorios` [somente a casca/listagem], `AdminCub`, `AdminSinapiImport`, `BackupPage`, `MinhaContaPage`, `LoginPage`, `CadastroPage`), eliminando cores claras fixas (`bg-white`, `#ffffff`, `#f8fafc`, `#0f172a`) onde devem usar tokens semânticos / classes `dark:*`.
+- [x] **Inputs, Selects, Tabelas e Modais:** garantir contraste adequado (texto claro em fundo escuro `#0f172a` / `#1e293b`, bordas `#334155`, foco em `#36adc6`) e `<option>` de selects legíveis no Windows.
+- [x] **Gráficos, Heatmaps e Gantt (`Cronograma.tsx`, `Dashboard.tsx` e `HistoricoCubPage.tsx`):** adaptar cores de grade, eixos, legendas, tooltips do **Recharts** (Curva S e gráficos do Histórico CUB/Insumos), heatmap da Matriz Mês×Ano e barras do Gantt para leitura confortável no modo escuro.
+- [x] **REGRA DE OURO — Folha A4 dos Relatórios sempre branca:** isolar o container da folha imprimível dos relatórios (`RelatorioAnaliticoView`, `ResumoPorCapituloView`, `CurvaAbcView`, `CurvaAbcMateriaisView`, `MaterialVsMaoDeObraView`, `ComposicoesAbertasView`, `CronogramaFisicoFinanceiroView` e `BoletimMedicaoView`) em uma classe fixa clara (`.relatorio-papel-a4`), garantindo que a pré-visualização e o `@media print` permaneçam **100% fundo branco e texto escuro** mesmo com o app no Modo Dark.
+
+### 11.5 Validação Final e Publicação da `v1.2.0`
+- [x] Alternar entre `Claro`, `Escuro` e `Seguir o Windows` funciona instantaneamente em todas as telas sem recarregar, sem flash branco ao reabrir e sem nenhum texto/input/select ilegível; folha A4 dos relatórios sempre branca.
+- [x] Rodar `npm test` (`backend/` e `importers/`), `npx tsc --noEmit` e `npm run build` (`frontend/`).
+- [x] Atualizar versão para `1.2.0` em `frontend/package.json`, `backend/package.json` e `desktop/package.json`.
+- [x] Testar instalador `OrcaLivre-Setup-1.2.0.exe` sobre um banco existente da `v1.1.0` (upgrade limpo com auto-migração das novas tabelas `medicoes`, `cub_insumos` e `cub_insumo_precos`), fazer merge na `main`, criar tag `v1.2.0` e `git push origin main --tags`.

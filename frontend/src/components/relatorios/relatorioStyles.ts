@@ -6,33 +6,33 @@ export const PAGE_CSS = `
     width: 100%;
     max-width: 480px;
     padding: 9px 14px;
-    border: 1px solid var(--slate-200);
+    border: 1px solid var(--input-border);
     border-radius: 8px;
     font-size: 13px;
-    color: var(--slate-800);
-    background: white;
+    color: var(--input-text);
+    background: var(--input-bg);
     outline: none;
     font-family: 'DM Sans', sans-serif;
     transition: border-color .15s, box-shadow .15s;
   }
   .rel-search-input:focus {
     border-color: var(--brand-400);
-    box-shadow: 0 0 0 3px rgba(5,136,166,.1);
+    box-shadow: 0 0 0 3px rgba(5,136,166,.15);
   }
   .rel-numero {
     font-family: 'DM Mono', monospace;
     font-size: 12px;
     font-weight: 600;
-    color: var(--brand-700);
-    background: var(--brand-50);
+    color: var(--text-brand);
+    background: var(--bg-brand-soft);
     padding: 2px 7px;
     border-radius: 5px;
     white-space: nowrap;
     letter-spacing: .02em;
   }
   .rel-acoes-faixa {
-    background: var(--slate-50);
-    border-bottom: 1px solid var(--slate-100);
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-color);
     padding: 5px 12px;
     display: flex;
     gap: 6px;
@@ -43,42 +43,42 @@ export const PAGE_CSS = `
     align-items: center;
     gap: 4px;
     padding: 3px 10px;
-    border: 1px solid var(--slate-200);
+    border: 1px solid var(--border-color);
     border-radius: 6px;
-    background: white;
+    background: var(--bg-surface);
     font-size: 12px;
-    color: var(--slate-600);
+    color: var(--text-secondary);
     font-family: 'DM Sans', sans-serif;
     cursor: pointer;
     transition: background .12s, border-color .12s, color .12s;
     white-space: nowrap;
   }
   .rel-btn-acao:hover {
-    background: var(--slate-100);
-    border-color: var(--slate-300);
-    color: var(--slate-800);
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
   }
   .rel-btn-acao.outros {
-    border-color: var(--brand-300);
-    color: var(--brand-700);
+    border-color: var(--info-border);
+    color: var(--text-brand);
   }
   .rel-btn-acao.outros:hover {
-    background: var(--brand-50);
+    background: var(--bg-brand-soft);
     border-color: var(--brand-400);
-    color: var(--brand-800);
+    color: var(--text-brand-strong);
   }
 
   /* ── Aviso sutil de perfil incompleto (somente tela) ── */
   .rel-perfil-banner {
-    background: #f0f9fb;
-    border-bottom: 1px solid #ccebf1;
+    background: var(--info-bg);
+    border-bottom: 1px solid var(--info-border);
     padding: 9px 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     font-size: 12.5px;
-    color: #0f4c5c;
+    color: var(--info-text);
     flex-shrink: 0;
   }
   .rel-perfil-banner-link {
@@ -100,14 +100,15 @@ export const PAGE_CSS = `
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,.5);
+    background: var(--overlay-bg);
     z-index: 1000;
     display: flex;
     align-items: center;
     justify-content: center;
   }
   .modal-box {
-    background: white;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 14px;
     width: 520px;
     max-width: calc(100vw - 32px);
@@ -115,7 +116,7 @@ export const PAGE_CSS = `
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    box-shadow: var(--shadow-modal);
   }
   .modal-header {
     padding: 18px 24px;
@@ -165,7 +166,8 @@ export const PAGE_CSS = `
     gap: 10px;
   }
   .modal-card {
-    border: 1px solid var(--slate-200);
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
     border-radius: 10px;
     padding: 14px 16px;
     display: flex;
@@ -173,22 +175,22 @@ export const PAGE_CSS = `
     gap: 14px;
     transition: background .1s, border-color .1s;
   }
-  .modal-card:hover { background: var(--slate-50); border-color: var(--slate-300); }
+  .modal-card:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
   .modal-card-icon { font-size: 22px; flex-shrink: 0; }
   .modal-card-info { flex: 1; }
   .modal-card-nome {
     font-size: 13px;
     font-weight: 600;
-    color: var(--slate-800);
+    color: var(--text-primary);
     margin-bottom: 2px;
   }
-  .modal-card-desc { font-size: 12px; color: var(--slate-500); }
+  .modal-card-desc { font-size: 12px; color: var(--text-muted); }
   .modal-btn-gerar {
     padding: 6px 14px;
     border-radius: 6px;
-    border: 1px solid var(--brand-300);
-    background: var(--brand-50);
-    color: var(--brand-700);
+    border: 1px solid var(--info-border);
+    background: var(--bg-brand-soft);
+    color: var(--text-brand);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -197,7 +199,7 @@ export const PAGE_CSS = `
     flex-shrink: 0;
     transition: background .12s;
   }
-  .modal-btn-gerar:hover { background: var(--brand-100); }
+  .modal-btn-gerar:hover { background: var(--bg-brand-soft-hover); }
 `;
 
 // ─── CSS específico dos relatórios (100% CLEAN / WHITE-LABEL) ─
@@ -696,36 +698,41 @@ export const RELATORIO_CSS = `
     margin: 0 28px;
   }
 
+  /* ── Container de rolagem (fora da impressão — UI do app) ── */
+  .rpt-scroll-container {
+    background: var(--bg-app);
+  }
+
   /* ── Badge de cache ── */
   .rpt-cache-badge {
-    background: #f0fdf4;
-    border-bottom: 1px solid #bbf7d0;
+    background: var(--green-bg);
+    border-bottom: 1px solid var(--green-border);
     padding: 5px 24px;
     display: flex;
     align-items: center;
     gap: 10px;
     font-size: 12px;
-    color: #15803d;
+    color: var(--green-text);
     font-family: 'DM Sans', sans-serif;
     flex-shrink: 0;
   }
   .rpt-cache-recalcular {
     background: none;
-    border: 1px solid #86efac;
+    border: 1px solid var(--green-border);
     border-radius: 5px;
-    color: #16a34a;
+    color: var(--green-text);
     font-size: 11px;
     padding: 2px 8px;
     cursor: pointer;
     font-family: 'DM Sans', sans-serif;
     transition: background .12s;
   }
-  .rpt-cache-recalcular:hover { background: #dcfce7; }
+  .rpt-cache-recalcular:hover { background: var(--green-bg); }
 
   /* ── Barra de ações (fora da impressão — UI do app) ── */
   .rpt-action-bar {
-    background: white;
-    border-bottom: 1px solid #e2e8f0;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-color);
     padding: 10px 24px;
     display: flex;
     align-items: center;
@@ -742,14 +749,14 @@ export const RELATORIO_CSS = `
   .rpt-action-title {
     font-size: 14px;
     font-weight: 700;
-    color: #1e293b;
+    color: var(--text-primary);
   }
   .rpt-action-numero {
     font-family: 'DM Mono', monospace;
     font-size: 11px;
     font-weight: 600;
-    color: #0588A6;
-    background: #d0eef4;
+    color: var(--text-brand);
+    background: var(--bg-brand-soft);
     padding: 1px 7px;
     border-radius: 4px;
   }

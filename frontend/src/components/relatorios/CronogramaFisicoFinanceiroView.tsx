@@ -140,8 +140,8 @@ const CFF_CSS = `
     max-width: 520px;
     margin: 48px auto;
     padding: 36px 28px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 12px;
     text-align: center;
     display: flex;
@@ -370,7 +370,7 @@ export default function CronogramaFisicoFinanceiroView({
           </button>
           <div className="rpt-action-center">
             <span className="rpt-action-title">Cronograma Físico-Financeiro</span>
-            <span style={{ fontSize: 12, color: '#64748b' }}>{orc.nome}</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{orc.nome}</span>
             {orc.numeroOrcamento && (
               <span className="rpt-action-numero">{orc.numeroOrcamento}</span>
             )}
@@ -386,12 +386,12 @@ export default function CronogramaFisicoFinanceiroView({
         <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
           <div className="rpt-cff-empty">
             <div style={{ fontSize: 36 }}>📅</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#0f172a' }}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
               {dados.status === 'vazio'
                 ? 'Cronograma ainda não gerado'
                 : 'Tarefas sem datas definidas'}
             </div>
-            <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.5 }}>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
               {dados.motivo}
               {dados.status === 'vazio'
                 ? ' Gere ou cadastre as tarefas na página de Cronograma para visualizar a distribuição mensal e exportar em PDF/Excel.'
@@ -449,7 +449,7 @@ export default function CronogramaFisicoFinanceiroView({
 
       {/* Área rolável */}
       <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
-        <div className="rpt-wrap rpt-wrap-landscape">
+        <div className="rpt-wrap rpt-wrap-landscape relatorio-papel-a4">
 
           {/* Cabeçalho clean / white-label */}
           <RelatorioCabecalhoClean

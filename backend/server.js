@@ -13,6 +13,7 @@ const config              = require('./lib/config');
 const prisma              = require('./lib/prisma');
 const { buscarUltimaReleaseApp } = require('./lib/githubReleases');
 const { seedProjetosPadrao } = require('./src/scripts/seedProjetosPadrao');
+const { seedCubInsumos }     = require('./src/scripts/seedCubInsumos');
 const authRouter          = require('./routes/auth');
 const clientesRouter      = require('./routes/clientes');
 const insumosRouter       = require('./routes/insumos');
@@ -26,6 +27,8 @@ const sinapiImportRouter  = require('./routes/sinapiImport');
 const dashboardRouter     = require('./routes/dashboard');
 const basePropiaRouter    = require('./routes/basePropria');
 const backupRouter        = require('./routes/backup');
+const medicoesRouter      = require('./routes/medicoes');
+const cubHistoricoRouter  = require('./routes/cubHistorico');
 
 const app = express();
 const frontendDistDir = process.env.SERVE_FRONTEND_DIR
@@ -119,6 +122,8 @@ app.use('/api/sinapi',       sinapiImportRouter);
 app.use('/api/dashboard',    dashboardRouter);
 app.use('/api/base-propria', basePropiaRouter);
 app.use('/api/backup',       backupRouter);
+app.use('/api/medicoes',     medicoesRouter);
+app.use('/api/cub-historico', cubHistoricoRouter);
 
 // ─── Frontend estático (modo Electron / embarcado) ─────────
 if (servirFrontend) {
@@ -158,6 +163,13 @@ async function iniciarServidor(opcoes = {}) {
   if (totalProjetosCub === 0) {
     const total = await seedProjetosPadrao(prisma, { silencioso: true });
     console.log(`[seed] ${total} projetos-padrão ABNT NBR 12721 inseridos no banco.`);
+  }
+
+  // Garante os 29 insumos do Lote Básico CUB no primeiro arranque (SQLite ou PostgreSQL)
+  const totalCubInsumos = await prisma.cubInsumo.count();
+  if (totalCubInsumos === 0) {
+    const total = await seedCubInsumos(prisma, { silencioso: true });
+    console.log(`[seed] ${total} insumos do Lote Básico CUB inseridos no banco.`);
   }
 
   const labelBanco = config.isSqlite()
