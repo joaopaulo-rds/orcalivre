@@ -7,8 +7,14 @@
 import { Fragment, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { orcamentosApi, sinapiApi, cronogramaApi } from '../lib/api';
-import type { Orcamento, OrcamentoDetalhe, CronogramaTarefa } from '../lib/api';
+import { orcamentosApi, sinapiApi, cronogramaApi, medicoesApi } from '../lib/api';
+import type {
+  Orcamento,
+  OrcamentoDetalhe,
+  CronogramaTarefa,
+  MedicaoResumoItem,
+  MedicaoDetalheResponse,
+} from '../lib/api';
 import type { VersaoSinapi } from '../types/sinapi';
 import { useEmpresaPerfil, perfilProfissionalIncompleto } from '../hooks/useEmpresaPerfil';
 import { fmtBRL, fmtData } from '../components/relatorios/relatorioUtils';
@@ -21,6 +27,7 @@ import CurvaAbcMateriaisView from '../components/relatorios/CurvaAbcMateriaisVie
 import MaterialVsMaoDeObraView from '../components/relatorios/MaterialVsMaoDeObraView';
 import ComposicoesAbertasView from '../components/relatorios/ComposicoesAbertasView';
 import CronogramaFisicoFinanceiroView from '../components/relatorios/CronogramaFisicoFinanceiroView';
+import BoletimMedicaoView from '../components/medicoes/BoletimMedicaoView';
 
 // ─── Componente principal ───────────────────────────────────
 
@@ -43,6 +50,9 @@ export default function RelatoriosPage() {
   const [modalOutrosRels, setModalOutrosRels] = useState<Orcamento | null>(null);
   const [versaoSinapiRel, setVersaoSinapiRel] = useState<VersaoSinapi | null>(null);
   const [tarefasCronoRel, setTarefasCronoRel] = useState<CronogramaTarefa[]>([]);
+  const [medicoesRel, setMedicoesRel]         = useState<MedicaoResumoItem[]>([]);
+  const [medicaoDetalheRel, setMedicaoDetalheRel] = useState<MedicaoDetalheResponse | null>(null);
+  const [loadingMedicaoTroca, setLoadingMedicaoTroca] = useState(false);
   const [loadingRel, setLoadingRel]           = useState(false);
   const [erroRel, setErroRel]                 = useState<string | null>(null);
   const [excelLoading, setExcelLoading]       = useState<string | null>(null); // id do orçamento sendo exportado
@@ -62,23 +72,46 @@ export default function RelatoriosPage() {
     setRelatorioAberto({ orcamento: orc, tipo, autoPrint });
     setDetalheRel(null);
     setTarefasCronoRel([]);
+    setMedicoesRel([]);
+    setMedicaoDetalheRel(null);
     setErroRel(null);
     setLoadingRel(true);
     try {
-      const [detalhe, versao, tarefasCrono] = await Promise.all([
+      const [detalhe, versao, tarefasCrono, listaMedicoes] = await Promise.all([
         orcamentosApi.buscarPorId(orc.id),
         sinapiApi.versaoAtiva().catch(() => null),
         tipo === 'cronograma-fisico-financeiro'
           ? cronogramaApi.listar(orc.id).catch(() => [] as CronogramaTarefa[])
           : Promise.resolve([] as CronogramaTarefa[]),
+        tipo === 'boletim-medicao'
+          ? medicoesApi.listarPorOrcamento(orc.id).catch(() => null)
+          : Promise.resolve(null),
       ]);
       setDetalheRel(detalhe);
       setVersaoSinapiRel(versao);
       setTarefasCronoRel(tarefasCrono);
+      if (tipo === 'boletim-medicao' && listaMedicoes && listaMedicoes.medicoes.length > 0) {
+        setMedicoesRel(listaMedicoes.medicoes);
+        const ultima = listaMedicoes.medicoes[listaMedicoes.medicoes.length - 1];
+        const detMed = await medicoesApi.buscarPorId(ultima.id);
+        setMedicaoDetalheRel(detMed);
+      }
     } catch {
       setErroRel('Não foi possível carregar os dados do relatório.');
     } finally {
       setLoadingRel(false);
+    }
+  }
+
+  async function trocarMedicaoRelatorio(novaMedicaoId: string) {
+    setLoadingMedicaoTroca(true);
+    try {
+      const detMed = await medicoesApi.buscarPorId(novaMedicaoId);
+      setMedicaoDetalheRel(detMed);
+    } catch {
+      mostrarToast('Erro ao carregar a medição selecionada.', 'erro');
+    } finally {
+      setLoadingMedicaoTroca(false);
     }
   }
 
@@ -204,6 +237,7 @@ export default function RelatoriosPage() {
       'material-mao-obra':              'Material vs Mão de Obra',
       'composicoes-abertas':            'Composições Abertas',
       'cronograma-fisico-financeiro':   'Cronograma Físico-Financeiro',
+      'boletim-medicao':                'Boletim de Medição',
     };
 
     if (relatorioAberto.tipo === 'resumo-capitulo') {
@@ -316,6 +350,78 @@ export default function RelatoriosPage() {
       );
     }
 
+    if (relatorioAberto.tipo === 'boletim-medicao') {
+      if (!medicaoDetalheRel) {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+            <style>{RELATORIO_CSS}</style>
+            <div className="rpt-action-bar no-print">
+              <button className="btn btn-ghost btn-sm" onClick={voltarParaLista} style={{ padding: '4px 10px' }}>
+                ← Voltar
+              </button>
+              <div className="rpt-action-center">
+                <span className="rpt-action-title">Boletim de Medição</span>
+                <span style={{ fontSize: 12, color: '#64748b' }}>{relatorioAberto.orcamento.nome}</span>
+              </div>
+            </div>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+              <div style={{ maxWidth: 460, background: 'white', border: '1px solid #e2e8f0', borderRadius: 12, padding: 32, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                <div style={{ fontSize: 34 }}>📏</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: '#0f172a' }}>Nenhuma medição registrada</div>
+                <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.5 }}>
+                  Este orçamento ainda não possui medições cadastradas. Crie a 1ª Medição na tela de Medições para emitir o boletim oficial.
+                </div>
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={() => navigate(`/medicoes?orcamentoId=${relatorioAberto.orcamento.id}`)}
+                >
+                  Ir para Medições →
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      const seletorMedicao = medicoesRel.length > 1 ? (
+        <select
+          value={medicaoDetalheRel.medicao.id}
+          disabled={loadingMedicaoTroca}
+          onChange={e => trocarMedicaoRelatorio(e.target.value)}
+          style={{
+            padding: '4px 8px',
+            borderRadius: 6,
+            border: '1px solid #cbd5e1',
+            fontSize: 12,
+            color: '#0f172a',
+            background: 'white',
+            fontFamily: "'DM Sans', sans-serif",
+          }}
+        >
+          {medicoesRel.map(m => (
+            <option key={m.id} value={m.id}>
+              {`${m.numero}ª Medição — ${m.status === 'FECHADA' ? 'Fechada' : 'Aberta'}`}
+            </option>
+          ))}
+        </select>
+      ) : undefined;
+
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: "'DM Sans', sans-serif" }}>
+          <style>{PAGE_CSS}</style>
+          {toastEl}
+          <BoletimMedicaoView
+            detalhe={medicaoDetalheRel}
+            versaoSinapi={versaoFormatada}
+            empresa={empresaPerfil}
+            onVoltar={voltarParaLista}
+            onNotificar={mostrarToast}
+            seletorExtra={seletorMedicao}
+          />
+        </div>
+      );
+    }
+
     if (relatorioAberto.tipo !== 'analitico') {
       const tipoLabel = tipoLabels[relatorioAberto.tipo] ?? relatorioAberto.tipo;
       return (
@@ -389,6 +495,7 @@ export default function RelatoriosPage() {
                 { icon: '⚖️', nome: 'Material vs Mão de Obra', desc: 'Separação de custos por categoria por capítulo',                  tipo: 'material-mao-obra' },
                 { icon: '🔍', nome: 'Composições Abertas',          desc: 'Detalhamento analítico completo de cada item',                                     tipo: 'composicoes-abertas' },
                 { icon: '📅', nome: 'Cronograma Físico-Financeiro', desc: 'Desembolso mensal por capítulo, totais acumulados e Curva S (A4 paisagem)',        tipo: 'cronograma-fisico-financeiro' },
+                { icon: '📏', nome: 'Boletim de Medição',           desc: 'Previsto × realizado, acumulado anterior, valor a receber e saldo (A4 paisagem)', tipo: 'boletim-medicao' },
               ] as { icon: string; nome: string; desc: string; tipo: string }[]).map(rel => (
                 <div key={rel.tipo} className="modal-card">
                   <span className="modal-card-icon">{rel.icon}</span>

@@ -1238,3 +1238,215 @@ export const backupApi = {
     }).then(r => r.data);
   },
 };
+
+// ═══════════════════════════════════════════════════════════
+// API — BOLETIM DE MEDIÇÃO DE OBRA (Etapa 8 — v1.2.0)
+// ═══════════════════════════════════════════════════════════
+
+export type StatusMedicao = 'ABERTA' | 'FECHADA';
+
+export interface MedicaoResumoItem {
+  id: string;
+  orcamentoId: string;
+  numero: number;
+  descricao: string;
+  dataInicio: string;
+  dataFim: string;
+  status: StatusMedicao;
+  observacoes: string | null;
+  valorTotalMedido: number;
+  qtdItensMedidos: number;
+  percentualMedido: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MedicoesOrcamentoResponse {
+  orcamento: {
+    id: string;
+    nome: string;
+    numeroOrcamento: string | null;
+    status: StatusOrcamento;
+    estado: string | null;
+    desonerado: boolean;
+    bdiPercentual: number;
+    cliente: { id: string; nome: string } | null;
+  };
+  medicoes: MedicaoResumoItem[];
+  resumo: {
+    valorTotalOrcado: number;
+    valorTotalOrcadoSemBdi: number;
+    bdiPercentual: number;
+    totalMedidoFechado: number;
+    percentualFechado: number;
+    totalMedidoGeral: number;
+    percentualGeral: number;
+    saldoValor: number;
+    saldoPercentual: number;
+    temMedicaoAberta: boolean;
+    medicaoAbertaId: string | null;
+    proximoNumero: number;
+  };
+}
+
+export interface MedicaoItemDetalhe {
+  orcamentoItemId: string;
+  codigo: string;
+  descricao: string;
+  unidade: string;
+  ordem: number;
+  quantidadeOrcada: number;
+  precoUnitarioSemBdi: number;
+  precoUnitarioComBdi: number;
+  valorOrcadoSemBdi: number;
+  valorOrcadoComBdi: number;
+  acumuladoAnteriorQtd: number;
+  acumuladoAnteriorPct: number;
+  acumuladoAnteriorValor: number;
+  quantidadeMedida: number;
+  percentualMedido: number;
+  valorMedidoSemBdi: number;
+  valorMedido: number;
+  acumuladoTotalQtd: number;
+  acumuladoTotalPct: number;
+  acumuladoTotalValor: number;
+  saldoQtd: number;
+  saldoValor: number;
+  saldoPct: number;
+  excedeOrcado: boolean;
+}
+
+export interface MedicaoCapituloDetalhe {
+  id: string;
+  codigo: string;
+  descricao: string;
+  ordem: number;
+  valorOrcadoSemBdi: number;
+  valorOrcadoComBdi: number;
+  acumuladoAnteriorValor: number;
+  acumuladoAnteriorPct: number;
+  medidoAtualSemBdi: number;
+  medidoAtualValor: number;
+  medidoAtualPct: number;
+  acumuladoTotalValor: number;
+  acumuladoTotalPct: number;
+  saldoValor: number;
+  saldoPct: number;
+  itens: MedicaoItemDetalhe[];
+}
+
+export interface MedicaoResumoDetalhe {
+  valorTotalOrcadoSemBdi: number;
+  valorTotalOrcado: number;
+  bdiPercentual: number;
+  acumuladoAnteriorValor: number;
+  acumuladoAnteriorPct: number;
+  medidoAtualSemBdi: number;
+  medidoAtualBdiValor: number;
+  medidoAtualValor: number;
+  medidoAtualPct: number;
+  acumuladoTotalValor: number;
+  acumuladoTotalPct: number;
+  saldoValor: number;
+  saldoPct: number;
+  totalItensMedidos: number;
+}
+
+export interface MedicaoDetalheResponse {
+  medicao: {
+    id: string;
+    orcamentoId: string;
+    empresaId: string;
+    numero: number;
+    descricao: string;
+    dataInicio: string;
+    dataFim: string;
+    status: StatusMedicao;
+    observacoes: string | null;
+    valorTotalMedido: number;
+    createdAt: string;
+    updatedAt: string;
+  };
+  orcamento: {
+    id: string;
+    nome: string;
+    numeroOrcamento: string | null;
+    estado: string | null;
+    desonerado: boolean;
+    bdiPercentual: number;
+    areaM2: string | null;
+    status: StatusOrcamento;
+    mesReferenceSinapi: number | null;
+    anoReferenceSinapi: number | null;
+    cliente: {
+      id: string;
+      nome: string;
+      cnpjCpf?: string | null;
+      endereco?: string | null;
+      email?: string | null;
+      telefone?: string | null;
+      celular?: string | null;
+    } | null;
+  };
+  resumo: MedicaoResumoDetalhe;
+  capitulos: MedicaoCapituloDetalhe[];
+  ehUltima: boolean;
+  temCronograma: boolean;
+  possuiAditivo: boolean;
+}
+
+export interface SalvarMedicaoItensPayload {
+  itens: Array<{
+    orcamentoItemId: string;
+    quantidadeMedida?: number;
+    percentualMedido?: number;
+  }>;
+  permitirAditivo?: boolean;
+  observacoes?: string | null;
+}
+
+export interface FecharMedicaoResponse {
+  ok: boolean;
+  medicao: MedicaoDetalheResponse['medicao'];
+  cronogramaSincronizado: {
+    tarefasAtualizadas: number;
+    capitulosAtualizados: number;
+  };
+}
+
+export const medicoesApi = {
+  listarPorOrcamento: (orcamentoId: string): Promise<MedicoesOrcamentoResponse> =>
+    api.get<MedicoesOrcamentoResponse>(`/medicoes/orcamento/${orcamentoId}`).then(r => r.data),
+
+  criar: (payload: {
+    orcamentoId: string;
+    descricao?: string;
+    dataInicio: string;
+    dataFim: string;
+    observacoes?: string | null;
+  }): Promise<MedicaoDetalheResponse['medicao']> =>
+    api.post<MedicaoDetalheResponse['medicao']>('/medicoes', payload).then(r => r.data),
+
+  buscarPorId: (id: string): Promise<MedicaoDetalheResponse> =>
+    api.get<MedicaoDetalheResponse>(`/medicoes/${id}`).then(r => r.data),
+
+  atualizar: (id: string, payload: {
+    descricao?: string;
+    dataInicio?: string;
+    dataFim?: string;
+    observacoes?: string | null;
+  }): Promise<MedicaoDetalheResponse['medicao']> =>
+    api.put<MedicaoDetalheResponse['medicao']>(`/medicoes/${id}`, payload).then(r => r.data),
+
+  salvarItens: (id: string, payload: SalvarMedicaoItensPayload): Promise<MedicaoDetalheResponse> =>
+    api.put<MedicaoDetalheResponse>(`/medicoes/${id}/itens`, payload).then(r => r.data),
+
+  fechar: (id: string, payload?: {
+    sincronizarCronograma?: boolean;
+    observacoes?: string | null;
+  }): Promise<FecharMedicaoResponse> =>
+    api.post<FecharMedicaoResponse>(`/medicoes/${id}/fechar`, payload ?? {}).then(r => r.data),
+
+  excluir: (id: string): Promise<{ ok: boolean }> =>
+    api.delete<{ ok: boolean }>(`/medicoes/${id}`).then(r => r.data),
+};

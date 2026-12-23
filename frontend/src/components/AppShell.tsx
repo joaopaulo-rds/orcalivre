@@ -19,6 +19,7 @@ const NAV_PRINCIPAL = [
   { path: '/orcamentos', label: 'Orçamentos' },
   { path: '/clientes',   label: 'Clientes'   },
   { path: '/cronograma', label: 'Cronograma' },
+  { path: '/medicoes',   label: 'Medições'   },
 ];
 
 const NAV_FERRAMENTAS = [

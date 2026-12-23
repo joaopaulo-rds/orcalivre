@@ -16,6 +16,7 @@ import CalculadoraCubPage  from './pages/CalculadoraCubPage';
 import SinapiPage        from './pages/Sinapi';
 import RelatoriosPage    from './pages/Relatorios';
 import CronogramaPage    from './pages/Cronograma';
+import MedicoesPage      from './pages/MedicoesPage';
 import DashboardPage     from './pages/Dashboard';
 import AdminCubPage        from './pages/AdminCub';
 import AdminConvitesPage  from './pages/AdminConvitesPage';
@@ -70,6 +71,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 <Route path="/calculadora"        element={<CalculadoraCubPage />} />
                 <Route path="/dashboard"          element={<DashboardPage />} />
                 <Route path="/cronograma"         element={<CronogramaPage />} />
+                <Route path="/medicoes"           element={<MedicoesPage />} />
                 <Route path="/sinapi"             element={<SinapiPage />} />
                 <Route path="/relatorios"         element={<RelatoriosPage />} />
                 <Route path="/base-propria"       element={<BasePropria />} />

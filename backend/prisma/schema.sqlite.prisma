@@ -114,6 +114,7 @@ model Orcamento {
   cliente          Cliente?       @relation(fields: [clienteId], references: [id])
   itens            OrcamentoItem[]
   cronograma       CronogramaTarefa[]
+  medicoes         Medicao[]
   parametrosCalculo ParametroCalculo?
 
   @@map("orcamentos")
@@ -143,6 +144,7 @@ model OrcamentoItem {
   parent      OrcamentoItem? @relation("ItemHierarquia", fields: [parentId], references: [id])
   filhos      OrcamentoItem[] @relation("ItemHierarquia")
   insumo      Insumo?        @relation(fields: [insumoId], references: [id])
+  medicaoItens MedicaoItem[]
 
   // ─────────────────────────────────────────────
   // CAMPOS DE MATCHING AUTOMÁTICO (Fase 2)
@@ -466,6 +468,7 @@ model Empresa {
 
   clientes              Cliente[]
   orcamentos            Orcamento[]
+  medicoes              Medicao[]
   composicoesProprias    BasePropiaComposicao[]
   contadorBasePropria    ContadorBasePropria?
 
@@ -536,4 +539,50 @@ model BasePropriaInsumo {
   composicao      BasePropiaComposicao @relation(fields: [composicaoId], references: [id], onDelete: Cascade)
 
   @@map("base_propria_insumos")
+}
+
+// ─────────────────────────────────────────────
+// BOLETIM DE MEDIÇÃO DE OBRA (Etapa 8 — v1.2.0)
+// ─────────────────────────────────────────────
+model Medicao {
+  id               String   @id @default(uuid())
+  orcamentoId      String
+  empresaId        String
+  numero           Int
+  descricao        String
+  dataInicio       DateTime
+  dataFim          DateTime
+  status           String   @default("ABERTA")
+  observacoes      String?
+  valorTotalMedido Decimal  @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  orcamento Orcamento     @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+  empresa   Empresa       @relation(fields: [empresaId], references: [id])
+  itens     MedicaoItem[]
+
+  @@unique([orcamentoId, numero])
+  @@index([orcamentoId])
+  @@index([empresaId])
+  @@map("medicoes")
+}
+
+model MedicaoItem {
+  id               String   @id @default(uuid())
+  medicaoId        String
+  orcamentoItemId  String
+  quantidadeMedida Decimal  @default(0)
+  percentualMedido Decimal  @default(0)
+  valorMedido      Decimal  @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  medicao       Medicao       @relation(fields: [medicaoId], references: [id], onDelete: Cascade)
+  orcamentoItem OrcamentoItem @relation(fields: [orcamentoItemId], references: [id], onDelete: Cascade)
+
+  @@unique([medicaoId, orcamentoItemId])
+  @@index([medicaoId])
+  @@index([orcamentoItemId])
+  @@map("medicao_itens")
 }

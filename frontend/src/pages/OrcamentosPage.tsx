@@ -855,12 +855,14 @@ function MenuAcoesOrcamento({
   onRenomear,
   onEditarInfo,
   onExcluir,
+  onAbrirMedicoes,
 }: {
   onDuplicar: () => void;
   onExportar: () => void;
   onRenomear: () => void;
   onEditarInfo: () => void;
   onExcluir: () => void;
+  onAbrirMedicoes?: () => void;
 }) {
   const [aberto, setAberto] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
@@ -884,7 +886,7 @@ function MenuAcoesOrcamento({
     if (aberto) { setAberto(false); return; }
     const rect = btnRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const menuHeight = 200;
+    const menuHeight = onAbrirMedicoes ? 235 : 200;
     const spaceBelow = window.innerHeight - rect.bottom;
     const top = spaceBelow < menuHeight ? rect.top - menuHeight - 4 : rect.bottom + 4;
     setPos({ top, right: window.innerWidth - rect.right });
@@ -902,6 +904,11 @@ function MenuAcoesOrcamento({
           style={{ position: 'fixed', top: pos.top, right: pos.right, zIndex: 1000 }}
           className="orc-menu-dropdown"
         >
+          {onAbrirMedicoes && (
+            <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onAbrirMedicoes(); }}>
+              <span>▦</span> Medições da obra
+            </button>
+          )}
           <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onRenomear(); }}>
             <span>✏</span> Renomear
           </button>
@@ -1260,6 +1267,11 @@ export default function OrcamentosPage() {
                     <td onClick={e => e.stopPropagation()}>
                       <div className="orc-td" style={{ justifyContent: 'center' }}>
                         <MenuAcoesOrcamento
+                          onAbrirMedicoes={
+                            orc.status === 'APROVADO' || orc.status === 'EM_OBRA'
+                              ? () => navigate(`/medicoes?orcamentoId=${orc.id}`)
+                              : undefined
+                          }
                           onDuplicar={() => handleDuplicar(orc)}
                           onExportar={() => handleExportar(orc)}
                           onRenomear={() => { setRenomearOrc({ id: orc.id, nome: orc.nome }); setNovoNome(orc.nome); }}

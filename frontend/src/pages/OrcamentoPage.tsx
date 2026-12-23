@@ -1960,6 +1960,15 @@ export default function OrcamentoPage() {
               )}
             </div>
             <div className="topbar-actions">
+              {orc && (orc.status === 'APROVADO' || orc.status === 'EM_OBRA') && (
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => navigate(`/medicoes?orcamentoId=${orc.id}`)}
+                  title="Abrir Boletim de Medição desta obra"
+                >
+                  Medições
+                </button>
+              )}
               <button
                 className="btn btn-outline btn-sm"
                 onClick={handleExportarArquivo}
