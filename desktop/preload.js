@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('orcalivreDesktop', {
   getAppVersion: () => ipcRenderer.invoke('desktop:get-app-version'),
   getDesktopSettings: () => ipcRenderer.invoke('desktop:get-settings'),
   saveDesktopSettings: (partial) => ipcRenderer.invoke('desktop:save-settings', partial),
+  setNativeTheme: (mode) => ipcRenderer.invoke('desktop:set-native-theme', mode),
   escolherPastaBackup: () => ipcRenderer.invoke('desktop:escolher-pasta-backup'),
   abrirPasta: (caminho) => ipcRenderer.invoke('desktop:abrir-pasta', caminho),
   listarBackupsAutomaticos: () => ipcRenderer.invoke('desktop:listar-backups-automaticos'),

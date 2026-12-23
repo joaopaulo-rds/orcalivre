@@ -119,15 +119,16 @@ export default function ModalObservacoesOrcamento({
     >
       <div
         onClick={onClose}
-        style={{ position: 'absolute', inset: 0, background: 'rgba(15, 23, 42, 0.58)', backdropFilter: 'blur(3px)' }}
+        style={{ position: 'absolute', inset: 0, background: 'var(--overlay-bg)', backdropFilter: 'blur(3px)' }}
       />
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          position: 'relative', background: '#ffffff', borderRadius: 14,
+          position: 'relative', background: 'var(--bg-surface)', borderRadius: 14,
+          border: '1px solid var(--border-color)',
           width: '100%', maxWidth: 600, maxHeight: '90vh',
           display: 'flex', flexDirection: 'column', overflow: 'hidden',
-          boxShadow: '0 24px 60px rgba(15, 23, 42, 0.28)',
+          boxShadow: 'var(--shadow-modal)',
           fontFamily: "'DM Sans', sans-serif",
         }}
       >
@@ -169,7 +170,7 @@ export default function ModalObservacoesOrcamento({
         <div style={{ padding: '18px 22px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Validade da proposta */}
           <div>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#475569', marginBottom: 6 }}>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', marginBottom: 6 }}>
               Validade da Proposta (dias)
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -180,8 +181,9 @@ export default function ModalObservacoesOrcamento({
                 value={validadeDias}
                 onChange={e => setValidadeDias(e.target.value)}
                 style={{
-                  width: 96, border: '1px solid #cbd5e1', borderRadius: 8,
-                  padding: '8px 10px', fontSize: 13, fontFamily: "'DM Mono', monospace", color: '#0f172a',
+                  width: 96, border: '1px solid var(--input-border)', borderRadius: 8,
+                  padding: '8px 10px', fontSize: 13, fontFamily: "'DM Mono', monospace",
+                  color: 'var(--input-text)', background: 'var(--input-bg)',
                 }}
               />
               {[15, 30, 60].map(dias => {
@@ -197,9 +199,9 @@ export default function ModalObservacoesOrcamento({
                       fontSize: 12,
                       fontWeight: 600,
                       cursor: 'pointer',
-                      border: `1.5px solid ${ativo ? '#0588A6' : '#cbd5e1'}`,
-                      background: ativo ? '#e8f7fa' : '#ffffff',
-                      color: ativo ? '#025a6e' : '#475569',
+                      border: `1.5px solid ${ativo ? '#0588A6' : 'var(--border-strong)'}`,
+                      background: ativo ? 'var(--bg-brand-soft)' : 'var(--bg-elevated)',
+                      color: ativo ? 'var(--text-brand-strong)' : 'var(--text-secondary)',
                       fontFamily: "'DM Sans', sans-serif",
                     }}
                   >
@@ -212,7 +214,7 @@ export default function ModalObservacoesOrcamento({
 
           {/* Condições de pagamento */}
           <div>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#475569', marginBottom: 6 }}>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', marginBottom: 6 }}>
               Condições de Pagamento (opcional)
             </label>
             <input
@@ -221,8 +223,8 @@ export default function ModalObservacoesOrcamento({
               onChange={e => setCondicoesPagamento(e.target.value)}
               placeholder="Ex.: 30% entrada + medições quinzenais"
               style={{
-                width: '100%', border: '1px solid #cbd5e1', borderRadius: 8,
-                padding: '8px 12px', fontSize: 13, color: '#0f172a',
+                width: '100%', border: '1px solid var(--input-border)', borderRadius: 8,
+                padding: '8px 12px', fontSize: 13, color: 'var(--input-text)', background: 'var(--input-bg)',
               }}
             />
           </div>
@@ -230,7 +232,7 @@ export default function ModalObservacoesOrcamento({
           {/* Prazo estimado de execução */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#475569' }}>
+              <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
                 Prazo Estimado de Execução (opcional)
               </label>
               {prazoCronograma && (
@@ -238,8 +240,8 @@ export default function ModalObservacoesOrcamento({
                   type="button"
                   onClick={() => setPrazoExecucao(prazoCronograma)}
                   style={{
-                    background: '#e8f7fa', color: '#025a6e',
-                    border: '1px solid #a3dce8', borderRadius: 6,
+                    background: 'var(--bg-brand-soft)', color: 'var(--text-brand-strong)',
+                    border: '1px solid var(--info-border)', borderRadius: 6,
                     padding: '3px 9px', fontSize: 11, fontWeight: 600,
                     cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
                   }}
@@ -254,8 +256,8 @@ export default function ModalObservacoesOrcamento({
               onChange={e => setPrazoExecucao(e.target.value)}
               placeholder="Ex.: 6 meses"
               style={{
-                width: '100%', border: '1px solid #cbd5e1', borderRadius: 8,
-                padding: '8px 12px', fontSize: 13, color: '#0f172a',
+                width: '100%', border: '1px solid var(--input-border)', borderRadius: 8,
+                padding: '8px 12px', fontSize: 13, color: 'var(--input-text)', background: 'var(--input-bg)',
               }}
             />
           </div>
@@ -263,14 +265,14 @@ export default function ModalObservacoesOrcamento({
           {/* Observações multilinha */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#475569' }}>
+              <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
                 Observações / Notas da Proposta (1 tópico por linha)
               </label>
               <button
                 type="button"
                 onClick={() => setObservacoes(textoPadrao)}
                 style={{
-                  background: 'transparent', color: '#0588A6',
+                  background: 'transparent', color: 'var(--text-brand)',
                   border: 'none', padding: '2px 4px',
                   fontSize: 11.5, fontWeight: 600, cursor: 'pointer',
                   fontFamily: "'DM Sans', sans-serif",
@@ -285,8 +287,9 @@ export default function ModalObservacoesOrcamento({
               onChange={e => setObservacoes(e.target.value)}
               placeholder="Digite um tópico por linha..."
               style={{
-                width: '100%', border: '1px solid #cbd5e1', borderRadius: 8,
-                padding: '10px 12px', fontSize: 12.5, lineHeight: 1.5, color: '#0f172a',
+                width: '100%', border: '1px solid var(--input-border)', borderRadius: 8,
+                padding: '10px 12px', fontSize: 12.5, lineHeight: 1.5,
+                color: 'var(--input-text)', background: 'var(--input-bg)',
                 resize: 'vertical', fontFamily: "'DM Sans', sans-serif",
               }}
             />
@@ -295,7 +298,7 @@ export default function ModalObservacoesOrcamento({
 
         {/* Rodapé */}
         <div style={{
-          padding: '12px 22px', borderTop: '1px solid #e2e8f0', background: '#f8fafc',
+          padding: '12px 22px', borderTop: '1px solid var(--border-color)', background: 'var(--bg-subtle)',
           display: 'flex', justifyContent: 'flex-end', gap: 10, flexShrink: 0,
         }}>
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={salvando}>

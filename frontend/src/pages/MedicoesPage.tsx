@@ -1248,8 +1248,8 @@ const PAGE_CSS = `
   .med-empty-card {
     max-width: 480px;
     margin: 48px auto;
-    background: white;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 12px;
     padding: 32px;
     text-align: center;
@@ -1262,8 +1262,8 @@ const PAGE_CSS = `
     flex-shrink: 0;
   }
   .med-empty-strip {
-    background: white;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 12px;
     padding: 18px 22px;
     display: flex;
@@ -1281,8 +1281,8 @@ const PAGE_CSS = `
     flex-shrink: 0;
     min-width: 210px;
     max-width: 260px;
-    background: white;
-    border: 1.5px solid #e2e8f0;
+    background: var(--bg-surface);
+    border: 1.5px solid var(--border-color);
     border-radius: 10px;
     padding: 10px 13px;
     text-align: left;
@@ -1290,10 +1290,10 @@ const PAGE_CSS = `
     font-family: inherit;
     transition: border-color .15s, box-shadow .15s, background .15s;
   }
-  .med-pill:hover { border-color: #6cc4d6; }
+  .med-pill:hover { border-color: var(--brand-300); }
   .med-pill.active {
     border-color: #0588A6;
-    background: #f0f9fb;
+    background: var(--info-bg);
     box-shadow: 0 2px 10px rgba(5,136,166,.12);
   }
   .med-pill-top {
@@ -1306,7 +1306,7 @@ const PAGE_CSS = `
   .med-pill-num {
     font-size: 12.5px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--text-primary);
   }
   .med-pill-status {
     font-size: 10px;
@@ -1317,16 +1317,16 @@ const PAGE_CSS = `
     border-radius: 999px;
   }
   .med-pill-status.aberta {
-    background: #fef3c7;
-    color: #b45309;
+    background: var(--amber-bg);
+    color: var(--amber-text);
   }
   .med-pill-status.fechada {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--green-bg);
+    color: var(--green-text);
   }
   .med-pill-desc {
     font-size: 11.5px;
-    color: #475569;
+    color: var(--text-secondary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1338,12 +1338,12 @@ const PAGE_CSS = `
     justify-content: space-between;
     gap: 8px;
     font-size: 11px;
-    color: #64748b;
+    color: var(--text-muted);
   }
   .med-pill-val {
     font-family: 'DM Mono', monospace;
     font-weight: 600;
-    color: #025a6e;
+    color: var(--text-brand-strong);
   }
   .med-kpis {
     display: grid;
@@ -1351,39 +1351,39 @@ const PAGE_CSS = `
     gap: 12px;
   }
   .med-kpi {
-    background: white;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 14px 16px;
   }
   .med-kpi-highlight {
-    border-color: #6cc4d6;
-    background: linear-gradient(180deg, #f4fbfd 0%, #ffffff 100%);
+    border-color: var(--info-border);
+    background: linear-gradient(180deg, var(--info-bg) 0%, var(--bg-surface) 100%);
   }
   .med-kpi-label {
     font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .05em;
-    color: #64748b;
+    color: var(--text-muted);
     margin-bottom: 4px;
   }
   .med-kpi-value {
     font-family: 'DM Mono', monospace;
     font-size: 19px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--text-primary);
     line-height: 1.2;
   }
-  .med-kpi-value.brand { color: #025a6e; }
+  .med-kpi-value.brand { color: var(--text-brand-strong); }
   .med-kpi-sub {
     font-size: 11.5px;
-    color: #64748b;
+    color: var(--text-muted);
     margin-top: 4px;
   }
   .med-toolbar {
-    background: white;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 10px 14px;
     display: flex;
@@ -1401,10 +1401,12 @@ const PAGE_CSS = `
   }
   .med-search {
     padding: 6px 11px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--input-border);
     border-radius: 7px;
     font-size: 12.5px;
     width: 220px;
+    background: var(--input-bg);
+    color: var(--input-text);
     outline: none;
     font-family: inherit;
   }
@@ -1417,45 +1419,45 @@ const PAGE_CSS = `
     align-items: center;
     gap: 6px;
     font-size: 12px;
-    color: #334155;
+    color: var(--text-secondary);
     cursor: pointer;
     user-select: none;
   }
   .med-dirty-badge {
     font-size: 11px;
     font-weight: 700;
-    color: #b45309;
-    background: #fef3c7;
+    color: var(--amber-text);
+    background: var(--amber-bg);
     padding: 2px 8px;
     border-radius: 999px;
   }
   .med-aditivo-ok {
     font-size: 11px;
     font-weight: 700;
-    color: #92400e;
-    background: #fef3c7;
+    color: var(--amber-text);
+    background: var(--amber-bg);
     padding: 2px 8px;
     border-radius: 999px;
   }
   .med-aditivo-err {
     font-size: 11px;
     font-weight: 700;
-    color: #b91c1c;
-    background: #fee2e2;
+    color: var(--red-text);
+    background: var(--red-bg);
     padding: 2px 8px;
     border-radius: 999px;
   }
   .med-closed-badge {
     font-size: 11.5px;
     font-weight: 600;
-    color: #15803d;
-    background: #dcfce7;
+    color: var(--green-text);
+    background: var(--green-bg);
     padding: 4px 10px;
     border-radius: 999px;
   }
   .med-table-card {
-    background: white;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     overflow: hidden;
   }
@@ -1465,8 +1467,8 @@ const PAGE_CSS = `
     font-size: 12.5px;
   }
   .med-table thead tr {
-    background: #f8fafc;
-    border-bottom: 1.5px solid #cbd5e1;
+    background: var(--bg-subtle);
+    border-bottom: 1.5px solid var(--border-strong);
   }
   .med-table thead th {
     padding: 10px 10px;
@@ -1474,7 +1476,7 @@ const PAGE_CSS = `
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .04em;
-    color: #475569;
+    color: var(--text-secondary);
     text-align: left;
     white-space: nowrap;
   }
@@ -1483,37 +1485,37 @@ const PAGE_CSS = `
     text-align: right;
   }
   .med-cap-row {
-    background: #e8f7fa;
+    background: var(--row-cap-bg);
     cursor: pointer;
-    border-top: 1px solid #d0eef4;
-    border-bottom: 1px solid #d0eef4;
+    border-top: 1px solid var(--row-cap-border);
+    border-bottom: 1px solid var(--row-cap-border);
     transition: background .12s;
   }
-  .med-cap-row:hover { background: #dcf1f6; }
+  .med-cap-row:hover { background: var(--row-cap-hover); }
   .med-cap-row td {
     padding: 8px 10px;
     font-weight: 700;
-    color: #013a47;
+    color: var(--text-brand-strong);
   }
   .med-cap-toggle {
     display: inline-block;
     width: 16px;
-    color: #0588A6;
+    color: var(--text-brand);
   }
   .med-cap-code {
     font-family: 'DM Mono', monospace;
     font-size: 11px;
-    color: #025a6e;
+    color: var(--text-brand);
     margin-right: 8px;
   }
   .med-cap-name { font-size: 12.5px; }
-  .med-cap-val { color: #025a6e; }
+  .med-cap-val { color: var(--text-brand-strong); }
   .med-item-row td {
     padding: 8px 10px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--border-subtle);
     vertical-align: middle;
   }
-  .med-item-row:hover td { background: #f8fafc; }
+  .med-item-row:hover td { background: var(--bg-hover); }
   .med-item-main {
     display: flex;
     align-items: baseline;
@@ -1523,15 +1525,15 @@ const PAGE_CSS = `
   .med-item-code {
     font-family: 'DM Mono', monospace;
     font-size: 11px;
-    color: #64748b;
+    color: var(--text-muted);
     flex-shrink: 0;
   }
-  .med-item-desc { color: #0f172a; }
+  .med-item-desc { color: var(--text-primary); }
   .med-item-unid {
     font-size: 10.5px;
     font-weight: 600;
-    color: #475569;
-    background: #f1f5f9;
+    color: var(--text-secondary);
+    background: var(--bg-subtle);
     padding: 1px 6px;
     border-radius: 4px;
     flex-shrink: 0;
@@ -1539,7 +1541,7 @@ const PAGE_CSS = `
   .med-item-alert {
     font-size: 10.5px;
     font-weight: 600;
-    color: #b45309;
+    color: var(--amber-text);
     margin-top: 2px;
   }
   .med-mono {
@@ -1550,7 +1552,7 @@ const PAGE_CSS = `
   .med-sub {
     font-family: 'DM Mono', monospace;
     font-size: 10px;
-    color: #94a3b8;
+    color: var(--text-faint);
     margin-top: 1px;
   }
   .med-input-group {
@@ -1562,13 +1564,13 @@ const PAGE_CSS = `
   .med-input {
     width: 96px;
     padding: 5px 8px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--input-border);
     border-radius: 6px;
     text-align: right;
     font-family: 'DM Mono', monospace;
     font-size: 12px;
-    color: #0f172a;
-    background: white;
+    color: var(--input-text);
+    background: var(--input-bg);
     outline: none;
   }
   .med-input:focus {
@@ -1577,28 +1579,28 @@ const PAGE_CSS = `
   }
   .med-input.warn {
     border-color: #d97706;
-    background: #fffbeb;
+    background: var(--amber-bg);
   }
   .med-input.err {
     border-color: #dc2626;
-    background: #fef2f2;
+    background: var(--red-bg);
   }
   .med-btn-100 {
     padding: 4px 6px;
     font-size: 10px;
     font-weight: 700;
-    color: #025a6e;
-    background: #e8f7fa;
-    border: 1px solid #a3dce8;
+    color: var(--text-brand-strong);
+    background: var(--bg-brand-soft);
+    border: 1px solid var(--info-border);
     border-radius: 5px;
     cursor: pointer;
     font-family: inherit;
     white-space: nowrap;
   }
-  .med-btn-100:hover { background: #d0eef4; }
+  .med-btn-100:hover { background: var(--bg-brand-soft-hover); }
   .med-obs-card {
-    background: white;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 12px 14px;
     display: flex;
@@ -1610,16 +1612,17 @@ const PAGE_CSS = `
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .04em;
-    color: #64748b;
+    color: var(--text-muted);
   }
   .med-obs-textarea {
     width: 100%;
     padding: 8px 10px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--input-border);
     border-radius: 7px;
     font-family: inherit;
     font-size: 12.5px;
-    color: #0f172a;
+    color: var(--input-text);
+    background: var(--input-bg);
     resize: vertical;
     outline: none;
   }
@@ -1628,15 +1631,15 @@ const PAGE_CSS = `
     box-shadow: 0 0 0 2px rgba(5,136,166,.12);
   }
   .med-obs-textarea:disabled {
-    background: #f8fafc;
-    color: #475569;
+    background: var(--input-disabled-bg);
+    color: var(--input-disabled-text);
   }
 
   /* ── Modais ── */
   .med-modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(15,23,42,.55);
+    background: var(--overlay-bg);
     backdrop-filter: blur(2px);
     z-index: 1000;
     display: flex;
@@ -1645,12 +1648,13 @@ const PAGE_CSS = `
     padding: 16px;
   }
   .med-modal-box {
-    background: white;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 14px;
     width: 100%;
     max-width: 500px;
     overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    box-shadow: var(--shadow-modal);
   }
   .med-modal-header {
     background: linear-gradient(135deg, #025a6e 0%, #0588A6 100%);
@@ -1688,16 +1692,17 @@ const PAGE_CSS = `
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .04em;
-    color: #64748b;
+    color: var(--text-muted);
   }
   .med-field input,
   .med-field textarea {
     padding: 8px 10px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--input-border);
     border-radius: 7px;
     font-family: inherit;
     font-size: 13px;
-    color: #0f172a;
+    color: var(--input-text);
+    background: var(--input-bg);
     outline: none;
   }
   .med-field input:focus,
@@ -1711,15 +1716,15 @@ const PAGE_CSS = `
   }
   .med-modal-footer {
     padding: 12px 20px;
-    background: #f8fafc;
-    border-top: 1px solid #e2e8f0;
+    background: var(--bg-subtle);
+    border-top: 1px solid var(--border-color);
     display: flex;
     justify-content: flex-end;
     gap: 8px;
   }
   .med-fechar-resumo {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 12px 14px;
     display: flex;
@@ -1732,16 +1737,16 @@ const PAGE_CSS = `
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    color: #475569;
+    color: var(--text-secondary);
   }
   .med-fechar-resumo strong {
     font-family: 'DM Mono', monospace;
-    color: #0f172a;
+    color: var(--text-primary);
   }
   .med-aviso-fechar {
-    background: #fef3c7;
-    border: 1px solid #fde68a;
-    color: #92400e;
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    color: var(--amber-text);
     border-radius: 8px;
     padding: 10px 12px;
     font-size: 12px;

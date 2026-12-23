@@ -39,18 +39,18 @@ function Campo({ label, htmlFor, children, dica }: CampoProps) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1.5">
-        <label htmlFor={htmlFor} className="text-sm font-medium text-gray-700">
+        <label htmlFor={htmlFor} className="text-sm font-medium text-gray-700 dark:text-slate-300">
           {label}
         </label>
         {dica && (
           <span className="group relative inline-flex cursor-help">
-            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-gray-200 text-[10px] text-gray-500">
+            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-gray-200 dark:bg-slate-700 text-[10px] text-gray-500 dark:text-slate-300">
               ?
             </span>
             {/* Tooltip */}
-            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 w-64 -translate-x-1/2 rounded-lg bg-gray-800 px-3 py-2 text-xs leading-relaxed text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 w-64 -translate-x-1/2 rounded-lg bg-gray-800 dark:bg-slate-700 px-3 py-2 text-xs leading-relaxed text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
               {dica}
-              <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-gray-800" />
+              <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-gray-800 dark:border-t-slate-700" />
             </span>
           </span>
         )}
@@ -72,9 +72,9 @@ function fmtN(v: number, decimais = 2): string {
 // ─── Estilos comuns ───────────────────────────────────────────
 
 const inputCls =
-  'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 ' +
+  'w-full rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-gray-800 dark:text-slate-100 ' +
   'focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 ' +
-  'disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400';
+  'disabled:cursor-not-allowed disabled:bg-gray-50 dark:disabled:bg-slate-800 disabled:text-gray-400';
 
 // ─── Componente principal ─────────────────────────────────────
 
@@ -175,11 +175,11 @@ export default function EtapaDimensoes({
     <div className="space-y-6">
 
       {/* Resumo do projeto selecionado */}
-      <div className="flex items-center gap-3 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3">
-        <span className="font-mono text-lg font-bold text-brand-700">
+      <div className="flex items-center gap-3 rounded-lg border border-brand-200 dark:border-brand-700/60 bg-brand-50 dark:bg-brand-900/30 px-4 py-3">
+        <span className="font-mono text-lg font-bold text-brand-700 dark:text-brand-300">
           {projetoSelecionado.codigo}
         </span>
-        <span className="text-sm text-brand-600">{projetoSelecionado.nome}</span>
+        <span className="text-sm text-brand-600 dark:text-brand-200">{projetoSelecionado.nome}</span>
       </div>
 
       {/* Grade de campos */}
@@ -208,12 +208,12 @@ export default function EtapaDimensoes({
         >
           <div
             id="areaEquivalente"
-            className={`${inputCls} bg-gray-50 text-gray-500 cursor-default select-none`}
+            className="w-full rounded-lg border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/70 px-3 py-2 text-sm text-gray-500 dark:text-slate-300 cursor-default select-none"
             aria-readonly="true"
           >
             {areaEquivCalc !== null ? fmtN(areaEquivCalc) : '—'}
           </div>
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-gray-400 dark:text-slate-500">
             Fator de equivalência {projetoSelecionado.codigo}:{' '}
             {fmtN(fatorEquivalencia, 4).replace('.', ',')}
           </p>
@@ -284,7 +284,7 @@ export default function EtapaDimensoes({
 
       {/* Modalidade de tributação */}
       <Campo htmlFor="desonerado" label="Modalidade de tributação da mão de obra">
-        <div className="flex rounded-lg border border-gray-200 p-1 bg-gray-50 w-fit gap-1">
+        <div className="flex rounded-lg border border-gray-200 dark:border-slate-700 p-1 bg-gray-50 dark:bg-slate-800/70 w-fit gap-1">
           {[
             { value: false, label: 'Sem desoneração' },
             { value: true,  label: 'Com desoneração' },
@@ -296,8 +296,8 @@ export default function EtapaDimensoes({
               className={[
                 'rounded-md px-4 py-1.5 text-sm font-medium transition-all duration-150',
                 form.desonerado === op.value
-                  ? 'bg-white text-brand-700 shadow-sm border border-brand-200'
-                  : 'text-gray-500 hover:text-gray-700',
+                  ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm border border-brand-200 dark:border-brand-700/60'
+                  : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200',
               ].join(' ')}
             >
               {op.label}

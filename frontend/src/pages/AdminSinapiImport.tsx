@@ -367,7 +367,7 @@ export default function AdminSinapiImport() {
           <div className="topbar-title">Importar SINAPI</div>
         </div>
         <div className="topbar-actions">
-          <span style={{ fontSize: 12, color: '#64748b' }}>GitHub Releases · .json.gz · .zip/.xlsx Caixa</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>GitHub Releases · .json.gz · .zip/.xlsx Caixa</span>
         </div>
       </div>
 
@@ -376,10 +376,10 @@ export default function AdminSinapiImport() {
         <div style={{
           borderRadius: 16,
           overflow: 'hidden',
-          border: '1px solid #6cc4d6',
+          border: '1px solid var(--info-border)',
           marginBottom: 22,
-          background: 'white',
-          boxShadow: '0 2px 10px rgba(2, 90, 110, 0.08)',
+          background: 'var(--bg-surface)',
+          boxShadow: 'var(--shadow-card)',
         }}>
           <div style={{
             padding: '18px 22px',
@@ -421,21 +421,21 @@ export default function AdminSinapiImport() {
 
           <div style={{ padding: '20px 22px' }}>
             {carregandoReleases && releases.length === 0 && !erroReleases ? (
-              <div style={{ fontSize: 13, color: '#64748b' }}>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                 Consultando versões disponíveis no GitHub...
               </div>
             ) : erroReleases ? (
               <div style={{
                 padding: '12px 14px',
                 borderRadius: 10,
-                background: '#fffbeb',
-                border: '1px solid #fde68a',
-                color: '#92400e',
+                background: 'var(--amber-bg)',
+                border: '1px solid var(--amber-border)',
+                color: 'var(--amber-text)',
                 fontSize: 13,
                 lineHeight: 1.5,
               }}>
                 <strong>Modo offline ou indisponível:</strong> {erroReleases}
-                <div style={{ marginTop: 4, fontSize: 12, color: '#a16207' }}>
+                <div style={{ marginTop: 4, fontSize: 12, opacity: 0.9 }}>
                   Você continua podendo importar um pacote <code>.json.gz</code> ou arquivo <code>.zip/.xlsx</code> da Caixa manualmente abaixo.
                 </div>
               </div>
@@ -443,9 +443,9 @@ export default function AdminSinapiImport() {
               <div style={{
                 padding: '12px 14px',
                 borderRadius: 10,
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                color: '#475569',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border-color)',
+                color: 'var(--text-secondary)',
                 fontSize: 13,
               }}>
                 Nenhum pacote SINAPI foi encontrado nas Releases públicas do GitHub no momento. Use o upload manual abaixo ou tente verificar novamente mais tarde.
@@ -461,24 +461,24 @@ export default function AdminSinapiImport() {
                 }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'center' }}>
                     <div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.4 }}>
                         Disponível no GitHub
                       </div>
-                      <div style={{ fontSize: 18, fontWeight: 800, color: '#024d5e', marginTop: 2 }}>
+                      <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-brand-strong)', marginTop: 2 }}>
                         {fmtMesAno(maisRecente.mes, maisRecente.ano)}
                       </div>
-                      <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                         {fmtTamanhoMB(maisRecente.tamanhoBytes)} · Release <code>{maisRecente.tag}</code>
                       </div>
                     </div>
 
-                    <div style={{ width: 1, height: 42, background: '#e2e8f0' }} />
+                    <div style={{ width: 1, height: 42, background: 'var(--border-color)' }} />
 
                     <div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.4 }}>
                         Instalada neste PC
                       </div>
-                      <div style={{ fontSize: 16, fontWeight: 700, color: ativaLocal ? '#15803d' : '#94a3b8', marginTop: 3 }}>
+                      <div style={{ fontSize: 16, fontWeight: 700, color: ativaLocal ? 'var(--green-text)' : 'var(--text-faint)', marginTop: 3 }}>
                         {ativaLocal ? fmtMesAno(ativaLocal.mes, ativaLocal.ano) : 'Nenhuma ainda'}
                       </div>
                       {maisRecente.jaImportada && (
@@ -489,9 +489,9 @@ export default function AdminSinapiImport() {
                           borderRadius: 999,
                           fontSize: 11,
                           fontWeight: 600,
-                          background: '#f0fdf4',
-                          color: '#15803d',
-                          border: '1px solid #bbf7d0',
+                          background: 'var(--green-bg)',
+                          color: 'var(--green-text)',
+                          border: '1px solid var(--green-border)',
                         }}>
                           ✓ Já importada
                         </span>
@@ -532,7 +532,7 @@ export default function AdminSinapiImport() {
                 </div>
 
                 {anteriores.length > 0 && (
-                  <div style={{ marginTop: 14, borderTop: '1px solid #f1f5f9', paddingTop: 12 }}>
+                  <div style={{ marginTop: 14, borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
                     <button
                       type="button"
                       onClick={() => setMostrarAnteriores(prev => !prev)}
@@ -540,7 +540,7 @@ export default function AdminSinapiImport() {
                         background: 'none',
                         border: 'none',
                         padding: 0,
-                        color: '#025a6e',
+                        color: 'var(--text-brand)',
                         fontSize: 12.5,
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -563,14 +563,14 @@ export default function AdminSinapiImport() {
                               gap: 10,
                               padding: '8px 12px',
                               borderRadius: 8,
-                              background: '#f8fafc',
-                              border: '1px solid #e2e8f0',
+                              background: 'var(--bg-subtle)',
+                              border: '1px solid var(--border-color)',
                               fontSize: 13,
                             }}
                           >
                             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <strong style={{ color: '#1e293b' }}>{fmtMesAno(rel.mes, rel.ano)}</strong>
-                              <span style={{ fontSize: 12, color: '#64748b' }}>
+                              <strong style={{ color: 'var(--text-primary)' }}>{fmtMesAno(rel.mes, rel.ano)}</strong>
+                              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                                 {fmtTamanhoMB(rel.tamanhoBytes)} · {rel.tag}
                               </span>
                               {rel.jaImportada && (
@@ -579,9 +579,9 @@ export default function AdminSinapiImport() {
                                   borderRadius: 999,
                                   fontSize: 11,
                                   fontWeight: 600,
-                                  background: '#f0fdf4',
-                                  color: '#15803d',
-                                  border: '1px solid #bbf7d0',
+                                  background: 'var(--green-bg)',
+                                  color: 'var(--green-text)',
+                                  border: '1px solid var(--green-border)',
                                 }}>
                                   Instalada
                                 </span>
@@ -594,9 +594,9 @@ export default function AdminSinapiImport() {
                               style={{
                                 padding: '5px 12px',
                                 borderRadius: 7,
-                                border: '1px solid #0588A6',
-                                background: 'white',
-                                color: '#025a6e',
+                                border: '1px solid var(--text-brand)',
+                                background: 'var(--bg-surface)',
+                                color: 'var(--text-brand-strong)',
                                 fontSize: 12,
                                 fontWeight: 700,
                                 cursor: estado === 'importando' ? 'not-allowed' : 'pointer',
@@ -619,10 +619,10 @@ export default function AdminSinapiImport() {
         {/* ── Painel de progresso SSE (logo abaixo do card principal) ── */}
         {(estado === 'importando' || estado === 'concluido' || estado === 'erro') && (
           <div style={{
-            background: 'white', borderRadius: 16, border: '1px solid #e2e8f0',
-            padding: 22, marginBottom: 22, boxShadow: '0 1px 4px rgba(0,0,0,.04)',
+            background: 'var(--bg-surface)', borderRadius: 16, border: '1px solid var(--border-color)',
+            padding: 22, marginBottom: 22, boxShadow: 'var(--shadow-card)',
           }}>
-            <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1e293b', margin: '0 0 14px 0' }}>
+            <h2 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 14px 0' }}>
               {estado === 'concluido' ? 'Importação concluída!' :
                estado === 'erro'      ? 'Erro na importação' :
                'Progresso da importação'}
@@ -631,16 +631,16 @@ export default function AdminSinapiImport() {
             {estado !== 'erro' && (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontSize: 12, color: '#64748b' }}>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                     {estado === 'concluido' ? 'Concluído' :
                      progresso ? LABEL_ETAPA[progresso.etapa] ?? progresso.mensagem : ''}
                   </span>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: '#025a6e' }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-brand)' }}>
                     {estado === 'concluido' ? '100%' : `${pct}%`}
                   </span>
                 </div>
                 <div style={{
-                  height: 10, borderRadius: 999, background: '#f1f5f9',
+                  height: 10, borderRadius: 999, background: 'var(--bg-subtle)',
                   overflow: 'hidden', marginBottom: 12,
                 }}>
                   <div style={{
@@ -670,9 +670,9 @@ export default function AdminSinapiImport() {
                       <div key={etapa} style={{
                         flex: 1, minWidth: 110, padding: '8px 10px', borderRadius: 8, fontSize: 11, fontWeight: 600,
                         textAlign: 'center',
-                        background: completa ? '#f0fdf4' : ativa ? '#e8f7fa' : '#f8fafc',
-                        color: completa ? '#15803d' : ativa ? '#025a6e' : '#94a3b8',
-                        border: `1px solid ${completa ? '#bbf7d0' : ativa ? '#6cc4d6' : '#e2e8f0'}`,
+                        background: completa ? 'var(--green-bg)' : ativa ? 'var(--info-bg)' : 'var(--bg-subtle)',
+                        color: completa ? 'var(--green-text)' : ativa ? 'var(--info-text)' : 'var(--text-faint)',
+                        border: `1px solid ${completa ? 'var(--green-border)' : ativa ? 'var(--info-border)' : 'var(--border-color)'}`,
                       }}>
                         {completa ? '✓ ' : ativa ? '⏳ ' : ''}
                         {rotulo}
@@ -684,7 +684,7 @@ export default function AdminSinapiImport() {
             )}
 
             {estado === 'importando' && progresso && (
-              <div style={{ fontSize: 12, color: '#64748b', fontFamily: "'DM Mono', monospace" }}>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>
                 {progresso.mensagem}
               </div>
             )}
@@ -700,11 +700,11 @@ export default function AdminSinapiImport() {
                 ].map(item => (
                   <div key={item.label} style={{
                     padding: '12px 10px', borderRadius: 10,
-                    background: '#f0fdf4', border: '1px solid #bbf7d0',
+                    background: 'var(--green-bg)', border: '1px solid var(--green-border)',
                     textAlign: 'center',
                   }}>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: '#15803d' }}>{item.valor}</div>
-                    <div style={{ fontSize: 11, color: '#166534', marginTop: 2 }}>{item.label}</div>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--green-text)' }}>{item.valor}</div>
+                    <div style={{ fontSize: 11, color: 'var(--green-text)', opacity: 0.9, marginTop: 2 }}>{item.label}</div>
                   </div>
                 ))}
               </div>
@@ -714,7 +714,7 @@ export default function AdminSinapiImport() {
               <div style={{
                 display: 'flex', alignItems: 'flex-start', gap: 8,
                 padding: '12px 14px', borderRadius: 8, fontSize: 13,
-                background: '#fef2f2', border: '1px solid #fca5a5', color: '#dc2626',
+                background: 'var(--red-bg)', border: '1px solid var(--red-border)', color: 'var(--red-text)',
               }}>
                 <span style={{ flexShrink: 0 }}>⚠</span>
                 <div>
@@ -727,11 +727,11 @@ export default function AdminSinapiImport() {
 
         {/* ── Formulário manual com abas ── */}
         <div style={{
-          background: 'white', borderRadius: 16, border: '1px solid #e2e8f0',
-          marginBottom: 22, boxShadow: '0 1px 4px rgba(0,0,0,.04)', overflow: 'hidden',
+          background: 'var(--bg-surface)', borderRadius: 16, border: '1px solid var(--border-color)',
+          marginBottom: 22, boxShadow: 'var(--shadow-card)', overflow: 'hidden',
         }}>
           {/* Abas */}
-          <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', padding: '0 24px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', borderBottom: '1px solid var(--border-color)', padding: '0 24px', flexWrap: 'wrap' }}>
             {([
               { id: 'pacote' as ModoImport, label: 'Pacote Local (.json.gz)' },
               { id: 'xlsx'   as ModoImport, label: 'Planilha Caixa (.zip / .xlsx)' },
@@ -747,7 +747,7 @@ export default function AdminSinapiImport() {
                     padding: '14px 4px', marginRight: 24, marginBottom: -1,
                     background: 'none', border: 'none',
                     borderBottom: `2px solid ${ativa ? '#0588A6' : 'transparent'}`,
-                    color: ativa ? '#025a6e' : '#64748b',
+                    color: ativa ? 'var(--text-brand-strong)' : 'var(--text-muted)',
                     fontSize: 13, fontWeight: ativa ? 700 : 500,
                     cursor: estado === 'importando' ? 'not-allowed' : 'pointer',
                     fontFamily: "'DM Sans', sans-serif",
@@ -764,9 +764,9 @@ export default function AdminSinapiImport() {
               <div style={{
                 display: 'flex', alignItems: 'flex-start', gap: 10,
                 padding: '12px 16px', borderRadius: 10,
-                background: '#e8f7fa', border: '1px solid #bae6fd',
+                background: 'var(--info-bg)', border: '1px solid var(--info-border)',
               }}>
-                <span style={{ fontSize: 13, color: '#025a6e', lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: 'var(--info-text)', lineHeight: 1.5 }}>
                   <strong>Importação local offline:</strong> selecione um pacote no formato aberto <code style={{ fontFamily: "'DM Mono', monospace", fontSize: 12 }}>orcalivre-sinapi</code> (<code>.json.gz</code> ou <code>.json</code>) para gravar em lote em segundos no SQLite ou PostgreSQL.
                 </span>
               </div>
@@ -774,9 +774,9 @@ export default function AdminSinapiImport() {
               <div style={{
                 display: 'flex', alignItems: 'flex-start', gap: 10,
                 padding: '12px 16px', borderRadius: 10,
-                background: '#fffbeb', border: '1px solid #fde68a',
+                background: 'var(--amber-bg)', border: '1px solid var(--amber-border)',
               }}>
-                <span style={{ fontSize: 13, color: '#92400e', lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: 'var(--amber-text)', lineHeight: 1.5 }}>
                   <strong>Direto da Caixa (sem extrair):</strong> envie o arquivo <code>.zip</code> oficial ou a planilha <code>SINAPI_Referência_*.xlsx</code>. Mês e ano são sugeridos automaticamente pelo nome do arquivo.
                 </span>
               </div>
@@ -793,26 +793,26 @@ export default function AdminSinapiImport() {
                 onDrop={handleDrop}
                 onClick={() => estado !== 'importando' && inputRef.current?.click()}
                 style={{
-                  border: `2px dashed ${drag ? '#0588A6' : arquivo ? '#36adc6' : '#cbd5e1'}`,
+                  border: `2px dashed ${drag ? '#0588A6' : arquivo ? '#36adc6' : 'var(--border-strong)'}`,
                   borderRadius: 12, padding: '26px 20px', textAlign: 'center',
                   cursor: estado === 'importando' ? 'not-allowed' : 'pointer',
-                  background: drag || arquivo ? '#e8f7fa' : '#f8fafc',
+                  background: drag || arquivo ? 'var(--bg-brand-soft)' : 'var(--bg-subtle)',
                   transition: 'all 0.15s',
                 }}
               >
                 {arquivo ? (
                   <>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: '#025a6e' }}>{arquivo.name}</div>
-                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-brand-strong)' }}>{arquivo.name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
                       {fmtTamanhoMB(arquivo.size)} — clique para trocar
                     </div>
                   </>
                 ) : (
                   <>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: '#334155' }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)' }}>
                       Arraste o arquivo aqui ou clique para selecionar
                     </div>
-                    <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 4 }}>
                       {modo === 'pacote'
                         ? 'Arquivos .json.gz ou .json (até 100 MB)'
                         : 'Arquivos .zip, .xlsx ou .xls da Caixa (até 100 MB)'}
@@ -860,7 +860,7 @@ export default function AdminSinapiImport() {
                   </div>
                 </div>
                 {refInferida && (
-                  <div style={{ fontSize: 12, color: '#025a6e', marginTop: 6 }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-brand)', marginTop: 6 }}>
                     ✓ {refInferida}
                   </div>
                 )}
@@ -871,7 +871,7 @@ export default function AdminSinapiImport() {
               <div style={{
                 display: 'flex', alignItems: 'center', gap: 8,
                 padding: '10px 14px', borderRadius: 8, fontSize: 13,
-                background: '#fef2f2', border: '1px solid #fca5a5', color: '#dc2626',
+                background: 'var(--red-bg)', border: '1px solid var(--red-border)', color: 'var(--red-text)',
               }}>
                 <span>⚠</span> {erroMsg}
               </div>
@@ -902,11 +902,11 @@ export default function AdminSinapiImport() {
 
         {/* ── Versões importadas ── */}
         <div style={{
-          background: 'white', borderRadius: 16, border: '1px solid #e2e8f0',
-          padding: 24, boxShadow: '0 1px 4px rgba(0,0,0,.04)',
+          background: 'var(--bg-surface)', borderRadius: 16, border: '1px solid var(--border-color)',
+          padding: 24, boxShadow: 'var(--shadow-card)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-            <h2 style={{ fontSize: 14, fontWeight: 700, color: '#1e293b', margin: 0 }}>
+            <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               Versões SINAPI importadas
             </h2>
             <button
@@ -915,8 +915,8 @@ export default function AdminSinapiImport() {
               disabled={carregandoVersoes}
               style={{
                 padding: '4px 12px', borderRadius: 7,
-                border: '1px solid #e2e8f0', background: '#f8fafc',
-                color: '#64748b', fontSize: 12, fontWeight: 600,
+                border: '1px solid var(--border-color)', background: 'var(--bg-subtle)',
+                color: 'var(--text-muted)', fontSize: 12, fontWeight: 600,
                 cursor: carregandoVersoes ? 'not-allowed' : 'pointer',
               }}
             >
@@ -927,31 +927,31 @@ export default function AdminSinapiImport() {
           {feedbackVersao && (
             <div style={{
               padding: '9px 12px', borderRadius: 8, fontSize: 12, marginBottom: 12,
-              background: feedbackVersao.tipo === 'ok' ? '#f0fdf4' : '#fef2f2',
-              border: `1px solid ${feedbackVersao.tipo === 'ok' ? '#bbf7d0' : '#fca5a5'}`,
-              color: feedbackVersao.tipo === 'ok' ? '#15803d' : '#dc2626',
+              background: feedbackVersao.tipo === 'ok' ? 'var(--green-bg)' : 'var(--red-bg)',
+              border: `1px solid ${feedbackVersao.tipo === 'ok' ? 'var(--green-border)' : 'var(--red-border)'}`,
+              color: feedbackVersao.tipo === 'ok' ? 'var(--green-text)' : 'var(--red-text)',
             }}>
               {feedbackVersao.msg}
             </div>
           )}
 
           {carregandoVersoes && versoes.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '20px 0', color: '#94a3b8', fontSize: 13 }}>
+            <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--text-faint)', fontSize: 13 }}>
               Carregando...
             </div>
           ) : versoes.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '20px 0', color: '#94a3b8', fontSize: 13 }}>
+            <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--text-faint)', fontSize: 13 }}>
               Nenhuma versão importada ainda.
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                  <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
                     {['Versão', 'Importado em', 'Insumos', 'Composições', 'Status', 'Ações'].map(h => (
                       <th key={h} style={{
                         padding: '8px 12px', textAlign: 'left',
-                        fontSize: 11, fontWeight: 600, color: '#94a3b8',
+                        fontSize: 11, fontWeight: 600, color: 'var(--text-faint)',
                         textTransform: 'uppercase', letterSpacing: 0.4,
                       }}>{h}</th>
                     ))}
@@ -966,15 +966,15 @@ export default function AdminSinapiImport() {
                       hour: '2-digit', minute: '2-digit',
                     });
                     return (
-                      <tr key={v.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '10px 12px', fontWeight: 700, fontFamily: 'monospace', color: '#1e293b' }}>
+                      <tr key={v.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                        <td style={{ padding: '10px 12px', fontWeight: 700, fontFamily: 'monospace', color: 'var(--text-primary)' }}>
                           {mesLabel}/{anoLabel}
                         </td>
-                        <td style={{ padding: '10px 12px', color: '#64748b' }}>{data}</td>
-                        <td style={{ padding: '10px 12px', color: '#334155' }}>
+                        <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{data}</td>
+                        <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>
                           {v.totalInsumos != null ? v.totalInsumos.toLocaleString('pt-BR') : '—'}
                         </td>
-                        <td style={{ padding: '10px 12px', color: '#334155' }}>
+                        <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>
                           {v.totalComposicoes != null ? v.totalComposicoes.toLocaleString('pt-BR') : '—'}
                         </td>
                         <td style={{ padding: '10px 12px' }}>
@@ -982,7 +982,7 @@ export default function AdminSinapiImport() {
                             <span style={{
                               display: 'inline-flex', alignItems: 'center', gap: 4,
                               padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700,
-                              background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0',
+                              background: 'var(--green-bg)', color: 'var(--green-text)', border: '1px solid var(--green-border)',
                             }}>
                               ● Ativa
                             </span>
@@ -990,7 +990,7 @@ export default function AdminSinapiImport() {
                             <span style={{
                               display: 'inline-flex', alignItems: 'center', gap: 4,
                               padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 600,
-                              background: '#f8fafc', color: '#94a3b8', border: '1px solid #e2e8f0',
+                              background: 'var(--bg-subtle)', color: 'var(--text-faint)', border: '1px solid var(--border-color)',
                             }}>
                               ○ Inativa
                             </span>
@@ -1005,8 +1005,8 @@ export default function AdminSinapiImport() {
                                 onClick={() => handleAtivarVersao(v)}
                                 style={{
                                   padding: '4px 10px', borderRadius: 6,
-                                  border: '1px solid #0588A6', background: '#e8f7fa',
-                                  color: '#025a6e', fontSize: 11, fontWeight: 700,
+                                  border: '1px solid var(--info-border)', background: 'var(--info-bg)',
+                                  color: 'var(--info-text)', fontSize: 11, fontWeight: 700,
                                   cursor: ativandoId !== null ? 'not-allowed' : 'pointer',
                                   whiteSpace: 'nowrap',
                                 }}
@@ -1021,8 +1021,8 @@ export default function AdminSinapiImport() {
                                 onClick={() => handleExportarPacote(v)}
                                 style={{
                                   padding: '4px 10px', borderRadius: 6,
-                                  border: '1px solid #cbd5e1', background: 'white',
-                                  color: '#334155', fontSize: 11, fontWeight: 600,
+                                  border: '1px solid var(--border-strong)', background: 'var(--bg-surface)',
+                                  color: 'var(--text-secondary)', fontSize: 11, fontWeight: 600,
                                   cursor: exportandoId !== null ? 'not-allowed' : 'pointer',
                                   whiteSpace: 'nowrap',
                                 }}
@@ -1030,7 +1030,7 @@ export default function AdminSinapiImport() {
                                 {exportandoId === v.id ? 'Exportando...' : '↓ Exportar pacote (.json.gz)'}
                               </button>
                             ) : (
-                              <span style={{ fontSize: 11, color: '#cbd5e1' }}>—</span>
+                              <span style={{ fontSize: 11, color: 'var(--text-faint)' }}>—</span>
                             )}
                           </div>
                         </td>
@@ -1048,13 +1048,13 @@ export default function AdminSinapiImport() {
 }
 
 const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 6,
+  display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6,
 };
 
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '10px 13px',
-  border: '1.5px solid #d1d5db', borderRadius: 9,
-  fontSize: 14, color: '#111827', outline: 'none',
+  border: '1.5px solid var(--input-border)', borderRadius: 9,
+  fontSize: 14, color: 'var(--input-text)', outline: 'none',
   boxSizing: 'border-box', fontFamily: "'DM Sans', sans-serif",
-  background: 'white',
+  background: 'var(--input-bg)',
 };

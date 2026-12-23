@@ -28,6 +28,7 @@ import AdminSinapiImport   from './pages/AdminSinapiImport';
 import BasePropria         from './pages/BasePropria';
 import BackupPage          from './pages/BackupPage';
 import { AppConfigProvider, useAppConfig } from './lib/appConfig';
+import { ThemeProvider } from './lib/theme';
 import { estaLogado, obterToken, decodificarJwt } from './lib/auth';
 
 // ─── React Query: configuração global ─────────────────────
@@ -50,9 +51,10 @@ const queryClient = new QueryClient({
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AppConfigProvider>
-        <BrowserRouter>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AppConfigProvider>
+          <BrowserRouter>
           <Routes>
             <Route path="/" element={<Navigate to="/orcamentos" replace />} />
 
@@ -95,6 +97,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         </BrowserRouter>
       </AppConfigProvider>
     </QueryClientProvider>
+    </ThemeProvider>
   </React.StrictMode>
 );
 
@@ -147,13 +150,13 @@ function PlaceholderPage({ title, icon, hint }: { title: string; icon: string; h
   return (
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      flex: 1, minHeight: '100%', background: '#f8fafc',
+      flex: 1, minHeight: '100%', background: 'var(--bg-app)',
       fontFamily: "'DM Sans', sans-serif",
     }}>
       <div style={{ textAlign: 'center', maxWidth: 380 }}>
         <div style={{ fontSize: 56, marginBottom: 16 }}>{icon}</div>
-        <div style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>{title}</div>
-        {hint && <div style={{ fontSize: 14, color: '#64748b', marginBottom: 24 }}>{hint}</div>}
+        <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>{title}</div>
+        {hint && <div style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 24 }}>{hint}</div>}
         <button
           onClick={() => nav('/orcamentos')}
           style={{

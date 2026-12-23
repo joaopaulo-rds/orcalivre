@@ -42,15 +42,18 @@ describe('desktopHelpers — settings', () => {
       autoBackupEnabled: false,
       autoBackupRetention: 10,
       autoBackupDir: customDir,
+      theme: 'dark',
     });
     assert.equal(salvo.autoBackupEnabled, false);
     assert.equal(salvo.autoBackupRetention, 10);
     assert.equal(salvo.autoBackupDir, path.resolve(customDir));
+    assert.equal(salvo.theme, 'dark');
     assert.equal(fs.existsSync(customDir), true);
 
     assert.deepEqual(lerSettings(dir), salvo);
 
     assert.throws(() => salvarSettings(dir, { autoBackupRetention: 7 }), /Retenção inválida/);
+    assert.throws(() => salvarSettings(dir, { theme: 'roxo' }), /Tema inválido/);
     assert.throws(() => salvarSettings(dir, { autoBackupDir: 'C:\\bad\0path' }), /inválido/);
   });
 
@@ -59,7 +62,7 @@ describe('desktopHelpers — settings', () => {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       getSettingsPath(dir),
-      JSON.stringify({ autoBackupEnabled: 'sim', autoBackupRetention: 99, autoBackupDir: '' }),
+      JSON.stringify({ autoBackupEnabled: 'sim', autoBackupRetention: 99, autoBackupDir: '', theme: 'roxo' }),
       'utf8'
     );
     const defaults = getDefaultSettings(dir);

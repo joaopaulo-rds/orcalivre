@@ -279,15 +279,15 @@ export default function ComposicoesAbertasView({
           </button>
           <div className="rpt-action-center">
             <span className="rpt-action-title">Composições Abertas</span>
-            <span style={{ fontSize: 12, color: '#64748b' }}>{orc.nome}</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{orc.nome}</span>
           </div>
         </div>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-app)' }}>
           <div style={{ textAlign: 'center', maxWidth: 480, width: '100%', padding: '0 24px' }}>
-            <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 16, color: '#1e293b' }}>
+            <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 16, color: 'var(--text-primary)' }}>
               Carregando composições...
             </div>
-            <div style={{ background: '#f1f5f9', borderRadius: 8, height: 8, overflow: 'hidden', marginBottom: 12 }}>
+            <div style={{ background: 'var(--bg-subtle)', borderRadius: 8, height: 8, overflow: 'hidden', marginBottom: 12 }}>
               <div style={{
                 height: '100%',
                 background: 'linear-gradient(90deg, #0588A6, #36adc6)',
@@ -295,11 +295,11 @@ export default function ComposicoesAbertasView({
                 transition: 'width 0.2s ease',
               }} />
             </div>
-            <div style={{ fontSize: 13, color: '#64748b', marginBottom: 6 }}>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 6 }}>
               {progresso.atual} / {progresso.total} itens
             </div>
             <div style={{
-              fontSize: 12, color: '#94a3b8', maxWidth: 440, margin: '0 auto',
+              fontSize: 12, color: 'var(--text-faint)', maxWidth: 440, margin: '0 auto',
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
               {progresso.descricao || '—'}
@@ -361,7 +361,7 @@ export default function ComposicoesAbertasView({
 
       {/* Área rolável */}
       <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
-        <div className="rpt-wrap">
+        <div className="rpt-wrap relatorio-papel-a4">
 
           {/* Cabeçalho clean / white-label */}
           <RelatorioCabecalhoClean

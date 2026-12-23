@@ -2,6 +2,164 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── Tokens globais de tema (Fonte Única da Verdade) ───── */
+:root {
+  color-scheme: light;
+  accent-color: #0588A6;
+
+  --brand-900: #013a47;
+  --brand-800: #025a6e;
+  --brand-700: #037a96;
+  --brand-600: #0588A6;
+  --brand-500: #0598b8;
+  --brand-400: #36adc6;
+  --brand-300: #6cc4d6;
+  --brand-200: #a3dce8;
+  --brand-100: #d0eef4;
+  --brand-50: #e8f7fa;
+
+  --slate-900: #0f172a;
+  --slate-800: #1e293b;
+  --slate-700: #334155;
+  --slate-600: #475569;
+  --slate-500: #64748b;
+  --slate-400: #94a3b8;
+  --slate-300: #cbd5e1;
+  --slate-200: #e2e8f0;
+  --slate-100: #f1f5f9;
+  --slate-50: #f8fafc;
+
+  --green-600: #16a34a;
+  --green-100: #dcfce7;
+  --amber-600: #d97706;
+  --amber-100: #fef3c7;
+  --blue-600: #2563eb;
+  --blue-100: #dbeafe;
+  --red-600: #dc2626;
+
+  --sidebar-w: 180px;
+  --panel-w: 380px;
+
+  /* Tokens semânticos — Claro */
+  --bg-app: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-hover: #f1f5f9;
+  --bg-brand-soft: #e8f7fa;
+  --bg-brand-soft-hover: #d0eef4;
+
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-subtle: #f1f5f9;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
+  --text-brand: #037a96;
+  --text-brand-strong: #025a6e;
+
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
+  --input-text: #0f172a;
+  --input-disabled-bg: #f1f5f9;
+  --input-disabled-text: #94a3b8;
+
+  --overlay-bg: rgba(15, 23, 42, 0.5);
+  --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.04);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.22);
+
+  --skel-a: #f1f5f9;
+  --skel-b: #e2e8f0;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+
+  --green-bg: #dcfce7;
+  --green-text: #15803d;
+  --green-border: #86efac;
+  --amber-bg: #fef3c7;
+  --amber-text: #b45309;
+  --amber-border: #fcd34d;
+  --red-bg: #fee2e2;
+  --red-text: #b91c1c;
+  --red-border: #fca5a5;
+  --blue-bg: #dbeafe;
+  --blue-text: #1e40af;
+  --blue-border: #93c5fd;
+  --info-bg: #f0f9fb;
+  --info-border: #a3dce8;
+  --info-text: #025a6e;
+
+  --row-cap-bg: #e8f7fa;
+  --row-cap-hover: #d0eef4;
+  --row-cap-border: #a3dce8;
+  --table-head-bg: #0f172a;
+  --table-head-text: #94a3b8;
+}
+
+html.dark {
+  color-scheme: dark;
+  accent-color: #36adc6;
+
+  /* Tokens semânticos — Escuro */
+  --bg-app: #0b1120;
+  --bg-surface: #111827;
+  --bg-elevated: #1e293b;
+  --bg-subtle: #162032;
+  --bg-hover: #1e293b;
+  --bg-brand-soft: rgba(5, 136, 166, 0.16);
+  --bg-brand-soft-hover: rgba(5, 136, 166, 0.26);
+
+  --border-color: #243044;
+  --border-strong: #334155;
+  --border-subtle: #1b2538;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+  --text-brand: #36adc6;
+  --text-brand-strong: #6cc4d6;
+
+  --input-bg: #0f172a;
+  --input-border: #334155;
+  --input-text: #f1f5f9;
+  --input-disabled-bg: #162032;
+  --input-disabled-text: #64748b;
+
+  --overlay-bg: rgba(2, 6, 23, 0.72);
+  --shadow-card: 0 1px 6px rgba(0, 0, 0, 0.35);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
+
+  --skel-a: #1e293b;
+  --skel-b: #334155;
+  --scrollbar-thumb: #334155;
+  --scrollbar-thumb-hover: #475569;
+
+  --green-bg: rgba(22, 163, 74, 0.18);
+  --green-text: #4ade80;
+  --green-border: rgba(74, 222, 128, 0.35);
+  --amber-bg: rgba(217, 119, 6, 0.18);
+  --amber-text: #fbbf24;
+  --amber-border: rgba(251, 191, 36, 0.35);
+  --red-bg: rgba(220, 38, 38, 0.18);
+  --red-text: #f87171;
+  --red-border: rgba(248, 113, 113, 0.35);
+  --blue-bg: rgba(37, 99, 235, 0.18);
+  --blue-text: #60a5fa;
+  --blue-border: rgba(96, 165, 250, 0.35);
+  --info-bg: rgba(5, 136, 166, 0.14);
+  --info-border: rgba(54, 173, 198, 0.38);
+  --info-text: #6cc4d6;
+
+  --row-cap-bg: rgba(5, 136, 166, 0.16);
+  --row-cap-hover: rgba(5, 136, 166, 0.24);
+  --row-cap-border: rgba(54, 173, 198, 0.35);
+  --table-head-bg: #020617;
+  --table-head-text: #94a3b8;
+}
+
 /* ─── Reset global ──────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
@@ -10,6 +168,112 @@
 body {
   margin: 0;
   font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--bg-app);
+  color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Controles nativos legíveis no Windows (Dark Mode) ─── */
+html.dark select,
+html.dark option {
+  background-color: var(--input-bg);
+  color: var(--input-text);
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: var(--text-faint);
+}
+
+/* ─── REGRA DE OURO: Folha A4 dos relatórios sempre branca ─ */
+.relatorio-papel-a4 {
+  color-scheme: only light;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.relatorio-papel-a4 .rpt-ca-btn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.relatorio-papel-a4 .rpt-ca-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+/* ─── Composições Abertas dentro do Dashboard (fora do A4) ─ */
+html.dark .dash-ca-wrap .rpt-ca-table thead tr {
+  background: #162032;
+  color: #f1f5f9;
+  border-top-color: #334155;
+  border-bottom-color: #475569;
+}
+html.dark .dash-ca-wrap .rpt-ca-table thead th {
+  color: #e2e8f0;
+}
+html.dark .dash-ca-wrap .rpt-ca-row-cap {
+  background: rgba(5, 136, 166, 0.18);
+  border-left-color: #36adc6;
+}
+html.dark .dash-ca-wrap .rpt-ca-row-cap:hover {
+  background: rgba(5, 136, 166, 0.28);
+}
+html.dark .dash-ca-wrap .rpt-ca-row-cap td {
+  color: #f1f5f9;
+  border-top-color: #243044;
+  border-bottom-color: #243044;
+}
+html.dark .dash-ca-wrap .rpt-ca-row-item {
+  background: #162032;
+}
+html.dark .dash-ca-wrap .rpt-ca-row-item:hover {
+  background: #1e293b;
+}
+html.dark .dash-ca-wrap .rpt-ca-row-item td {
+  color: #e2e8f0;
+  border-bottom-color: #243044;
+}
+html.dark .dash-ca-wrap .rpt-ca-row-ins td {
+  background: #111827;
+  color: #cbd5e1;
+  border-bottom-color: #1b2538;
+}
+html.dark .dash-ca-wrap .rpt-ca-row-ins:hover td {
+  background: #162032;
+}
+html.dark .dash-ca-wrap .rpt-ca-row-subcomp td {
+  background: #162032;
+  color: #e2e8f0;
+  border-bottom-color: #243044;
+}
+html.dark .dash-ca-wrap .rpt-ca-row-subcomp:hover td {
+  background: #1e293b;
+}
+html.dark .dash-ca-wrap .rpt-ca-row-semanalit td {
+  background: #0f172a;
+  color: #64748b;
+  border-bottom-color: #1b2538;
+}
+html.dark .dash-ca-wrap .rpt-ca-icon {
+  color: #94a3b8;
+}
+html.dark .dash-ca-wrap .rpt-ca-btn {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+html.dark .dash-ca-wrap .rpt-ca-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+@media print {
+  html, html.dark, body, html.dark body {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
 }

@@ -226,12 +226,12 @@ export default function BackupPage() {
           <div className="topbar-title">Backup Local</div>
         </div>
         <div className="topbar-actions">
-          <span style={{ fontSize: 12, color: '#64748b' }}>Banco SQLite</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Banco SQLite</span>
         </div>
       </div>
 
       <div style={{ padding: '24px 28px', maxWidth: 820, width: '100%' }}>
-        <p style={{ fontSize: 13, color: '#64748b', marginBottom: 20 }}>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20 }}>
           Exporte uma cópia completa do seu banco de dados local (clientes, orçamentos, cronogramas, base própria, SINAPI e CUB), configure o backup automático rotativo ou restaure um backup anterior.
         </p>
 
@@ -246,9 +246,9 @@ export default function BackupPage() {
             marginBottom: 20,
             fontSize: 13,
             fontWeight: 500,
-            background: feedback.tipo === 'ok' ? '#f0fdf4' : '#fef2f2',
-            border: `1px solid ${feedback.tipo === 'ok' ? '#bbf7d0' : '#fca5a5'}`,
-            color: feedback.tipo === 'ok' ? '#15803d' : '#dc2626',
+            background: feedback.tipo === 'ok' ? 'var(--green-bg)' : 'var(--red-bg)',
+            border: `1px solid ${feedback.tipo === 'ok' ? 'var(--green-border)' : 'var(--red-border)'}`,
+            color: feedback.tipo === 'ok' ? 'var(--green-text)' : 'var(--red-text)',
           }}>
             <span>{feedback.tipo === 'ok' ? '✓' : '⚠'}</span>
             {feedback.texto}
@@ -259,9 +259,9 @@ export default function BackupPage() {
         <div style={cardStyle}>
           <h2 style={cardTitleStyle}>Banco de dados atual</h2>
           {isLoading ? (
-            <p style={{ fontSize: 13, color: '#64748b' }}>Carregando informações do banco…</p>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Carregando informações do banco…</p>
           ) : isError ? (
-            <p style={{ fontSize: 13, color: '#dc2626' }}>
+            <p style={{ fontSize: 13, color: 'var(--red-text)' }}>
               {error instanceof Error ? error.message : 'Erro ao ler informações do banco local'}
             </p>
           ) : info ? (
@@ -306,17 +306,17 @@ export default function BackupPage() {
                     {...({ switch: '' } as Record<string, string>)}
                   />
                   <span>
-                    <strong style={{ display: 'block', fontSize: 13.5, color: '#0f172a' }}>
+                    <strong style={{ display: 'block', fontSize: 13.5, color: 'var(--text-primary)' }}>
                       Fazer backup automático ao fechar o aplicativo
                     </strong>
-                    <span style={{ fontSize: 12, color: '#64748b' }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                       Cria uma cópia consistente silenciosa somente quando houver alterações no banco.
                     </span>
                   </span>
                 </label>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <label htmlFor="auto-backup-retention" style={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>
+                  <label htmlFor="auto-backup-retention" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
                     Manter:
                   </label>
                   <select
@@ -327,10 +327,10 @@ export default function BackupPage() {
                     style={{
                       padding: '7px 12px',
                       borderRadius: 8,
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--input-border)',
                       fontSize: 13,
-                      color: '#0f172a',
-                      background: 'white',
+                      color: 'var(--input-text)',
+                      background: 'var(--input-bg)',
                       fontFamily: "'DM Sans', sans-serif",
                     }}
                   >
@@ -344,16 +344,16 @@ export default function BackupPage() {
               <div style={{
                 padding: '12px 14px',
                 borderRadius: 10,
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border-color)',
                 marginBottom: 16,
               }}>
-                <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, color: '#94a3b8', marginBottom: 4 }}>
+                <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, color: 'var(--text-faint)', marginBottom: 4 }}>
                   Pasta de destino
                 </div>
                 <div style={{
                   fontSize: 12.5,
-                  color: '#1e293b',
+                  color: 'var(--text-primary)',
                   fontFamily: "'DM Mono', monospace",
                   wordBreak: 'break-all',
                   marginBottom: 10,
@@ -376,23 +376,23 @@ export default function BackupPage() {
                     {executandoAuto ? 'Gerando backup…' : 'Fazer backup agora'}
                   </button>
                 </div>
-                <p style={{ fontSize: 11.5, color: '#64748b', marginTop: 10, marginBottom: 0 }}>
+                <p style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 10, marginBottom: 0 }}>
                   Dica: você pode apontar esta pasta para seu <strong>OneDrive</strong> ou <strong>Google Drive</strong> para sincronizar seus backups automaticamente na nuvem.
                 </p>
               </div>
 
-              <h3 style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 10 }}>
+              <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 10 }}>
                 Últimos backups automáticos ({backupsAuto.length})
               </h3>
               {backupsAuto.length === 0 ? (
-                <p style={{ fontSize: 12.5, color: '#64748b', margin: 0 }}>
+                <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>
                   Nenhum backup automático encontrado ainda. Clique em <strong>Fazer backup agora</strong> ou feche o aplicativo para gerar o primeiro.
                 </p>
               ) : (
-                <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: 10 }}>
+                <div style={{ overflowX: 'auto', border: '1px solid var(--border-color)', borderRadius: 10 }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
                     <thead>
-                      <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
+                      <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border-color)', textAlign: 'left', color: 'var(--text-muted)' }}>
                         <th style={{ padding: '9px 12px', fontWeight: 700 }}>Arquivo</th>
                         <th style={{ padding: '9px 12px', fontWeight: 700 }}>Data / Hora</th>
                         <th style={{ padding: '9px 12px', fontWeight: 700 }}>Tamanho</th>
@@ -401,14 +401,14 @@ export default function BackupPage() {
                     </thead>
                     <tbody>
                       {backupsAuto.map(item => (
-                        <tr key={item.nome} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                          <td style={{ padding: '9px 12px', fontFamily: "'DM Mono', monospace", color: '#0f172a' }}>
+                        <tr key={item.nome} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                          <td style={{ padding: '9px 12px', fontFamily: "'DM Mono', monospace", color: 'var(--text-primary)' }}>
                             {item.nome}
                           </td>
-                          <td style={{ padding: '9px 12px', color: '#475569', whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '9px 12px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                             {formatarDataHora(item.criadaEm)}
                           </td>
-                          <td style={{ padding: '9px 12px', fontFamily: "'DM Mono', monospace", color: '#475569', whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '9px 12px', fontFamily: "'DM Mono', monospace", color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                             {formatarBytes(item.tamanhoBytes)}
                           </td>
                           <td style={{ padding: '9px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -420,9 +420,9 @@ export default function BackupPage() {
                                 ...btnSecondary,
                                 padding: '5px 10px',
                                 fontSize: 12,
-                                color: '#025a6e',
-                                borderColor: '#a3dce8',
-                                background: '#f0f9fb',
+                                color: 'var(--info-text)',
+                                borderColor: 'var(--info-border)',
+                                background: 'var(--info-bg)',
                               }}
                             >
                               Restaurar este
@@ -436,7 +436,7 @@ export default function BackupPage() {
               )}
             </>
           ) : (
-            <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
               O backup automático rotativo ao fechar o aplicativo está disponível no instalador <strong>OrçaLivre Desktop</strong>.
               Você ainda pode exportar ou restaurar backups manualmente abaixo.
             </p>
@@ -446,7 +446,7 @@ export default function BackupPage() {
         {/* Card 3: Exportar Backup */}
         <div style={cardStyle}>
           <h2 style={cardTitleStyle}>Exportar Backup (.db)</h2>
-          <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.5, marginBottom: 16 }}>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 16 }}>
             Gera um snapshot consistente do banco SQLite mesmo com o aplicativo em uso. Guarde o arquivo em um local seguro (pendrive, Google Drive ou HD externo).
           </p>
           <button
@@ -465,9 +465,9 @@ export default function BackupPage() {
           <div style={{
             padding: '12px 14px',
             borderRadius: 9,
-            background: '#fffbeb',
-            border: '1px solid #fde68a',
-            color: '#92400e',
+            background: 'var(--amber-bg)',
+            border: '1px solid var(--amber-border)',
+            color: 'var(--amber-text)',
             fontSize: 12.5,
             lineHeight: 1.5,
             marginBottom: 16,
@@ -490,11 +490,11 @@ export default function BackupPage() {
               display: 'block',
               width: '100%',
               padding: '10px 12px',
-              border: '1.5px dashed #cbd5e1',
+              border: '1.5px dashed var(--border-strong)',
               borderRadius: 9,
-              background: '#f8fafc',
+              background: 'var(--bg-subtle)',
               fontSize: 13,
-              color: '#334155',
+              color: 'var(--text-secondary)',
               marginBottom: 14,
               cursor: 'pointer',
             }}
@@ -502,10 +502,10 @@ export default function BackupPage() {
 
           {arquivoSelecionado && (
             <div style={{ marginBottom: 16 }}>
-              <p style={{ fontSize: 12.5, color: '#334155', marginBottom: 10 }}>
+              <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 10 }}>
                 Arquivo selecionado: <strong>{arquivoSelecionado.name}</strong> ({formatarBytes(arquivoSelecionado.size)})
               </p>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#334155', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
                   checked={confirmado}
@@ -573,21 +573,21 @@ export default function BackupPage() {
         </div>
 
         <div style={{ padding: '20px 22px' }}>
-          <p style={{ fontSize: 13.5, color: '#334155', lineHeight: 1.55, marginBottom: 14 }}>
+          <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: 14 }}>
             Deseja restaurar o backup automático abaixo? Todos os dados atuais serão substituídos (uma cópia de segurança <code>.pre-restore.bak</code> será criada antes da troca).
           </p>
           {backupParaRestaurar && (
             <div style={{
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-color)',
               borderRadius: 9,
               padding: '10px 14px',
               marginBottom: 18,
               fontSize: 12.5,
-              color: '#0f172a',
+              color: 'var(--text-primary)',
             }}>
               <div style={{ fontFamily: "'DM Mono', monospace", fontWeight: 600 }}>{backupParaRestaurar.nome}</div>
-              <div style={{ color: '#64748b', marginTop: 3 }}>
+              <div style={{ color: 'var(--text-muted)', marginTop: 3 }}>
                 {`${formatarDataHora(backupParaRestaurar.criadaEm)} · ${formatarBytes(backupParaRestaurar.tamanhoBytes)}`}
               </div>
             </div>
@@ -641,7 +641,7 @@ const BACKUP_PAGE_CSS = `
     width: 42px;
     height: 24px;
     border-radius: 999px;
-    background: #cbd5e1;
+    background: var(--border-strong);
     position: relative;
     cursor: pointer;
     flex-shrink: 0;
@@ -678,10 +678,12 @@ const BACKUP_PAGE_CSS = `
 
   .ol-backup-dialog {
     padding: 0;
-    border: none;
+    border: 1px solid var(--border-color);
     border-radius: 14px;
     width: min(460px, calc(100vw - 32px));
-    box-shadow: 0 24px 48px rgba(15,23,42,.24);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-modal);
     overflow: hidden;
     margin: auto;
     font-family: 'DM Sans', sans-serif;
@@ -690,7 +692,7 @@ const BACKUP_PAGE_CSS = `
     overscroll-behavior: contain;
   }
   .ol-backup-dialog::backdrop {
-    background: rgba(15,23,42,.48);
+    background: var(--overlay-bg);
     overflow: hidden;
     overscroll-behavior: contain;
   }
@@ -708,16 +710,16 @@ function InfoPill({ label, value, mono }: { label: string; value: string; mono?:
     <div style={{
       padding: '8px 12px',
       borderRadius: 8,
-      background: '#f8fafc',
-      border: '1px solid #e2e8f0',
+      background: 'var(--bg-subtle)',
+      border: '1px solid var(--border-color)',
     }}>
-      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, color: '#94a3b8' }}>
+      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, color: 'var(--text-faint)' }}>
         {label}
       </div>
       <div style={{
         fontSize: 13,
         fontWeight: 600,
-        color: '#1e293b',
+        color: 'var(--text-primary)',
         marginTop: 2,
         fontFamily: mono ? "'DM Mono', monospace" : 'inherit',
       }}>
@@ -732,13 +734,13 @@ function CountBox({ label, value }: { label: string; value: number }) {
     <div style={{
       padding: '10px 12px',
       borderRadius: 8,
-      background: '#e8f7fa',
-      border: '1px solid #d0eef4',
+      background: 'var(--info-bg)',
+      border: '1px solid var(--info-border)',
     }}>
-      <div style={{ fontSize: 18, fontWeight: 800, color: '#025a6e', fontFamily: "'DM Mono', monospace" }}>
+      <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-brand-strong)', fontFamily: "'DM Mono', monospace" }}>
         {value.toLocaleString('pt-BR')}
       </div>
-      <div style={{ fontSize: 11, fontWeight: 600, color: '#037a96', marginTop: 2 }}>
+      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-brand)', marginTop: 2 }}>
         {label}
       </div>
     </div>
@@ -746,26 +748,26 @@ function CountBox({ label, value }: { label: string; value: number }) {
 }
 
 const cardStyle: React.CSSProperties = {
-  background: 'white',
+  background: 'var(--bg-surface)',
   borderRadius: 16,
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   padding: '22px 24px',
   marginBottom: 18,
-  boxShadow: '0 1px 4px rgba(0,0,0,.04)',
+  boxShadow: 'var(--shadow-card)',
 };
 
 const cardTitleStyle: React.CSSProperties = {
   fontSize: 15,
   fontWeight: 700,
-  color: '#1e293b',
+  color: 'var(--text-primary)',
   marginBottom: 12,
 };
 
 const btnSecondary: React.CSSProperties = {
   padding: '9px 14px',
-  background: 'white',
-  color: '#334155',
-  border: '1px solid #cbd5e1',
+  background: 'var(--bg-surface)',
+  color: 'var(--text-secondary)',
+  border: '1px solid var(--border-strong)',
   borderRadius: 9,
   fontSize: 13,
   fontWeight: 600,

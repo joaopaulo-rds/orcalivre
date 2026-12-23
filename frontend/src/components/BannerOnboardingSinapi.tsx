@@ -38,9 +38,9 @@ export default function BannerOnboardingSinapi({ className, style }: BannerOnboa
         gap: 14,
         padding: '14px 18px',
         borderRadius: 12,
-        background: '#e8f7fa',
-        border: '1px solid #6cc4d6',
-        color: '#024d5e',
+        background: 'var(--info-bg)',
+        border: '1px solid var(--info-border)',
+        color: 'var(--info-text)',
         ...style,
       }}
     >
@@ -64,10 +64,10 @@ export default function BannerOnboardingSinapi({ className, style }: BannerOnboa
           ↓
         </div>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#024d5e', marginBottom: 2 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--info-text)', marginBottom: 2 }}>
             Nenhuma tabela SINAPI instalada ainda
           </div>
-          <div style={{ fontSize: 12.5, color: '#036980', lineHeight: 1.45 }}>
+          <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
             {podeImportar
               ? 'Baixe a tabela oficial mais recente direto das Releases do GitHub em 1 clique — sem precisar usar terminal ou extrair arquivos manualmente.'
               : 'Peça ao administrador do sistema para baixar a tabela SINAPI mais recente em Administração › Importar SINAPI.'}

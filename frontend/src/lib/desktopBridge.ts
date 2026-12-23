@@ -4,6 +4,7 @@ export interface DesktopSettings {
   autoBackupEnabled: boolean;
   autoBackupRetention: 5 | 10 | 15;
   autoBackupDir: string;
+  theme?: 'light' | 'dark' | 'system';
   defaultAutoBackupDir?: string;
   userDataDir?: string;
 }
@@ -28,7 +29,8 @@ export interface OrcaLivreDesktopBridge {
   platform: string;
   getAppVersion: () => Promise<string>;
   getDesktopSettings: () => Promise<DesktopSettings>;
-  saveDesktopSettings: (partial: Partial<Pick<DesktopSettings, 'autoBackupEnabled' | 'autoBackupRetention' | 'autoBackupDir'>>) => Promise<DesktopSettings>;
+  saveDesktopSettings: (partial: Partial<Pick<DesktopSettings, 'autoBackupEnabled' | 'autoBackupRetention' | 'autoBackupDir' | 'theme'>>) => Promise<DesktopSettings>;
+  setNativeTheme: (mode: 'light' | 'dark' | 'system') => Promise<{ ok: boolean; theme: 'light' | 'dark' | 'system'; shouldUseDarkColors: boolean }>;
   escolherPastaBackup: () => Promise<{ canceled: boolean; caminho: string | null }>;
   abrirPasta: (caminho: string) => Promise<{ ok: boolean }>;
   listarBackupsAutomaticos: () => Promise<AutoBackupItem[]>;

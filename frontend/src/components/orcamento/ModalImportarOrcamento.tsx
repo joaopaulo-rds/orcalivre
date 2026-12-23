@@ -173,7 +173,7 @@ export default function ModalImportarOrcamento({
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'rgba(15, 23, 42, 0.58)',
+          background: 'var(--overlay-bg)',
           backdropFilter: 'blur(3px)',
         }}
       />
@@ -181,7 +181,8 @@ export default function ModalImportarOrcamento({
         onClick={(e) => e.stopPropagation()}
         style={{
           position: 'relative',
-          background: '#ffffff',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-color)',
           borderRadius: 14,
           width: '100%',
           maxWidth: 620,
@@ -189,7 +190,7 @@ export default function ModalImportarOrcamento({
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
-          boxShadow: '0 24px 60px rgba(15, 23, 42, 0.28)',
+          boxShadow: 'var(--shadow-modal)',
           fontFamily: "'DM Sans', sans-serif",
         }}
       >
@@ -281,8 +282,8 @@ export default function ModalImportarOrcamento({
                 void processarArquivo(f);
               }}
               style={{
-                border: `2px dashed ${arrastando ? '#0588A6' : '#cbd5e1'}`,
-                background: arrastando ? '#e8f7fa' : '#f8fafc',
+                border: `2px dashed ${arrastando ? '#0588A6' : 'var(--border-strong)'}`,
+                background: arrastando ? 'var(--bg-brand-soft)' : 'var(--bg-subtle)',
                 borderRadius: 12,
                 padding: '34px 20px',
                 textAlign: 'center',
@@ -295,9 +296,9 @@ export default function ModalImportarOrcamento({
                   width: 48,
                   height: 48,
                   borderRadius: 12,
-                  background: '#e8f7fa',
-                  color: '#025a6e',
-                  border: '1px solid #a3dce8',
+                  background: 'var(--bg-brand-soft)',
+                  color: 'var(--text-brand-strong)',
+                  border: '1px solid var(--info-border)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -307,10 +308,10 @@ export default function ModalImportarOrcamento({
               >
                 ↑
               </div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>
-                Arraste um arquivo <code style={{ color: '#025a6e' }}>.orcalivre</code> aqui ou clique para selecionar
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+                Arraste um arquivo <code style={{ color: 'var(--text-brand)' }}>.orcalivre</code> aqui ou clique para selecionar
               </div>
-              <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 6 }}>
                 Arquivo JSON editável gerado pelo OrçaLivre · Limite de 10 MB
               </div>
             </div>
@@ -324,8 +325,8 @@ export default function ModalImportarOrcamento({
                   justifyContent: 'space-between',
                   gap: 12,
                   padding: '10px 14px',
-                  background: '#f0f9fb',
-                  border: '1px solid #a3dce8',
+                  background: 'var(--info-bg)',
+                  border: '1px solid var(--info-border)',
                   borderRadius: 10,
                 }}
               >
@@ -334,7 +335,7 @@ export default function ModalImportarOrcamento({
                     style={{
                       fontSize: 13,
                       fontWeight: 700,
-                      color: '#025a6e',
+                      color: 'var(--info-text)',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -342,7 +343,7 @@ export default function ModalImportarOrcamento({
                   >
                     {arquivo.name}
                   </div>
-                  <div style={{ fontSize: 11.5, color: '#475569' }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
                     {fmtTamanho(arquivo.size)}
                     {preview.numeroOrcamentoOriginal ? ` · Origem Nº ${preview.numeroOrcamentoOriginal}` : ''}
                     {preview.exportadoEm
@@ -357,9 +358,9 @@ export default function ModalImportarOrcamento({
                   style={{
                     padding: '5px 10px',
                     borderRadius: 7,
-                    border: '1px solid #a3dce8',
-                    background: '#ffffff',
-                    color: '#025a6e',
+                    border: '1px solid var(--info-border)',
+                    background: 'var(--bg-surface)',
+                    color: 'var(--info-text)',
                     fontSize: 12,
                     fontWeight: 600,
                     cursor: importando ? 'not-allowed' : 'pointer',
@@ -379,7 +380,7 @@ export default function ModalImportarOrcamento({
                     fontWeight: 700,
                     textTransform: 'uppercase',
                     letterSpacing: '0.05em',
-                    color: '#475569',
+                    color: 'var(--text-secondary)',
                     marginBottom: 6,
                   }}
                 >
@@ -392,11 +393,12 @@ export default function ModalImportarOrcamento({
                   placeholder="Nome da obra"
                   style={{
                     width: '100%',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--input-border)',
                     borderRadius: 8,
                     padding: '9px 12px',
                     fontSize: 13.5,
-                    color: '#0f172a',
+                    color: 'var(--input-text)',
+                    background: 'var(--input-bg)',
                     boxSizing: 'border-box',
                   }}
                 />
@@ -405,8 +407,8 @@ export default function ModalImportarOrcamento({
               {/* Pré-visualização imediata */}
               <div
                 style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-color)',
                   borderRadius: 10,
                   padding: '14px 16px',
                   display: 'flex',
@@ -420,7 +422,7 @@ export default function ModalImportarOrcamento({
                     fontWeight: 700,
                     textTransform: 'uppercase',
                     letterSpacing: '0.05em',
-                    color: '#025a6e',
+                    color: 'var(--text-brand)',
                   }}
                 >
                   Pré-visualização do Conteúdo
@@ -434,45 +436,45 @@ export default function ModalImportarOrcamento({
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: 10.5, color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>
+                    <div style={{ fontSize: 10.5, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
                       Cliente Original
                     </div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', marginTop: 2 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginTop: 2 }}>
                       {preview.cliente ? preview.cliente.nome : 'Sem cliente vinculado'}
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontSize: 10.5, color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>
+                    <div style={{ fontSize: 10.5, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
                       UF / Regime SINAPI
                     </div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', marginTop: 2 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginTop: 2 }}>
                       {preview.estado ?? '—'} · {preview.desonerado ? 'Com desoneração' : 'Sem desoneração'}
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontSize: 10.5, color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>
+                    <div style={{ fontSize: 10.5, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
                       Estrutura
                     </div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', marginTop: 2 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginTop: 2 }}>
                       {preview.qtdCapitulos} {preview.qtdCapitulos === 1 ? 'capítulo' : 'capítulos'} ·{' '}
                       {preview.qtdItens} {preview.qtdItens === 1 ? 'item' : 'itens'}
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontSize: 10.5, color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>
+                    <div style={{ fontSize: 10.5, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
                       Total com BDI
                     </div>
                     <div
                       style={{
                         fontSize: 13.5,
                         fontWeight: 700,
-                        color: '#025a6e',
+                        color: 'var(--text-brand)',
                         fontFamily: "'DM Mono', monospace",
                         marginTop: 2,
                       }}
                     >
                       {fmtBRL(preview.totalComBdi)}{' '}
-                      <span style={{ fontSize: 11, fontWeight: 500, color: '#64748b' }}>
+                      <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>
                         (BDI {preview.bdiPercentual.toFixed(2).replace('.', ',')}%)
                       </span>
                     </div>
@@ -480,16 +482,16 @@ export default function ModalImportarOrcamento({
                 </div>
 
                 {/* Badges adicionais */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 4, borderTop: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 4, borderTop: '1px solid var(--border-color)' }}>
                   <span
                     style={{
                       fontSize: 11.5,
                       fontWeight: 600,
                       padding: '3px 9px',
                       borderRadius: 999,
-                      background: preview.qtdBasePropria > 0 ? '#e8f7fa' : '#f1f5f9',
-                      color: preview.qtdBasePropria > 0 ? '#025a6e' : '#64748b',
-                      border: `1px solid ${preview.qtdBasePropria > 0 ? '#a3dce8' : '#e2e8f0'}`,
+                      background: preview.qtdBasePropria > 0 ? 'var(--bg-brand-soft)' : 'var(--bg-elevated)',
+                      color: preview.qtdBasePropria > 0 ? 'var(--text-brand-strong)' : 'var(--text-muted)',
+                      border: `1px solid ${preview.qtdBasePropria > 0 ? 'var(--info-border)' : 'var(--border-color)'}`,
                     }}
                   >
                     Base Própria: {preview.qtdBasePropria}{' '}
@@ -501,9 +503,9 @@ export default function ModalImportarOrcamento({
                       fontWeight: 600,
                       padding: '3px 9px',
                       borderRadius: 999,
-                      background: preview.qtdCronograma > 0 ? '#ecfdf5' : '#f1f5f9',
-                      color: preview.qtdCronograma > 0 ? '#047857' : '#64748b',
-                      border: `1px solid ${preview.qtdCronograma > 0 ? '#a7f3d0' : '#e2e8f0'}`,
+                      background: preview.qtdCronograma > 0 ? 'var(--green-bg)' : 'var(--bg-elevated)',
+                      color: preview.qtdCronograma > 0 ? 'var(--green-text)' : 'var(--text-muted)',
+                      border: `1px solid ${preview.qtdCronograma > 0 ? 'var(--green-border)' : 'var(--border-color)'}`,
                     }}
                   >
                     {preview.qtdCronograma > 0
@@ -513,7 +515,7 @@ export default function ModalImportarOrcamento({
                 </div>
 
                 {preview.qtdBasePropria > 0 && (
-                  <div style={{ fontSize: 11.5, color: '#475569' }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
                     As composições da Base Própria serão recriadas com novos códigos sequenciais{' '}
                     <code style={{ fontWeight: 600 }}>BP-XXXX</code>, sem sobrescrever as já existentes.
                   </div>
@@ -528,7 +530,7 @@ export default function ModalImportarOrcamento({
                     fontWeight: 700,
                     textTransform: 'uppercase',
                     letterSpacing: '0.05em',
-                    color: '#475569',
+                    color: 'var(--text-secondary)',
                   }}
                 >
                   Cliente no Destino
@@ -542,11 +544,11 @@ export default function ModalImportarOrcamento({
                       gap: 10,
                       padding: '9px 12px',
                       borderRadius: 9,
-                      border: `1.5px solid ${modoCliente === 'criar' ? '#0588A6' : '#e2e8f0'}`,
-                      background: modoCliente === 'criar' ? '#f0f9fb' : '#ffffff',
+                      border: `1.5px solid ${modoCliente === 'criar' ? '#0588A6' : 'var(--border-color)'}`,
+                      background: modoCliente === 'criar' ? 'var(--info-bg)' : 'var(--bg-surface)',
                       cursor: 'pointer',
                       fontSize: 13,
-                      color: '#0f172a',
+                      color: 'var(--text-primary)',
                     }}
                   >
                     <input
@@ -568,11 +570,11 @@ export default function ModalImportarOrcamento({
                       gap: 10,
                       padding: '9px 12px',
                       borderRadius: 9,
-                      border: `1.5px solid ${modoCliente === 'nenhum' ? '#0588A6' : '#e2e8f0'}`,
-                      background: modoCliente === 'nenhum' ? '#f0f9fb' : '#ffffff',
+                      border: `1.5px solid ${modoCliente === 'nenhum' ? '#0588A6' : 'var(--border-color)'}`,
+                      background: modoCliente === 'nenhum' ? 'var(--info-bg)' : 'var(--bg-surface)',
                       cursor: 'pointer',
                       fontSize: 13,
-                      color: '#0f172a',
+                      color: 'var(--text-primary)',
                     }}
                   >
                     <input
@@ -593,11 +595,11 @@ export default function ModalImportarOrcamento({
                     gap: 8,
                     padding: '9px 12px',
                     borderRadius: 9,
-                    border: `1.5px solid ${modoCliente === 'vincular' ? '#0588A6' : '#e2e8f0'}`,
-                    background: modoCliente === 'vincular' ? '#f0f9fb' : '#ffffff',
+                    border: `1.5px solid ${modoCliente === 'vincular' ? '#0588A6' : 'var(--border-color)'}`,
+                    background: modoCliente === 'vincular' ? 'var(--info-bg)' : 'var(--bg-surface)',
                     cursor: 'pointer',
                     fontSize: 13,
-                    color: '#0f172a',
+                    color: 'var(--text-primary)',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -617,12 +619,12 @@ export default function ModalImportarOrcamento({
                       onClick={(e) => e.stopPropagation()}
                       style={{
                         width: '100%',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid var(--input-border)',
                         borderRadius: 8,
                         padding: '8px 10px',
                         fontSize: 13,
-                        background: '#ffffff',
-                        color: '#0f172a',
+                        background: 'var(--input-bg)',
+                        color: 'var(--input-text)',
                       }}
                     >
                       <option value="">— Selecione um cliente —</option>
@@ -644,11 +646,11 @@ export default function ModalImportarOrcamento({
                       justifyContent: 'space-between',
                       gap: 10,
                       padding: '8px 12px',
-                      background: '#fffbeb',
-                      border: '1px solid #fde68a',
+                      background: 'var(--amber-bg)',
+                      border: '1px solid var(--amber-border)',
                       borderRadius: 8,
                       fontSize: 12,
-                      color: '#92400e',
+                      color: 'var(--amber-text)',
                     }}
                   >
                     <span>
@@ -661,9 +663,9 @@ export default function ModalImportarOrcamento({
                         setClienteId(clienteSugerido.id);
                       }}
                       style={{
-                        background: '#ffffff',
-                        border: '1px solid #fcd34d',
-                        color: '#92400e',
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--amber-border)',
+                        color: 'var(--amber-text)',
                         borderRadius: 6,
                         padding: '3px 8px',
                         fontSize: 11.5,
@@ -683,11 +685,11 @@ export default function ModalImportarOrcamento({
           {erro && (
             <div
               style={{
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
+                background: 'var(--red-bg)',
+                border: '1px solid var(--red-border)',
                 borderRadius: 8,
                 padding: '10px 14px',
-                color: '#dc2626',
+                color: 'var(--red-text)',
                 fontSize: 13,
               }}
             >
@@ -700,8 +702,8 @@ export default function ModalImportarOrcamento({
         <div
           style={{
             padding: '12px 22px',
-            borderTop: '1px solid #e2e8f0',
-            background: '#f8fafc',
+            borderTop: '1px solid var(--border-color)',
+            background: 'var(--bg-subtle)',
             display: 'flex',
             justifyContent: 'flex-end',
             gap: 10,

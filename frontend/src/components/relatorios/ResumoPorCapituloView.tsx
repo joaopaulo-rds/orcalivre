@@ -99,7 +99,7 @@ export default function ResumoPorCapituloView({ orc, versaoSinapi, empresa, onVo
 
       {/* Área rolável */}
       <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
-        <div className="rpt-wrap">
+        <div className="rpt-wrap relatorio-papel-a4">
 
           {/* Cabeçalho clean / white-label */}
           <RelatorioCabecalhoClean

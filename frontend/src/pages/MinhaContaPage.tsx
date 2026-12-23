@@ -6,6 +6,8 @@ import { api, empresaApi, type EmpresaPerfil } from '../lib/api';
 import { obterToken, salvarToken, decodificarJwt } from '../lib/auth';
 import { useAppConfig } from '../lib/appConfig';
 import { useAppUpdate } from '../hooks/useAppUpdate';
+import { useTheme, type ThemeMode } from '../lib/theme';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { getDesktopBridge, type UpdateDownloadProgress } from '../lib/desktopBridge';
 import {
   EMPRESA_PERFIL_QUERY_KEY,
@@ -107,6 +109,7 @@ export default function MinhaContaPage() {
   const { config, recarregarConfig } = useAppConfig();
   const { empresa: perfil } = useEmpresaPerfil();
   const { atualizacao, verificando, verificarAgora } = useAppUpdate();
+  const { mode: themeMode, systemTheme, setMode: setThemeMode } = useTheme();
   const desktopBridge = getDesktopBridge();
   const inicial = carregarDadosIniciais();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -348,14 +351,93 @@ export default function MinhaContaPage() {
           <div className="topbar-title">Minha Conta</div>
         </div>
         <div className="topbar-actions">
-          <span style={{ fontSize: 12, color: '#64748b' }}>Perfil profissional e relatórios</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Perfil profissional e relatórios</span>
         </div>
       </div>
 
       <div style={{ padding: '24px 28px', maxWidth: 960, width: '100%' }}>
-        <p style={{ fontSize: 13, color: '#64748b', marginBottom: 20 }}>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20 }}>
           Personalize sua logo e seus dados profissionais. Eles serão exibidos nos relatórios impressos, PDF da Calculadora CUB e planilhas Excel — sem a marca do aplicativo.
         </p>
+
+        {/* ── Seção 0: Aparência (Claro / Escuro / Seguir o Windows) ── */}
+        <div style={cardStyle}>
+          <h2 style={{ ...cardTitleStyle, marginBottom: 6 }}>Aparência</h2>
+          <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 16 }}>
+            Escolha o tema visual do aplicativo. A folha A4 dos relatórios permanece sempre branca para leitura e impressão.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+            {(
+              [
+                {
+                  id: 'light' as ThemeMode,
+                  label: 'Claro',
+                  desc: 'Fundo claro tradicional',
+                  icon: <Sun size={18} strokeWidth={2} />,
+                },
+                {
+                  id: 'dark' as ThemeMode,
+                  label: 'Escuro',
+                  desc: 'Confortável em pouca luz',
+                  icon: <Moon size={18} strokeWidth={2} />,
+                },
+                {
+                  id: 'system' as ThemeMode,
+                  label: 'Seguir o Windows',
+                  desc: `Automático (${systemTheme === 'dark' ? 'atualmente escuro' : 'atualmente claro'})`,
+                  icon: <Monitor size={18} strokeWidth={2} />,
+                },
+              ]
+            ).map((opt) => {
+              const ativo = themeMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setThemeMode(opt.id)}
+                  aria-pressed={ativo}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 12,
+                    padding: '14px 16px',
+                    borderRadius: 12,
+                    border: `1.5px solid ${ativo ? '#0588A6' : 'var(--border-color)'}`,
+                    background: ativo ? 'var(--bg-brand-soft)' : 'var(--bg-subtle)',
+                    color: 'var(--text-primary)',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    fontFamily: "'DM Sans', sans-serif",
+                    transition: 'border-color .15s, background .15s',
+                  }}
+                >
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 34,
+                    height: 34,
+                    borderRadius: 9,
+                    flexShrink: 0,
+                    background: ativo ? '#0588A6' : 'var(--bg-elevated)',
+                    color: ativo ? '#ffffff' : 'var(--text-secondary)',
+                    border: ativo ? 'none' : '1px solid var(--border-color)',
+                  }}>
+                    {opt.icon}
+                  </span>
+                  <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 700, color: ativo ? 'var(--text-brand-strong)' : 'var(--text-primary)' }}>
+                      {opt.label}
+                    </span>
+                    <span style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.35 }}>
+                      {opt.desc}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* ── Seção 1: Perfil Profissional / Dados para Relatórios ── */}
         <div style={cardStyle}>
@@ -388,8 +470,8 @@ export default function MinhaContaPage() {
                     minHeight: 88,
                     padding: '12px 16px',
                     borderRadius: 10,
-                    border: `1.5px dashed ${arrastando ? '#0588A6' : '#cbd5e1'}`,
-                    background: arrastando ? '#f0f9fb' : '#f8fafc',
+                    border: `1.5px dashed ${arrastando ? '#0588A6' : 'var(--border-strong)'}`,
+                    background: arrastando ? 'var(--info-bg)' : 'var(--bg-subtle)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -408,10 +490,10 @@ export default function MinhaContaPage() {
                     />
                   ) : (
                     <>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: '#0588A6' }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-brand)' }}>
                         {processandoLogo ? 'Processando imagem…' : 'Clique ou arraste sua logo'}
                       </span>
-                      <span style={{ fontSize: 11, color: '#64748b' }}>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                         PNG, JPG ou WebP (redimensionada automaticamente)
                       </span>
                     </>
@@ -439,7 +521,7 @@ export default function MinhaContaPage() {
                     <button
                       type="button"
                       onClick={() => setLogoBase64(null)}
-                      style={{ ...btnSecondaryStyle, color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2' }}
+                      style={{ ...btnSecondaryStyle, color: 'var(--red-text)', borderColor: 'var(--red-border)', background: 'var(--red-bg)' }}
                     >
                       Remover logo
                     </button>
@@ -487,7 +569,7 @@ export default function MinhaContaPage() {
                   <select
                     value={conselhoTipo}
                     onChange={e => setConselhoTipo(e.target.value as 'CREA' | 'CAU' | 'CRT' | '')}
-                    style={{ ...inputStyle, width: 150, flexShrink: 0, background: 'white' }}
+                    style={{ ...inputStyle, width: 150, flexShrink: 0 }}
                     onFocus={onFocusBrand}
                     onBlur={onBlurDefault}
                   >
@@ -504,8 +586,8 @@ export default function MinhaContaPage() {
                     placeholder={conselhoTipo === 'CAU' ? 'Ex.: A123456-7' : 'Ex.: GO 12345/D'}
                     style={{
                       ...inputStyle,
-                      background: conselhoTipo ? 'white' : '#f1f5f9',
-                      color: conselhoTipo ? '#111827' : '#94a3b8',
+                      background: conselhoTipo ? 'var(--input-bg)' : 'var(--input-disabled-bg)',
+                      color: conselhoTipo ? 'var(--input-text)' : 'var(--input-disabled-text)',
                     }}
                     onFocus={onFocusBrand}
                     onBlur={onBlurDefault}
@@ -616,20 +698,20 @@ export default function MinhaContaPage() {
               <h2 style={{ ...cardTitleStyle, marginBottom: 2 }}>
                 Pré-visualização do cabeçalho dos relatórios
               </h2>
-              <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
                 Visualização clean em tempo real de como seus orçamentos serão impressos para o cliente.
               </p>
             </div>
             <span style={{
-              fontSize: 11, fontWeight: 600, color: '#475569',
-              background: '#f1f5f9', border: '1px solid #cbd5e1',
+              fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)',
+              background: 'var(--bg-subtle)', border: '1px solid var(--border-strong)',
               borderRadius: 6, padding: '3px 8px', whiteSpace: 'nowrap',
             }}>
               Ao vivo
             </span>
           </div>
 
-          <div style={{
+          <div className="relatorio-papel-a4" style={{
             border: '1px solid #cbd5e1',
             borderRadius: 10,
             overflow: 'hidden',
@@ -693,7 +775,7 @@ export default function MinhaContaPage() {
         ) : config.backupEnabled ? (
           <div style={cardStyle}>
             <h2 style={{ ...cardTitleStyle, marginBottom: 8 }}>Modo Desktop Local</h2>
-            <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.5, marginBottom: 16 }}>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 16 }}>
               Seus dados (incluindo a logo e o perfil profissional) ficam armazenados exclusivamente neste computador e acompanham automaticamente o backup em arquivo único (.db).
             </p>
             <button
@@ -711,9 +793,9 @@ export default function MinhaContaPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
             <div>
               <h2 style={{ ...cardTitleStyle, marginBottom: 4 }}>Atualizações do OrçaLivre</h2>
-              <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>
+              <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
                 Versão instalada:{' '}
-                <strong style={{ color: '#0f172a', fontFamily: "'DM Mono', monospace" }}>
+                <strong style={{ color: 'var(--text-primary)', fontFamily: "'DM Mono', monospace" }}>
                   {`v${__APP_VERSION__}`}
                 </strong>
                 {atualizacao?.ok && atualizacao.versaoMaisRecente && (
@@ -721,7 +803,7 @@ export default function MinhaContaPage() {
                     {' · '}Última disponível:{' '}
                     <strong
                       style={{
-                        color: atualizacao.temAtualizacao ? '#0588A6' : '#15803d',
+                        color: atualizacao.temAtualizacao ? 'var(--text-brand)' : 'var(--green-text)',
                         fontFamily: "'DM Mono', monospace",
                       }}
                     >
@@ -748,15 +830,15 @@ export default function MinhaContaPage() {
 
           {atualizacao?.temAtualizacao && atualizacao.versaoMaisRecente ? (
             <div style={{
-              background: '#f0f9fb',
-              border: '1px solid #a3dce8',
+              background: 'var(--info-bg)',
+              border: '1px solid var(--info-border)',
               borderRadius: 12,
               padding: '16px 18px',
             }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#025a6e', marginBottom: 6 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--info-text)', marginBottom: 6 }}>
                 {`Nova versão disponível: v${atualizacao.versaoMaisRecente}`}
                 {atualizacao.instalador && (
-                  <span style={{ fontWeight: 500, fontSize: 12, color: '#475569', marginLeft: 8 }}>
+                  <span style={{ fontWeight: 500, fontSize: 12, color: 'var(--text-secondary)', marginLeft: 8 }}>
                     {`(${formatarMb(atualizacao.instalador.tamanhoBytes)})`}
                   </span>
                 )}
@@ -765,13 +847,13 @@ export default function MinhaContaPage() {
               {atualizacao.notas && (
                 <div style={{
                   fontSize: 12.5,
-                  color: '#334155',
+                  color: 'var(--text-secondary)',
                   lineHeight: 1.55,
                   whiteSpace: 'pre-wrap',
                   maxHeight: 180,
                   overflowY: 'auto',
-                  background: '#ffffff',
-                  border: '1px solid #d0eef4',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--info-border)',
                   borderRadius: 8,
                   padding: '10px 12px',
                   marginBottom: 14,
@@ -782,7 +864,7 @@ export default function MinhaContaPage() {
 
               {progressoUpdate && (baixandoUpdate || progressoUpdate.etapa === 'instalando') && (
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#025a6e', fontWeight: 600, marginBottom: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--info-text)', fontWeight: 600, marginBottom: 6 }}>
                     <span>{progressoUpdate.mensagem}</span>
                     {progressoUpdate.etapa === 'baixando' && progressoUpdate.totalBytes > 0 && (
                       <span style={{ fontFamily: "'DM Mono', monospace" }}>
@@ -792,7 +874,7 @@ export default function MinhaContaPage() {
                   </div>
                   <div style={{
                     height: 8,
-                    background: '#d0eef4',
+                    background: 'var(--bg-brand-soft-hover)',
                     borderRadius: 999,
                     overflow: 'hidden',
                   }}>
@@ -833,7 +915,7 @@ export default function MinhaContaPage() {
                 </button>
               </div>
               {desktopBridge && atualizacao.instalador && (
-                <p style={{ fontSize: 11.5, color: '#475569', marginTop: 10, marginBottom: 0 }}>
+                <p style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 10, marginBottom: 0 }}>
                   Um backup automático de segurança do seu banco local será criado antes de abrir o instalador. Todos os seus dados serão preservados.
                 </p>
               )}
@@ -841,11 +923,11 @@ export default function MinhaContaPage() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {msgVerificacao ? (
-                <p style={{ fontSize: 13, color: atualizacao?.offline ? '#64748b' : '#15803d', margin: 0 }}>
+                <p style={{ fontSize: 13, color: atualizacao?.offline ? 'var(--text-muted)' : 'var(--green-text)', margin: 0 }}>
                   {msgVerificacao}
                 </p>
               ) : (
-                <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>
+                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
                   O OrçaLivre verifica silenciosamente novas versões no GitHub a cada 24 horas, sem interromper seu trabalho.
                 </p>
               )}
@@ -908,9 +990,9 @@ function MsgFeedback({ msg }: { msg: { tipo: 'ok' | 'erro'; texto: string } }) {
     <div style={{
       display: 'flex', alignItems: 'center', gap: 8,
       padding: '10px 14px', borderRadius: 8, fontSize: 13,
-      background: ok ? '#f0fdf4' : '#fef2f2',
-      border: `1px solid ${ok ? '#bbf7d0' : '#fca5a5'}`,
-      color: ok ? '#15803d' : '#dc2626',
+      background: ok ? 'var(--green-bg)' : 'var(--red-bg)',
+      border: `1px solid ${ok ? 'var(--green-border)' : 'var(--red-border)'}`,
+      color: ok ? 'var(--green-text)' : 'var(--red-text)',
     }}>
       <span>{ok ? '✓' : '⚠'}</span>
       {msg.texto}
@@ -924,22 +1006,22 @@ function onFocusBrand(e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>)
 }
 
 function onBlurDefault(e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) {
-  e.target.style.borderColor = '#d1d5db';
+  e.target.style.borderColor = 'var(--input-border)';
 }
 
 const cardStyle: React.CSSProperties = {
-  background: 'white',
+  background: 'var(--bg-surface)',
   borderRadius: 16,
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   padding: '24px',
   marginBottom: 20,
-  boxShadow: '0 1px 4px rgba(0,0,0,.04)',
+  boxShadow: 'var(--shadow-card)',
 };
 
 const cardTitleStyle: React.CSSProperties = {
   fontSize: 15,
   fontWeight: 700,
-  color: '#1e293b',
+  color: 'var(--text-primary)',
   marginBottom: 18,
 };
 
@@ -951,22 +1033,22 @@ const grid2Style: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   display: 'block', fontSize: 12, fontWeight: 600,
-  color: '#374151', marginBottom: 6,
+  color: 'var(--text-secondary)', marginBottom: 6,
 };
 
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '10px 13px',
-  border: '1.5px solid #d1d5db', borderRadius: 9,
-  fontSize: 14, color: '#111827', outline: 'none',
-  boxSizing: 'border-box', transition: 'border-color 0.15s',
+  border: '1.5px solid var(--input-border)', borderRadius: 9,
+  fontSize: 14, color: 'var(--input-text)', background: 'var(--input-bg)',
+  outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s',
   fontFamily: "'DM Sans', sans-serif",
 };
 
 const btnSecondaryStyle: React.CSSProperties = {
   padding: '8px 14px',
-  background: 'white',
-  color: '#334155',
-  border: '1px solid #cbd5e1',
+  background: 'var(--bg-elevated)',
+  color: 'var(--text-secondary)',
+  border: '1px solid var(--border-strong)',
   borderRadius: 8,
   fontSize: 12,
   fontWeight: 600,

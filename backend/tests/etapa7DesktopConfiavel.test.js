@@ -91,17 +91,18 @@ describe('Etapa 7 — Desktop Confiável (Auto-Backup, Versão e Atualizações)
     limparCacheAtualizacaoApp();
   });
 
-  test('GET /health e GET /api/config retornam versão dinâmica do package.json (1.1.0)', async () => {
-    expect(BACKEND_VERSION).toBe('1.1.0');
+  test('GET /health e GET /api/config retornam versão dinâmica do package.json', async () => {
+    const pkgVersion = require('../package.json').version;
+    expect(BACKEND_VERSION).toBe(pkgVersion);
 
     const health = await requestApp(instancia.server, { urlPath: '/health' });
     expect(health.status).toBe(200);
     expect(health.json.status).toBe('ok');
-    expect(health.json.version).toBe('1.1.0');
+    expect(health.json.version).toBe(pkgVersion);
 
     const cfg = await requestApp(instancia.server, { urlPath: '/api/config' });
     expect(cfg.status).toBe(200);
-    expect(cfg.json.version).toBe('1.1.0');
+    expect(cfg.json.version).toBe(pkgVersion);
   });
 
   test('compararVersoesSemver e validarUrlInstaladorGithub (anti-SSRF)', () => {

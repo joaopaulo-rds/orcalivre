@@ -6,7 +6,7 @@
 >
 > **Regra de progresso:** Ao concluir cada etapa, a IA deve marcar os checkboxes `- [x]` correspondentes neste arquivo, validar build/testes conforme os critérios de aceite da etapa e deixar o aplicativo 100% funcional antes de encerrar.
 >
-> **Versão atual concluída:** `v1.1.0` · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
+> **Versão atual concluída:** `v1.2.0` · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
 
 ---
 
@@ -21,11 +21,11 @@
 - [x] **Etapa 6** — Automação SINAPI & CUB (Zero PowerShell: GitHub Releases, Upload `.zip` da Caixa e Exportação de Pacotes)
 - [x] **Etapa 7** — Desktop Confiável (Backup Automático Rotativo + Aviso de Nova Versão), Atualização de CI/CD e Publicação da `v1.1.0`
 
-### Release `v1.2.0` (4 Etapas Sequenciais)
+### Release `v1.2.0` (4 Etapas Sequenciais — Concluída ✅)
 - [x] **Etapa 8 (`v1.2.0`)** — Módulo Boletim de Medição de Obra (Previsto × Realizado)
 - [x] **Etapa 9 (`v1.2.0`)** — Base Histórica CUB & 29 Insumos (2008–2026+): Schema Dual, Coletores Oficiais, Travas de Integridade (CUB + SINAPI), Robô Mensal no GitHub Actions e Importação 1-Clique
 - [x] **Etapa 10 (`v1.2.0`)** — Dashboard Interativo `Histórico CUB & Materiais` (`/cub-historico`): 6 Abas, Gráfico Especial Material × Mão de Obra (Viradas e Spread), Preços dos 29 Insumos, Ranking Estadual, Reajuste e Exportação Excel/PDF
-- [ ] **Etapa 11 (`v1.2.0`)** — Modo Dark Completo (`Claro` / `Escuro` / `Seguir o Windows`) cobrindo todo o app (incluindo Medições e Histórico CUB) + Publicação da `v1.2.0`
+- [x] **Etapa 11 (`v1.2.0`)** — Modo Dark Completo (`Claro` / `Escuro` / `Seguir o Windows`) cobrindo todo o app (incluindo Medições e Histórico CUB) + Publicação da `v1.2.0`
 
 ---
 
@@ -677,25 +677,25 @@
 > **Objetivo:** Oferecer tema escuro nativo e confortável em **todas** as telas do OrçaLivre (incluindo **Medições** da Etapa 8 e **Histórico CUB & Materiais** da Etapa 10), mantendo a paleta azul-petróleo da marca, garantindo que a folha A4 dos relatórios continue **sempre branca como papel** na pré-visualização e na impressão/PDF, e concluindo a publicação da Release **`v1.2.0`**.
 
 ### 11.1 Infraestrutura de Temas (`frontend/tailwind.config.js` + `ThemeProvider` + `AppShell.tsx`)
-- [ ] Ativar `darkMode: 'class'` em `frontend/tailwind.config.js`.
-- [ ] Criar `frontend/src/lib/theme.tsx` (`ThemeProvider` + hook `useTheme`) suportando 3 modos: **`light`** (*Claro*), **`dark`** (*Escuro*) e **`system`** (*Seguir o Windows* via `window.matchMedia('(prefers-color-scheme: dark)')`), persistindo a escolha em `localStorage` (`orcalivre_theme`) e aplicando a classe `dark` em `document.documentElement` antes da primeira pintura (script inline leve em `frontend/index.html` para evitar flash branco ao abrir no modo escuro).
-- [ ] Criar tokens semânticos de cor no `:root` e em `html.dark` em `AppShell.tsx` (`--bg-app`, `--bg-surface`, `--bg-subtle`, `--bg-hover`, `--border-color`, `--text-primary`, `--text-secondary`, `--text-muted`, `--input-bg`) para que todos os blocos `const CSS` alternem automaticamente.
+- [x] Ativar `darkMode: 'class'` em `frontend/tailwind.config.js`.
+- [x] Criar `frontend/src/lib/theme.tsx` (`ThemeProvider` + hook `useTheme`) suportando 3 modos: **`light`** (*Claro*), **`dark`** (*Escuro*) e **`system`** (*Seguir o Windows* via `window.matchMedia('(prefers-color-scheme: dark)')`), persistindo a escolha em `localStorage` (`orcalivre_theme`) e aplicando a classe `dark` em `document.documentElement` antes da primeira pintura (script inline leve em `frontend/index.html` para evitar flash branco ao abrir no modo escuro).
+- [x] Criar tokens semânticos de cor no `:root` e em `html.dark` em `AppShell.tsx` (`--bg-app`, `--bg-surface`, `--bg-subtle`, `--bg-hover`, `--border-color`, `--text-primary`, `--text-secondary`, `--text-muted`, `--input-bg`) para que todos os blocos `const CSS` alternem automaticamente.
 
 ### 11.2 Sincronização com Electron (`desktop/main.js` + `desktop/preload.js`)
-- [ ] Expor `setNativeTheme(mode: 'light' | 'dark' | 'system')` via `desktop/preload.js` chamando `nativeTheme.themeSource = mode` em `desktop/main.js`, para que a barra de título/menus nativos do Windows e o fundo inicial da janela acompanhem o tema escolhido (e salvar também em `desktop-settings.json` para a tela de Splash respeitar o tema já na abertura).
+- [x] Expor `setNativeTheme(mode: 'light' | 'dark' | 'system')` via `desktop/preload.js` chamando `nativeTheme.themeSource = mode` em `desktop/main.js`, para que a barra de título/menus nativos do Windows e o fundo inicial da janela acompanhem o tema escolhido (e salvar também em `desktop-settings.json` para a tela de Splash respeitar o tema já na abertura).
 
 ### 11.3 Controles na Interface
-- [ ] **Barra Lateral (`AppShell.tsx`):** botão discreto no rodapé da sidebar (acima do bloco da empresa) para alternar rapidamente entre **Claro** e **Escuro** em 1 clique.
-- [ ] **Página `Minha Conta` (`MinhaContaPage.tsx`):** card **`Aparência`** com seletor completo de 3 opções: **`Claro`** · **`Escuro`** · **`Seguir o Windows`**.
+- [x] **Barra Lateral (`AppShell.tsx`):** botão discreto no rodapé da sidebar (acima do bloco da empresa) para alternar rapidamente entre **Claro** e **Escuro** em 1 clique.
+- [x] **Página `Minha Conta` (`MinhaContaPage.tsx`):** card **`Aparência`** com seletor completo de 3 opções: **`Claro`** · **`Escuro`** · **`Seguir o Windows`**.
 
 ### 11.4 Varredura de Telas, Modais, Gráficos e Regra de Ouro dos Relatórios
-- [ ] Adaptar **todas** as páginas e modais (`Dashboard`, `OrcamentosPage`, `OrcamentoPage`, `Clientes`, `Cronograma`, `CalculadoraCubPage`, `HistoricoCubPage`, `MedicoesPage`, `Sinapi`, `BasePropria`, `Relatorios` [somente a casca/listagem], `AdminCub`, `AdminSinapiImport`, `BackupPage`, `MinhaContaPage`, `LoginPage`, `CadastroPage`), eliminando cores claras fixas (`bg-white`, `#ffffff`, `#f8fafc`, `#0f172a`) onde devem usar tokens semânticos / classes `dark:*`.
-- [ ] **Inputs, Selects, Tabelas e Modais:** garantir contraste adequado (texto claro em fundo escuro `#0f172a` / `#1e293b`, bordas `#334155`, foco em `#36adc6`) e `<option>` de selects legíveis no Windows.
-- [ ] **Gráficos, Heatmaps e Gantt (`Cronograma.tsx`, `Dashboard.tsx` e `HistoricoCubPage.tsx`):** adaptar cores de grade, eixos, legendas, tooltips do **Recharts** (Curva S e gráficos do Histórico CUB/Insumos), heatmap da Matriz Mês×Ano e barras do Gantt para leitura confortável no modo escuro.
-- [ ] **REGRA DE OURO — Folha A4 dos Relatórios sempre branca:** isolar o container da folha imprimível dos relatórios (`RelatorioAnaliticoView`, `ResumoPorCapituloView`, `CurvaAbcView`, `CurvaAbcMateriaisView`, `MaterialVsMaoDeObraView`, `ComposicoesAbertasView`, `CronogramaFisicoFinanceiroView` e `BoletimMedicaoView`) em uma classe fixa clara (`.relatorio-papel-a4`), garantindo que a pré-visualização e o `@media print` permaneçam **100% fundo branco e texto escuro** mesmo com o app no Modo Dark.
+- [x] Adaptar **todas** as páginas e modais (`Dashboard`, `OrcamentosPage`, `OrcamentoPage`, `Clientes`, `Cronograma`, `CalculadoraCubPage`, `HistoricoCubPage`, `MedicoesPage`, `Sinapi`, `BasePropria`, `Relatorios` [somente a casca/listagem], `AdminCub`, `AdminSinapiImport`, `BackupPage`, `MinhaContaPage`, `LoginPage`, `CadastroPage`), eliminando cores claras fixas (`bg-white`, `#ffffff`, `#f8fafc`, `#0f172a`) onde devem usar tokens semânticos / classes `dark:*`.
+- [x] **Inputs, Selects, Tabelas e Modais:** garantir contraste adequado (texto claro em fundo escuro `#0f172a` / `#1e293b`, bordas `#334155`, foco em `#36adc6`) e `<option>` de selects legíveis no Windows.
+- [x] **Gráficos, Heatmaps e Gantt (`Cronograma.tsx`, `Dashboard.tsx` e `HistoricoCubPage.tsx`):** adaptar cores de grade, eixos, legendas, tooltips do **Recharts** (Curva S e gráficos do Histórico CUB/Insumos), heatmap da Matriz Mês×Ano e barras do Gantt para leitura confortável no modo escuro.
+- [x] **REGRA DE OURO — Folha A4 dos Relatórios sempre branca:** isolar o container da folha imprimível dos relatórios (`RelatorioAnaliticoView`, `ResumoPorCapituloView`, `CurvaAbcView`, `CurvaAbcMateriaisView`, `MaterialVsMaoDeObraView`, `ComposicoesAbertasView`, `CronogramaFisicoFinanceiroView` e `BoletimMedicaoView`) em uma classe fixa clara (`.relatorio-papel-a4`), garantindo que a pré-visualização e o `@media print` permaneçam **100% fundo branco e texto escuro** mesmo com o app no Modo Dark.
 
 ### 11.5 Validação Final e Publicação da `v1.2.0`
-- [ ] Alternar entre `Claro`, `Escuro` e `Seguir o Windows` funciona instantaneamente em todas as telas sem recarregar, sem flash branco ao reabrir e sem nenhum texto/input/select ilegível; folha A4 dos relatórios sempre branca.
-- [ ] Rodar `npm test` (`backend/` e `importers/`), `npx tsc --noEmit` e `npm run build` (`frontend/`).
-- [ ] Atualizar versão para `1.2.0` em `frontend/package.json`, `backend/package.json` e `desktop/package.json`.
-- [ ] Testar instalador `OrcaLivre-Setup-1.2.0.exe` sobre um banco existente da `v1.1.0` (upgrade limpo com auto-migração das novas tabelas `medicoes`, `cub_insumos` e `cub_insumo_precos`), fazer merge na `main`, criar tag `v1.2.0` e `git push origin main --tags`.
+- [x] Alternar entre `Claro`, `Escuro` e `Seguir o Windows` funciona instantaneamente em todas as telas sem recarregar, sem flash branco ao reabrir e sem nenhum texto/input/select ilegível; folha A4 dos relatórios sempre branca.
+- [x] Rodar `npm test` (`backend/` e `importers/`), `npx tsc --noEmit` e `npm run build` (`frontend/`).
+- [x] Atualizar versão para `1.2.0` em `frontend/package.json`, `backend/package.json` e `desktop/package.json`.
+- [x] Testar instalador `OrcaLivre-Setup-1.2.0.exe` sobre um banco existente da `v1.1.0` (upgrade limpo com auto-migração das novas tabelas `medicoes`, `cub_insumos` e `cub_insumo_precos`), fazer merge na `main`, criar tag `v1.2.0` e `git push origin main --tags`.

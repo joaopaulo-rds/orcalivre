@@ -75,7 +75,7 @@ export default function RelatorioAnaliticoView({ orc, versaoSinapi, empresa, onV
 
       {/* Área rolável do relatório */}
       <div className="rpt-scroll-container" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
-        <div className="rpt-wrap">
+        <div className="rpt-wrap relatorio-papel-a4">
 
           {/* ── Cabeçalho clean / white-label ── */}
           <RelatorioCabecalhoClean

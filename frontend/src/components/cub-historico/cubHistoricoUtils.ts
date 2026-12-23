@@ -94,10 +94,56 @@ export function fmtPeriodoEixo(periodo: string): string {
   return `${MESES_CURTOS[m - 1] ?? parts[1]}/${parts[0].slice(-2)}`;
 }
 
+export interface ChartTheme {
+  grid: string;
+  axis: string;
+  axisLine: string;
+  text: string;
+  refLine: string;
+  cursorFill: string;
+  tooltipBg: string;
+  tooltipBorder: string;
+}
+
+export function getChartTheme(isDark: boolean): ChartTheme {
+  if (isDark) {
+    return {
+      grid: '#243044',
+      axis: '#94a3b8',
+      axisLine: '#334155',
+      text: '#cbd5e1',
+      refLine: '#475569',
+      cursorFill: 'rgba(148, 163, 184, 0.08)',
+      tooltipBg: '#1e293b',
+      tooltipBorder: '#334155',
+    };
+  }
+  return {
+    grid: '#e2e8f0',
+    axis: '#64748b',
+    axisLine: '#cbd5e1',
+    text: '#334155',
+    refLine: '#64748b',
+    cursorFill: 'rgba(15, 23, 42, 0.04)',
+    tooltipBg: '#ffffff',
+    tooltipBorder: '#e2e8f0',
+  };
+}
+
 /** Cor suave de fundo e texto para células de variação percentual em heatmaps. */
-export function estiloHeatmapPct(pct: number | null | undefined): { bg: string; fg: string } {
+export function estiloHeatmapPct(pct: number | null | undefined, isDark = false): { bg: string; fg: string } {
   if (pct === null || pct === undefined || !Number.isFinite(pct)) {
-    return { bg: 'transparent', fg: '#94a3b8' };
+    return { bg: 'transparent', fg: isDark ? '#475569' : '#94a3b8' };
+  }
+  if (isDark) {
+    if (pct < -0.5) return { bg: 'rgba(22, 163, 74, 0.30)', fg: '#86efac' };
+    if (pct < 0) return { bg: 'rgba(22, 163, 74, 0.16)', fg: '#4ade80' };
+    if (pct === 0) return { bg: '#162032', fg: '#94a3b8' };
+    if (pct <= 0.4) return { bg: 'rgba(5, 136, 166, 0.22)', fg: '#6cc4d6' };
+    if (pct <= 0.8) return { bg: 'rgba(5, 136, 166, 0.36)', fg: '#a3dce8' };
+    if (pct <= 1.5) return { bg: 'rgba(217, 119, 6, 0.28)', fg: '#fcd34d' };
+    if (pct <= 2.5) return { bg: 'rgba(234, 88, 12, 0.32)', fg: '#fdba74' };
+    return { bg: 'rgba(220, 38, 38, 0.34)', fg: '#fca5a5' };
   }
   if (pct < -0.5) return { bg: '#dcfce7', fg: '#166534' };
   if (pct < 0) return { bg: '#f0fdf4', fg: '#15803d' };
@@ -110,12 +156,19 @@ export function estiloHeatmapPct(pct: number | null | undefined): { bg: string; 
 }
 
 /** Cor suave proporcional para células de valor R$ em heatmaps. */
-export function estiloHeatmapValor(valor: number | null | undefined, min: number, max: number): { bg: string; fg: string } {
+export function estiloHeatmapValor(valor: number | null | undefined, min: number, max: number, isDark = false): { bg: string; fg: string } {
   if (valor === null || valor === undefined || !Number.isFinite(valor)) {
-    return { bg: 'transparent', fg: '#94a3b8' };
+    return { bg: 'transparent', fg: isDark ? '#475569' : '#94a3b8' };
   }
-  if (max <= min) return { bg: '#f8fafc', fg: '#0f172a' };
+  if (max <= min) return { bg: isDark ? '#162032' : '#f8fafc', fg: isDark ? '#e2e8f0' : '#0f172a' };
   const t = Math.max(0, Math.min(1, (valor - min) / (max - min)));
+  if (isDark) {
+    if (t < 0.2) return { bg: '#162032', fg: '#cbd5e1' };
+    if (t < 0.4) return { bg: 'rgba(5, 136, 166, 0.20)', fg: '#a3dce8' };
+    if (t < 0.6) return { bg: 'rgba(5, 136, 166, 0.34)', fg: '#d0eef4' };
+    if (t < 0.8) return { bg: 'rgba(5, 136, 166, 0.50)', fg: '#e8f7fa' };
+    return { bg: 'rgba(54, 173, 198, 0.62)', fg: '#ffffff' };
+  }
   if (t < 0.2) return { bg: '#f8fafc', fg: '#334155' };
   if (t < 0.4) return { bg: '#e8f7fa', fg: '#025a6e' };
   if (t < 0.6) return { bg: '#d0eef4', fg: '#024d5e' };

@@ -315,7 +315,7 @@ export default function HistoricoCubPage() {
       <header className="topbar">
         <div className="topbar-left">
           <div className="topbar-breadcrumb">
-            Ferramentas <span>/</span> <strong style={{ color: 'var(--slate-900)' }}>Histórico CUB & Materiais</strong>
+            Ferramentas <span>/</span> <strong style={{ color: 'var(--text-primary)' }}>Histórico CUB & Materiais</strong>
           </div>
         </div>
         <div className="topbar-actions">
@@ -350,7 +350,7 @@ export default function HistoricoCubPage() {
 
         {/* Banner de atualização incremental */}
         {temDadosLocais && statusBase?.haAtualizacaoDisponivel && (
-          <div className="hcub-banner rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-brand-900">
+          <div className="hcub-banner rounded-xl border border-brand-200 dark:border-brand-700/50 bg-brand-50 dark:bg-cyan-950/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-brand-900 dark:text-cyan-200">
             <span>
               <strong>Novos dados do CUB disponíveis</strong> (até{' '}
               <strong>{statusBase.remoto.ultimoMesGlobal}</strong>). Atualize em poucos segundos sem perder dados locais.
@@ -368,12 +368,12 @@ export default function HistoricoCubPage() {
 
         {/* Progresso SSE de sincronização */}
         {progressoSync && (
-          <div className="hcub-banner rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-slate-700">
+          <div className="hcub-banner rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 shadow-sm space-y-1.5">
+            <div className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300">
               <span className="font-medium">{progressoSync.mensagem}</span>
-              <span className="font-mono font-bold text-brand-700">{progressoSync.percentual}%</span>
+              <span className="font-mono font-bold text-brand-700 dark:text-brand-300">{progressoSync.percentual}%</span>
             </div>
-            <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
               <div
                 className="h-full bg-brand-600 transition-all duration-200"
                 style={{ width: `${Math.min(100, Math.max(2, progressoSync.percentual))}%` }}
@@ -383,14 +383,14 @@ export default function HistoricoCubPage() {
         )}
 
         {erroSync && (
-          <div className="hcub-banner rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">
+          <div className="hcub-banner rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-4 py-2.5 text-xs text-red-700 dark:text-red-400">
             {erroSync}
           </div>
         )}
 
         {/* Onboarding quando não há base histórica local */}
         {!carregandoFiltros && !temDadosLocais ? (
-          <div className="rounded-2xl border border-brand-200 bg-white p-8 shadow-sm text-center max-w-2xl mx-auto my-8 space-y-4">
+          <div className="rounded-2xl border border-brand-200 dark:border-brand-700/50 bg-white dark:bg-slate-900 p-8 shadow-sm text-center max-w-2xl mx-auto my-8 space-y-4">
             <div
               className="mx-auto w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-md"
               style={{ background: 'linear-gradient(135deg, #025a6e 0%, #0588A6 100%)' }}
@@ -398,8 +398,8 @@ export default function HistoricoCubPage() {
               CUB
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Base Histórica CUB &amp; Materiais ainda não baixada</h2>
-              <p className="text-sm text-slate-600 mt-1">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Base Histórica CUB &amp; Materiais ainda não baixada</h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                 Baixe mais de 18 anos de dados oficiais (2008–Atual) com composição Material × Mão de Obra e os 29 insumos do Lote Básico ABNT NBR 12721 (~4 MB) em 1 clique.
               </p>
             </div>
@@ -415,7 +415,7 @@ export default function HistoricoCubPage() {
               <button
                 type="button"
                 onClick={() => navigate('/admin/cub')}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
               >
                 Ir para Admin CUB
               </button>
@@ -424,29 +424,29 @@ export default function HistoricoCubPage() {
         ) : (
           <>
             {/* Barra de Filtros Globais */}
-            <div className="hcub-filtros rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+            <div className="hcub-filtros rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                 {/* Multi-select de Estados */}
                 <div className="md:col-span-3 relative">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
                     Estados (até 5)
                   </label>
                   <button
                     type="button"
                     onClick={() => setMenuEstadosAberto((v) => !v)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-left text-sm font-semibold text-slate-900 flex items-center justify-between hover:border-brand-500"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-left text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center justify-between hover:border-brand-500"
                   >
                     <span className="truncate">{estadosSel.join(', ') || 'Selecionar UF'}</span>
                     <span className="text-xs text-slate-400 ml-2">▾</span>
                   </button>
                   {menuEstadosAberto && filtros && (
-                    <div className="absolute z-30 mt-1 w-64 rounded-xl border border-slate-200 bg-white shadow-xl p-2 max-h-64 overflow-y-auto">
-                      <div className="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100 text-[11px]">
-                        <span className="font-semibold text-slate-500">{estadosSel.length}/5 selecionado(s)</span>
+                    <div className="absolute z-30 mt-1 w-64 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl p-2 max-h-64 overflow-y-auto">
+                      <div className="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-700 text-[11px]">
+                        <span className="font-semibold text-slate-500 dark:text-slate-400">{estadosSel.length}/5 selecionado(s)</span>
                         <button
                           type="button"
                           onClick={() => setMenuEstadosAberto(false)}
-                          className="font-bold text-brand-700 hover:underline"
+                          className="font-bold text-brand-700 dark:text-brand-300 hover:underline"
                         >
                           Concluir
                         </button>
@@ -460,11 +460,11 @@ export default function HistoricoCubPage() {
                             onClick={() => toggleEstado(e.uf)}
                             className={[
                               'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors',
-                              checked ? 'bg-brand-50 text-brand-900 font-semibold' : 'text-slate-700 hover:bg-slate-50',
+                              checked ? 'bg-brand-50 dark:bg-cyan-950/60 text-brand-900 dark:text-cyan-200 font-semibold' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60',
                             ].join(' ')}
                           >
                             <span>{e.uf} — {e.nome}</span>
-                            {checked && <span className="text-brand-600 font-bold">✓</span>}
+                            {checked && <span className="text-brand-600 dark:text-brand-300 font-bold">✓</span>}
                           </button>
                         );
                       })}
@@ -475,7 +475,7 @@ export default function HistoricoCubPage() {
                 {/* Projeto-Padrão */}
                 <div className="md:col-span-3">
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       Projeto-Padrão ABNT
                     </label>
                     <button
@@ -486,7 +486,7 @@ export default function HistoricoCubPage() {
                           setProjetosSel([projetosSel[0]]);
                         }
                       }}
-                      className="text-[10px] font-semibold text-brand-700 hover:underline"
+                      className="text-[10px] font-semibold text-brand-700 dark:text-brand-300 hover:underline"
                     >
                       {modoMultiProjeto ? 'Único' : 'Comparar'}
                     </button>
@@ -495,7 +495,7 @@ export default function HistoricoCubPage() {
                     <select
                       value={projetoPrincipal}
                       onChange={(e) => toggleProjeto(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-brand-600 focus:outline-none"
                     >
                       {(filtros?.projetos ?? []).map((p) => (
                         <option key={p.codigo} value={p.codigo}>
@@ -504,7 +504,7 @@ export default function HistoricoCubPage() {
                       ))}
                     </select>
                   ) : (
-                    <div className="flex flex-wrap gap-1 max-h-[42px] overflow-y-auto rounded-lg border border-slate-300 p-1 bg-slate-50">
+                    <div className="flex flex-wrap gap-1 max-h-[42px] overflow-y-auto rounded-lg border border-slate-300 dark:border-slate-600 p-1 bg-slate-50 dark:bg-slate-800">
                       {(filtros?.projetos ?? []).map((p) => {
                         const sel = projetosSel.includes(p.codigo);
                         return (
@@ -514,7 +514,7 @@ export default function HistoricoCubPage() {
                             onClick={() => toggleProjeto(p.codigo)}
                             className={[
                               'px-1.5 py-0.5 rounded text-[10.5px] font-semibold',
-                              sel ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 border border-slate-200',
+                              sel ? 'bg-brand-600 text-white' : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-200 border border-slate-200 dark:border-slate-600',
                             ].join(' ')}
                           >
                             {p.codigo}
@@ -527,10 +527,10 @@ export default function HistoricoCubPage() {
 
                 {/* Modalidade */}
                 <div className="md:col-span-3">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
                     Modalidade
                   </label>
-                  <div className="inline-flex w-full rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11.5px]">
+                  <div className="inline-flex w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-0.5 text-[11.5px]">
                     {([
                       { id: 'false', label: 'Sem Des.' },
                       { id: 'true', label: 'Deson.' },
@@ -542,7 +542,7 @@ export default function HistoricoCubPage() {
                         onClick={() => setDesoneradoFiltro(m.id)}
                         className={[
                           'flex-1 py-1.5 rounded-md font-semibold transition-colors',
-                          desoneradoFiltro === m.id ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900',
+                          desoneradoFiltro === m.id ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white',
                         ].join(' ')}
                       >
                         {m.label}
@@ -554,7 +554,7 @@ export default function HistoricoCubPage() {
                 {/* Período */}
                 <div className="md:col-span-3">
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Período</label>
+                    <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Período</label>
                     <div className="flex gap-1">
                       {([
                         { id: '12m', label: '12m' },
@@ -566,7 +566,7 @@ export default function HistoricoCubPage() {
                           key={at.id}
                           type="button"
                           onClick={() => aplicarAtalhoPeriodo(at.id)}
-                          className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-brand-100 hover:text-brand-800"
+                          className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-100 dark:hover:bg-cyan-950/60 hover:text-brand-800 dark:hover:text-brand-300"
                         >
                           {at.label}
                         </button>
@@ -581,7 +581,7 @@ export default function HistoricoCubPage() {
                         setAnoInicio(v);
                         if (v > anoFim) setAnoFim(v);
                       }}
-                      className="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-mono font-semibold text-slate-900"
+                      className="flex-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-2 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100"
                     >
                       {anosOpcoes.map((a) => <option key={a} value={a}>{a}</option>)}
                     </select>
@@ -593,7 +593,7 @@ export default function HistoricoCubPage() {
                         setAnoFim(v);
                         if (v < anoInicio) setAnoInicio(v);
                       }}
-                      className="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-mono font-semibold text-slate-900"
+                      className="flex-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-2 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100"
                     >
                       {anosOpcoes.map((a) => <option key={a} value={a}>{a}</option>)}
                     </select>
@@ -604,53 +604,53 @@ export default function HistoricoCubPage() {
 
             {/* 4 Cards KPI Dinâmicos */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   CUB Atual ({estadoPrincipal} · {projetoPrincipal})
                 </div>
-                <div className="text-2xl font-extrabold font-mono text-brand-700 mt-1">
+                <div className="text-2xl font-extrabold font-mono text-brand-700 dark:text-brand-300 mt-1">
                   {fmtBRL(kpis?.valorAtual?.valor)}
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Ref.: {fmtMesAno(kpis?.valorAtual?.ano, kpis?.valorAtual?.mes)}
                   {desoneradoBool ? ' · Desonerado' : ' · Sem desoneração'}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Variação no Período
                 </div>
-                <div className="text-2xl font-extrabold font-mono text-slate-900 mt-1">
+                <div className="text-2xl font-extrabold font-mono text-slate-900 dark:text-slate-100 mt-1">
                   {fmtPct(kpis?.variacaoPeriodoPct, true)}
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
-                  Últimos 12m: <strong className="font-mono text-slate-700">{fmtPct(kpis?.variacao12mPct, true)}</strong>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Últimos 12m: <strong className="font-mono text-slate-700 dark:text-slate-200">{fmtPct(kpis?.variacao12mPct, true)}</strong>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Crescimento Médio Anual (CAGR)
                 </div>
-                <div className="text-2xl font-extrabold font-mono text-slate-900 mt-1">
+                <div className="text-2xl font-extrabold font-mono text-slate-900 dark:text-slate-100 mt-1">
                   {kpis?.cagrAnualPct !== null && kpis?.cagrAnualPct !== undefined
                     ? `${fmtPct(kpis.cagrAnualPct, true)}`
                     : '—'}
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Taxa anual composta ({anoInicio}–{anoFim})
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Maior Alta no Período
                 </div>
-                <div className="text-2xl font-extrabold font-mono text-amber-600 mt-1">
+                <div className="text-2xl font-extrabold font-mono text-amber-600 dark:text-amber-400 mt-1">
                   {kpis?.maiorAltaAnual ? fmtPct(kpis.maiorAltaAnual.valorPct, true) : '—'}
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {kpis?.maiorAltaAnual ? `Ano ${kpis.maiorAltaAnual.ano}` : '—'}
                   {kpis?.maiorAltaMensal
                     ? ` · Mês: ${fmtPct(kpis.maiorAltaMensal.valorPct, true)} (${MESES_CURTOS[kpis.maiorAltaMensal.mes - 1]}/${String(kpis.maiorAltaMensal.ano).slice(-2)})`
@@ -660,7 +660,7 @@ export default function HistoricoCubPage() {
             </div>
 
             {/* Navegação das 6 Abas */}
-            <div className="hcub-tabs flex flex-wrap gap-1.5 border-b border-slate-200 pb-0">
+            <div className="hcub-tabs flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-slate-700 pb-0">
               {ABAS.map((aba) => {
                 const ativa = abaAtiva === aba.id;
                 return (
@@ -671,8 +671,8 @@ export default function HistoricoCubPage() {
                     className={[
                       'px-4 py-2.5 text-xs font-bold border-b-2 transition-colors -mb-px whitespace-nowrap',
                       ativa
-                        ? 'border-brand-600 text-brand-700 bg-white rounded-t-lg'
-                        : 'border-transparent text-slate-500 hover:text-slate-800',
+                        ? 'border-brand-600 text-brand-700 dark:text-brand-300 bg-white dark:bg-slate-900 rounded-t-lg'
+                        : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100',
                     ].join(' ')}
                   >
                     {aba.label}

@@ -13,6 +13,7 @@ const ALLOWED_REDIRECT_HOSTS = new Set([
   'github-releases.githubusercontent.com',
 ]);
 const RETENCOES_PERMITIDAS = [5, 10, 15];
+const THEMES_PERMITIDOS = ['light', 'dark', 'system'];
 const RE_AUTO_BACKUP_NOME = /^orcalivre-auto-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(?:-\d{2})?\.db$/;
 
 function getDefaultSettings(userDataDir) {
@@ -20,6 +21,7 @@ function getDefaultSettings(userDataDir) {
     autoBackupEnabled: true,
     autoBackupRetention: 5,
     autoBackupDir: path.join(userDataDir, 'backups-auto'),
+    theme: 'system',
   };
 }
 
@@ -56,11 +58,13 @@ function lerSettings(userDataDir) {
       : defaults.autoBackupRetention;
 
     const autoBackupDir = sanitizarDir(raw.autoBackupDir, defaults.autoBackupDir);
+    const theme = THEMES_PERMITIDOS.includes(raw.theme) ? raw.theme : defaults.theme;
 
     return {
       autoBackupEnabled,
       autoBackupRetention,
       autoBackupDir,
+      theme,
     };
   } catch {
     return defaults;
@@ -110,12 +114,21 @@ function salvarSettings(userDataDir, partial = {}) {
     }
   }
 
+  let theme = atual.theme;
+  if (partial.theme !== undefined) {
+    if (!THEMES_PERMITIDOS.includes(partial.theme)) {
+      throw new Error(`Tema inválido. Valores permitidos: ${THEMES_PERMITIDOS.join(', ')}.`);
+    }
+    theme = partial.theme;
+  }
+
   fs.mkdirSync(autoBackupDir, { recursive: true });
 
   const novo = {
     autoBackupEnabled,
     autoBackupRetention,
     autoBackupDir,
+    theme,
   };
   gravarJsonAtomico(getSettingsPath(userDataDir), novo);
   return novo;
@@ -303,6 +316,7 @@ module.exports = {
   ALLOWED_DOWNLOAD_PREFIX,
   ALLOWED_REDIRECT_HOSTS,
   RETENCOES_PERMITIDAS,
+  THEMES_PERMITIDOS,
   RE_AUTO_BACKUP_NOME,
   getDefaultSettings,
   getSettingsPath,
