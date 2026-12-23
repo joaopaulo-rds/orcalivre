@@ -23,10 +23,11 @@ const NAV_PRINCIPAL = [
 ];
 
 const NAV_FERRAMENTAS = [
-  { path: '/calculadora',  label: 'Orç. Paramétrico' },
-  { path: '/sinapi',       label: 'Base SINAPI' },
-  { path: '/base-propria', label: 'Base Própria' },
-  { path: '/relatorios',   label: 'Relatórios'  },
+  { path: '/calculadora',   label: 'Orç. Paramétrico' },
+  { path: '/cub-historico', label: 'Histórico CUB'    },
+  { path: '/sinapi',        label: 'Base SINAPI'      },
+  { path: '/base-propria',  label: 'Base Própria'     },
+  { path: '/relatorios',    label: 'Relatórios'       },
 ];
 
 const NAV_ADMIN = [

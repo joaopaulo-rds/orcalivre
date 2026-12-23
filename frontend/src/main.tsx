@@ -13,6 +13,7 @@ import OrcamentosPage    from './pages/OrcamentosPage';
 import OrcamentoPage     from './pages/OrcamentoPage';
 import NovoOrcamentoPage from './pages/NovoOrcamentoPage';
 import CalculadoraCubPage  from './pages/CalculadoraCubPage';
+import HistoricoCubPage    from './pages/HistoricoCubPage';
 import SinapiPage        from './pages/Sinapi';
 import RelatoriosPage    from './pages/Relatorios';
 import CronogramaPage    from './pages/Cronograma';
@@ -69,6 +70,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 <Route path="/orcamentos/novo"    element={<NovoOrcamentoPage />} />
                 <Route path="/clientes"           element={<PaginaClientes />} />
                 <Route path="/calculadora"        element={<CalculadoraCubPage />} />
+                <Route path="/cub-historico"      element={<HistoricoCubPage />} />
                 <Route path="/dashboard"          element={<DashboardPage />} />
                 <Route path="/cronograma"         element={<CronogramaPage />} />
                 <Route path="/medicoes"           element={<MedicoesPage />} />

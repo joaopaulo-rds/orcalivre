@@ -1524,3 +1524,118 @@ export const medicoesApi = {
   excluir: (id: string): Promise<{ ok: boolean }> =>
     api.delete<{ ok: boolean }>(`/medicoes/${id}`).then(r => r.data),
 };
+
+// ═══════════════════════════════════════════════════════════
+// API — HISTÓRICO CUB & MATERIAIS (Etapa 10 — v1.2.0)
+// ═══════════════════════════════════════════════════════════
+
+import type {
+  FiltrosCubHistoricoResponse,
+  SerieCubHistoricoResponse,
+  MaterialVsMaoObraResponse,
+  RankingEstadualCubResponse,
+  InsumosSerieResponse,
+  InsumoRankingEstadualResponse,
+  ReajusteCubPayload,
+  ReajusteCubResponse,
+  GranularidadeCub,
+  FiltroDesoneradoCub,
+  ModalidadeMaoObraCub,
+} from '../types/cubHistorico';
+
+export type {
+  FiltrosCubHistoricoResponse,
+  SerieCubHistoricoResponse,
+  MaterialVsMaoObraResponse,
+  RankingEstadualCubResponse,
+  InsumosSerieResponse,
+  InsumoRankingEstadualResponse,
+  ReajusteCubPayload,
+  ReajusteCubResponse,
+};
+
+export const cubHistoricoApi = {
+  getFiltros: (): Promise<FiltrosCubHistoricoResponse> =>
+    api.get<FiltrosCubHistoricoResponse>('/cub-historico/filtros').then(r => r.data),
+
+  getSerie: (params: {
+    estados: string[];
+    projetos: string[];
+    desonerado: FiltroDesoneradoCub;
+    anoInicio: number;
+    anoFim: number;
+    granularidade: GranularidadeCub;
+  }): Promise<SerieCubHistoricoResponse> =>
+    api.get<SerieCubHistoricoResponse>('/cub-historico/serie', {
+      params: {
+        estados: params.estados.join(','),
+        projetos: params.projetos.join(','),
+        desonerado: params.desonerado,
+        anoInicio: params.anoInicio,
+        anoFim: params.anoFim,
+        granularidade: params.granularidade,
+      },
+    }).then(r => r.data),
+
+  getMaterialVsMaoObra: (params: {
+    estado: string;
+    projeto: string;
+    desonerado: boolean;
+    anoInicio: number;
+    anoFim: number;
+  }): Promise<MaterialVsMaoObraResponse> =>
+    api.get<MaterialVsMaoObraResponse>('/cub-historico/material-vs-mao-obra', {
+      params: {
+        ...params,
+        desonerado: String(params.desonerado),
+      },
+    }).then(r => r.data),
+
+  getRanking: (params: {
+    mes?: number | null;
+    ano?: number | null;
+    projeto: string;
+    desonerado: boolean;
+  }): Promise<RankingEstadualCubResponse> =>
+    api.get<RankingEstadualCubResponse>('/cub-historico/ranking', {
+      params: {
+        ...(params.mes && params.ano ? { mes: params.mes, ano: params.ano } : {}),
+        projeto: params.projeto,
+        desonerado: String(params.desonerado),
+      },
+    }).then(r => r.data),
+
+  getInsumosSerie: (params: {
+    insumos: number[];
+    estados: string[];
+    modalidade: ModalidadeMaoObraCub;
+    anoInicio: number;
+    anoFim: number;
+  }): Promise<InsumosSerieResponse> =>
+    api.get<InsumosSerieResponse>('/cub-historico/insumos/serie', {
+      params: {
+        insumos: params.insumos.join(','),
+        estados: params.estados.join(','),
+        modalidade: params.modalidade,
+        anoInicio: params.anoInicio,
+        anoFim: params.anoFim,
+      },
+    }).then(r => r.data),
+
+  getInsumosRankingEstadual: (params: {
+    insumoCodigo: number;
+    mes?: number | null;
+    ano?: number | null;
+    modalidade: ModalidadeMaoObraCub;
+  }): Promise<InsumoRankingEstadualResponse> =>
+    api.get<InsumoRankingEstadualResponse>('/cub-historico/insumos/ranking-estadual', {
+      params: {
+        insumoCodigo: params.insumoCodigo,
+        ...(params.mes && params.ano ? { mes: params.mes, ano: params.ano } : {}),
+        modalidade: params.modalidade,
+      },
+    }).then(r => r.data),
+
+  calcularReajuste: (payload: ReajusteCubPayload): Promise<ReajusteCubResponse> =>
+    api.post<ReajusteCubResponse>('/cub-historico/reajuste', payload).then(r => r.data),
+};

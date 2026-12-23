@@ -24,7 +24,7 @@
 ### Release `v1.2.0` (4 Etapas Sequenciais)
 - [x] **Etapa 8 (`v1.2.0`)** — Módulo Boletim de Medição de Obra (Previsto × Realizado)
 - [x] **Etapa 9 (`v1.2.0`)** — Base Histórica CUB & 29 Insumos (2008–2026+): Schema Dual, Coletores Oficiais, Travas de Integridade (CUB + SINAPI), Robô Mensal no GitHub Actions e Importação 1-Clique
-- [ ] **Etapa 10 (`v1.2.0`)** — Dashboard Interativo `Histórico CUB & Materiais` (`/cub-historico`): 6 Abas, Gráfico Especial Material × Mão de Obra (Viradas e Spread), Preços dos 29 Insumos, Ranking Estadual, Reajuste e Exportação Excel/PDF
+- [x] **Etapa 10 (`v1.2.0`)** — Dashboard Interativo `Histórico CUB & Materiais` (`/cub-historico`): 6 Abas, Gráfico Especial Material × Mão de Obra (Viradas e Spread), Preços dos 29 Insumos, Ranking Estadual, Reajuste e Exportação Excel/PDF
 - [ ] **Etapa 11 (`v1.2.0`)** — Modo Dark Completo (`Claro` / `Escuro` / `Seguir o Windows`) cobrindo todo o app (incluindo Medições e Histórico CUB) + Publicação da `v1.2.0`
 
 ---
@@ -615,7 +615,7 @@
 > **Objetivo:** Criar uma página completa e interativa de inteligência de custos da construção civil brasileira (2008–2026+), com filtros dinâmicos, **6 abas de gráficos e tabelas**, destaque especial para a **Relação Material × Mão de Obra (com detecção automática de viradas)**, análise dos **29 insumos/materiais do Lote Básico** e exportação para Excel e PDF.
 
 ### 10.1 Backend Analítico (`backend/routes/cubHistorico.js` montado em `/api/cub-historico`)
-- [ ] Protegido por `autenticar`, utilizando consultas indexadas rápidas em `CubValor`, `CubProjetoPadrao`, `CubInsumo` e `CubInsumoPreco`:
+- [x] Protegido por `autenticar`, utilizando consultas indexadas rápidas em `CubValor`, `CubProjetoPadrao`, `CubInsumo` e `CubInsumoPreco`:
   - `GET /api/cub-historico/filtros`: retorna UFs disponíveis com cobertura de datas, os 19 projetos-padrão e os 29 insumos agrupados por categoria.
   - `GET /api/cub-historico/serie`: recebe `estados[]` (até 5), `projetos[]` (até 5), `desonerado` (`true` | `false` | `ambos`), `anoInicio`, `anoFim`, `granularidade` (`mensal` | `anual`) → retorna séries mensais/anuais + KPIs calculados (`cubAtual`, `variacaoPeriodoPct`, `variacao12mPct`, `cagrAnualPct`, `maiorAltaMensal`, `maiorAltaAnual`) + variações mensais/anuais para a Matriz Mês×Ano.
   - `GET /api/cub-historico/material-vs-mao-obra`: recebe `estado`, `projeto`, `desonerado`, `anoInicio`, `anoFim` (filtrando registros com `possuiComposicao = true`) → retorna série temporal enriquecida com `materiais`, `maoDeObra`, `despAdm`, `equipamentos`, `pctMaterial`, `pctMaoObra`, `diffReais`, `diffPontosPercentuais`, `vantagemRelativaPct` (quanto % o maior supera o menor, positivo quando Material > MO e negativo quando MO > Material), `razaoMatMo`, lista automática de **`viradas`** (mês/ano exato de cada cruzamento) e tabela automática de **`ciclos`** (período contínuo, líder, duração em meses, vantagem média % e pico máximo %).
@@ -625,22 +625,22 @@
   - `POST /api/cub-historico/reajuste`: recebe `{ valorOriginal, estado, projeto, desonerado, mesOrigem, anoOrigem, mesDestino, anoDestino }` → retorna valor corrigido, fator multiplicador, variação `%` e os dois CUBs oficiais usados na memória de cálculo.
 
 ### 10.2 Frontend — Página `Histórico CUB` (`frontend/src/pages/HistoricoCubPage.tsx` + `frontend/src/components/cub-historico/`)
-- [ ] **Navegação (`AppShell.tsx` + `main.tsx`):** novo item **`Histórico CUB`** (`/cub-historico`) na barra lateral, seção `Ferramentas`, logo abaixo de `Orç. Paramétrico`.
-- [ ] **Onboarding / Faixa de Atualização no Topo:**
+- [x] **Navegação (`AppShell.tsx` + `main.tsx`):** novo item **`Histórico CUB`** (`/cub-historico`) na barra lateral, seção `Ferramentas`, logo abaixo de `Orç. Paramétrico`.
+- [x] **Onboarding / Faixa de Atualização no Topo:**
   - Se ainda não houver base histórica local: exibe card amigável com botão **`Baixar Histórico CUB & Materiais (2008–Atual)`** (dispara `POST /api/cub/sincronizar-github` com barra de progresso SSE ali mesmo).
   - Se já houver base e o `cub-manifest.json` indicar meses novos: exibe faixa discreta *"Novos dados do CUB disponíveis (até MM/AAAA) — **[Atualizar agora]**"*.
-- [ ] **Barra de Filtros Globais (fixa no topo da página, paleta azul-petróleo):**
+- [x] **Barra de Filtros Globais (fixa no topo da página, paleta azul-petróleo):**
   - **Estados:** multi-select (1 estado principal ou comparar até 5 estados + `Média Brasil`).
   - **Projeto-Padrão ABNT:** seletor dos 19 projetos (padrão `R1-N`), com modo opcional de comparar até 4 projetos do mesmo estado.
   - **Modalidade:** `Sem Desoneração` · `Com Desoneração` · `Comparar Ambas`.
   - **Período:** atalhos rápidos (`12m` · `5 anos` · `10 anos` · `Tudo: 2008–Atual`) + seletores `Ano Início` / `Ano Fim`.
   - Botões **`Exportar Excel (.xlsx)`** e **`Imprimir / PDF`** para os dados/tabela da aba ativa.
-- [ ] **4 Cards KPI Dinâmicos no Topo:**
+- [x] **4 Cards KPI Dinâmicos no Topo:**
   1. `CUB Atual (R$/m²)` (com mês/ano de referência e UF)
   2. `Variação no Período (%)` + subtítulo `Últimos 12 meses (%)`
   3. `Crescimento Médio Anual (CAGR %/ano)`
   4. `Maior Alta Anual / Mensal` no período filtrado
-- [ ] **6 Abas Interativas (componentes modulares em `frontend/src/components/cub-historico/` usando `Recharts`):**
+- [x] **6 Abas Interativas (componentes modulares em `frontend/src/components/cub-historico/` usando `Recharts`):**
   1. **Aba 1 — `Evolução Histórica` (`AbaEvolucaoCub.tsx`):**
      - Gráfico de Linhas/Área comparando múltiplos estados ou múltiplos projetos-padrão.
      - Alternadores: `Mensal` / `Média Anual` / `Dezembro` e **`R$/m²`** / **`Índice Base 100`** (para comparar ritmo de crescimento percentual).
