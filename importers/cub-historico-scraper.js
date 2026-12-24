@@ -92,6 +92,7 @@ function parseArgs(argv) {
     semCache: false,
     semCheckpoint: false,
     aceitarSaltoHistorico: false,
+    limiteDisjuntor: 0.30,
   };
 
   for (const raw of argv) {
@@ -116,6 +117,11 @@ function parseArgs(argv) {
       case 'sem-cache': args.semCache = val !== 'false'; break;
       case 'sem-checkpoint': args.semCheckpoint = val !== 'false'; break;
       case 'aceitar-salto-historico': args.aceitarSaltoHistorico = val !== 'false'; break;
+      case 'limite-disjuntor': {
+        const num = parseFloat(val);
+        if (Number.isFinite(num) && num >= 0 && num <= 1) args.limiteDisjuntor = num;
+        break;
+      }
       default:
         break;
     }
@@ -802,7 +808,7 @@ async function executarColeta(args) {
   const disjuntor = avaliarDisjuntorGeral({
     totalEstados: ufsAlvo.length,
     estadosComFalha: estadosComFalha.size,
-    limiteTaxa: 0.30,
+    limiteTaxa: args.limiteDisjuntor,
   });
 
   const relatorio = {

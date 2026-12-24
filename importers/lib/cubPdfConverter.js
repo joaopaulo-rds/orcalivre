@@ -38,26 +38,95 @@ function extractCodes(line) {
   return semItem.match(CODIGO_RE) || [];
 }
 
+const SINDUSCON_NOME_PARA_UF = [
+  ['sinduscon-rio', 'RJ'],
+  ['sinduscon rio', 'RJ'],
+  ['joao pessoa', 'PB'],
+  ['teresina', 'PI'],
+  ['florianopolis', 'SC'],
+  ['sao paulo', 'SP'],
+  ['porto alegre', 'RS'],
+  ['curitiba', 'PR'],
+  ['belo horizonte', 'MG'],
+  ['salvador', 'BA'],
+  ['recife', 'PE'],
+  ['fortaleza', 'CE'],
+  ['goiania', 'GO'],
+  ['manaus', 'AM'],
+  ['belem', 'PA'],
+  ['vitoria', 'ES'],
+  ['cuiaba', 'MT'],
+  ['campo grande', 'MS'],
+  ['natal', 'RN'],
+  ['aracaju', 'SE'],
+  ['maceio', 'AL'],
+  ['sao luis', 'MA'],
+  ['rio branco', 'AC'],
+  ['porto velho', 'RO'],
+  ['boa vista', 'RR'],
+  ['palmas', 'TO'],
+  ['macapa', 'AP'],
+];
+
 /**
  * Detecta a UF a partir de linhas como "Sinduscon-GO", "Sinduscon/SP",
- * inclusive quando pdf-parse concatena sem espaço: "Sinduscon-DFPágina 1/1".
+ * nomes compostos como "Sinduscon Grande Florianópolis-SCPágina 1/1"
+ * ou nomes regionais sem sigla ("Sinduscon-Rio", "Sinduscon-João Pessoa", "Sinduscon-Teresina").
  */
 function detectarEstado(lines) {
-  const regex = /[Ss]induscon[-/\s]([A-Za-z]{2})(?:\b|(?=[Pp][áa]gina)|(?=\s|$|\||[-–—]))/g;
+  const regexDireta = /[Ss]induscon[-/\s]([A-Za-z]{2})(?:\b|(?=[Pp][áa]gina)|(?=[Dd]ata)|(?=\s|$|\||[-–—]))/g;
   for (const line of lines) {
-    regex.lastIndex = 0;
+    regexDireta.lastIndex = 0;
     let m;
-    while ((m = regex.exec(line)) !== null) {
+    while ((m = regexDireta.exec(line)) !== null) {
       const uf = m[1].toUpperCase();
       if (UFS_SET.has(uf)) return uf;
+    }
+  }
+  const regexComposta = /[Ss]induscon[^\n\r|]*?[-/]([A-Za-z]{2})(?:\b|(?=[Pp][áa]gina)|(?=[Dd]ata)|(?=\s|$|\||[-–—]))/g;
+  for (const line of lines) {
+    regexComposta.lastIndex = 0;
+    let m;
+    while ((m = regexComposta.exec(line)) !== null) {
+      const uf = m[1].toUpperCase();
+      if (UFS_SET.has(uf)) return uf;
+    }
+  }
+  for (const line of lines) {
+    const norm = normalizar(line);
+    if (!norm.includes('sinduscon')) continue;
+    for (const [termo, uf] of SINDUSCON_NOME_PARA_UF) {
+      if (norm.includes(termo)) return uf;
     }
   }
   return null;
 }
 
 function detectarMesAno(lines) {
+  // 1ª tentativa: linha exata "Outubro/2026"
   for (const line of lines) {
     const m = line.match(/^([A-Za-zÀ-ÿ]+)\/(\d{4})$/);
+    if (!m) continue;
+    const mes = MESES_PT[normalizar(m[1])];
+    const ano = parseInt(m[2], 10);
+    if (mes && ano >= 2000 && ano <= 2100) {
+      return { mes, ano };
+    }
+  }
+  // 2ª tentativa (padrão SC): "CUB/m² dados de Setembro/2026, para ser usado em Outubro/2026"
+  for (const line of lines) {
+    const m = line.match(/para\s+ser\s+usado\s+em\s+([A-Za-zÀ-ÿ]+)\/(\d{4})/i);
+    if (!m) continue;
+    const mes = MESES_PT[normalizar(m[1])];
+    const ano = parseInt(m[2], 10);
+    if (mes && ano >= 2000 && ano <= 2100) {
+      return { mes, ano };
+    }
+  }
+  // 3ª tentativa (fallback): qualquer Mês/Ano em linha que não seja Data de emissão
+  for (const line of lines) {
+    if (/data\s+de\s+emiss[aã]o/i.test(line)) continue;
+    const m = line.match(/\b([A-Za-zÀ-ÿ]+)\/(\d{4})\b/);
     if (!m) continue;
     const mes = MESES_PT[normalizar(m[1])];
     const ano = parseInt(m[2], 10);

@@ -15,6 +15,7 @@ const {
   avaliarDisjuntorGeral,
 } = require('../lib/cubValidador');
 const { parseCubInsumosTexto } = require('../lib/cubInsumosPdfConverter');
+const { converterTextoParaTabelaCub } = require('../lib/cubPdfConverter');
 const {
   parseMemoriaRep006,
   parseMemoriaDesonerado78,
@@ -220,6 +221,122 @@ describe('Etapa 9 — Parsers CUB (PDF 29 Insumos + Memoria XML)', () => {
     assert.equal(byCod.get(11).precoMediano, 597.0);
     assert.equal(byCod.get(26).precoMediano, 31.94);
     assert.equal(byCod.get(29).precoMediano, 15.0);
+  });
+
+  it('detecta UF e Mês/Ano para PB, PI, RJ e SC em cubPdfConverter e cubInsumosPdfConverter', () => {
+    const casos = [
+      { uf: 'PB', sinduscon: 'Sinduscon-João PessoaPágina 1/1', periodo: 'Outubro/2026', mes: 10, ano: 2026 },
+      { uf: 'PI', sinduscon: 'Sinduscon-TeresinaPágina 1/1', periodo: 'Junho/2026', mes: 6, ano: 2026 },
+      { uf: 'RJ', sinduscon: 'Sinduscon-RioPágina 1/1', periodo: 'Outubro/2026', mes: 10, ano: 2026 },
+      {
+        uf: 'SC',
+        sinduscon: 'Sinduscon Grande Florianópolis-SCPágina 1/1',
+        periodo: 'CUB/m² dados de Setembro/2026, para ser usado em Outubro/2026',
+        mes: 10,
+        ano: 2026,
+      },
+    ];
+
+    for (const c of casos) {
+      const textoCub = [
+        'CUB/m²',
+        'Relatório 5 - Composição CUB/m² (Valores em R$/m²)',
+        c.periodo,
+        'M.Obra com Encargos Sociais',
+        c.sinduscon,
+        'Data de emissão: 23/12/2026 17:30',
+        'Item R1-B',
+        'Materiais 1.000,00',
+        'Mão de Obra 800,00',
+        'Despesas Administrativas 100,00',
+        'Equipamentos 10,00',
+        'Total 1.910,00',
+      ].join('\n');
+
+      const resCub = converterTextoParaTabelaCub(textoCub);
+      assert.equal(resCub.estado, c.uf, `cubPdfConverter estado para ${c.uf}`);
+      assert.equal(resCub.mes, c.mes, `cubPdfConverter mes para ${c.uf}`);
+      assert.equal(resCub.ano, c.ano, `cubPdfConverter ano para ${c.uf}`);
+
+      const textoIns = [
+        'CUB/m²',
+        'Relatório 1 - Preços médios',
+        c.periodo,
+        'M.Obra sem Encargos Sociais',
+        'Cimento 50kg',
+        c.sinduscon.replace('Página 1/1', 'Data de emissão: 23/12/2026 17:30'),
+        'Materiais',
+        '1Chapa compensado plastificado 18 mm 2,20 x 1,10 mm²71,790,60%0,60%2,87%',
+      ].join('\n');
+
+      const resIns = parseCubInsumosTexto(textoIns);
+      assert.equal(resIns.estado, c.uf, `cubInsumosPdfConverter estado para ${c.uf}`);
+      assert.equal(resIns.mes, c.mes, `cubInsumosPdfConverter mes para ${c.uf}`);
+      assert.equal(resIns.ano, c.ano, `cubInsumosPdfConverter ano para ${c.uf}`);
+    }
+  });
+
+  it('parseCubInsumosTexto extrai item 10 quando o código vem isolado na linha (BA, PE, SC)', () => {
+    const textoIsolado = [
+      'CUB/m²',
+      'Relatório 1 - Preços médios',
+      'Outubro/2026',
+      'M.Obra sem Encargos Sociais',
+      'Cimento 50kg',
+      'Sinduscon-BAData de emissão: 23/12/2026 17:30',
+      'Materiais',
+      '1Chapa compensado plastificado 18 mm 2,20 x 1,10 mm²71,790,60%0,60%2,87%',
+      '2Aço CA-50 ø 10 mmkg5,790,00%0,00%-12,93%',
+      '3Concreto fck=25 MPa abatimento 5±1cm,.br. 1 e 2 pré-dosadom³600,000,91%0,91%12,60%',
+      '4Cimento CP-32 II50kg33,000,00%0,00%6,45%',
+      '5Areia médiam³150,00-6,25%-6,25%0,00%',
+      '6Brita n° 02m³170,000,00%0,00%13,33%',
+      '7Bloco cerâmico para alvenaria de vedação 9 cm x 19 cm x 19 cmun1,10-2,22%-2,22%15,79%',
+      '8Bloco de concreto sem função estrutural 19 x 19 x 39 cmun5,20-0,95%-0,95%4,00%',
+      '9Telha fibrocimento ondulada 6 mm 2,44 x 1,10 mm²41,34-4,23%1,12%3,74%',
+      '10',
+      'Porta interna semi-oca para pintura 0,60 x 2,10 m',
+      'un190,500,00%15,60%26,33%',
+      '11Esquadria de correr tamanho 2,00 x 1,40 m, em 4 folhas (2 de correr), sem',
+      'básculas, em alumínio anodizado cor natural, perfis da linha 25',
+      'm²597,00-0,08%-0,08%28,11%',
+      '12Janela de correr tamanho 1,20 m x 1,20 m em 2 folhas, em perfil de chapa',
+      'de ferro dobrada n° 20, com tratamento em fundo anticorrosivo',
+      'm²375,00-3,23%-3,23%0,00%',
+      '13Fechadura para porta interna, tráfego moderado, tipo IV (55 mm), em ferro,',
+      'acabamento cromado',
+      'un91,001,12%1,12%-27,20%',
+      '14Placa cerâmica (azulejo) de dimensão ~30 cm x 40 cm, PEI II, cor clara,',
+      'imitando pedras naturais',
+      'm²45,004,65%4,65%0,00%',
+      '15Bancada de pia de mármore branco 2,00 m x 0,60 x 0,02 mun750,000,86%0,86%50,00%',
+      '16Placa de gesso liso 0,60 x 0,60 mm²18,360,00%0,00%4,02%',
+      '17Vidro liso transparente 4 mm colocado com massam²80,005,09%5,09%14,29%',
+      '18Tinta látex PVAl8,271,66%1,66%6,03%',
+      '19Emulsão asfáltica impermeabilizantekg16,900,00%0,00%17,36%',
+      '20Fio de cobre antichama, isolamento 750 V, # 2,5 mm²m1,891,34%1,34%5,00%',
+      '21Disjuntor tripolar 70 Aun121,00-1,24%-1,24%0,83%',
+      '22Bacia sanitária branca com caixa acopladaun420,002,85%2,85%12,00%',
+      '23Registro de pressão cromado ø 1/2"un48,00-0,34%-0,34%2,35%',
+      '24Tubo de ferro galvanizado com costura ø 2 1/2"m87,79-0,15%-0,15%-20,19%',
+      '25Tubo de PVC-R rígido reforçado para esgoto ø 150 mmm36,38-4,11%-4,11%1,79%',
+      'Mão de Obra',
+      '26Pedreiroh s/e15,970,00%0,00%11,68%',
+      '27Serventeh s/e10,540,00%0,00%19,74%',
+      'Despesas Administrativas',
+      '28Engenheiroh73,180,00%0,00%7,32%',
+      'Equipamentos',
+      '29Locação de betoneira 320 ldia15,000,00%0,00%0,00%',
+    ].join('\n');
+
+    const parsed = parseCubInsumosTexto(textoIsolado);
+    assert.equal(parsed.estado, 'BA');
+    assert.equal(parsed.itens.length, 29);
+    assert.equal(validarCompletudeInsumos(parsed.itens).ok, true);
+    const item10 = parsed.itens.find((i) => i.codigo === 10);
+    assert.ok(item10);
+    assert.equal(item10.unidade, 'un');
+    assert.equal(item10.precoMediano, 190.5);
   });
 
   it('parsers de memoria.cub.org.br (rep_006, desonerado e rep_002)', () => {
