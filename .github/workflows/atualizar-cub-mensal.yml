@@ -141,8 +141,10 @@ jobs:
 
           if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
             gh release create "$RELEASE_TAG" \
-              --title "Base Histórica CUB & 29 Insumos (2008–Atual)" \
-              --notes "Pacotes oficiais atualizados automaticamente via GitHub Actions com travas de integridade ABNT NBR 12721." \
+              --title "Base Histórica CUB & 29 Insumos (2008–Atual) — Repositório Automático do App" \
+              --notes "> **Importante:** você **não precisa** baixar nem importar estes arquivos manualmente. No OrçaLivre (v1.2.0+), abra **Ferramentas → Histórico CUB** e clique em **Baixar Histórico CUB & Materiais (2008–Atual)** (ou **Administração → Admin CUB → Baixar / Atualizar Base Histórica**).
+
+Pacotes oficiais atualizados automaticamente via GitHub Actions com travas de integridade ABNT NBR 12721. Procurando o instalador do aplicativo? Acesse https://github.com/joaopaulo-rds/orcalivre/releases/latest." \
               --latest=false
           fi
 

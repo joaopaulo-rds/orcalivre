@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v6
@@ -44,9 +46,92 @@ jobs:
           path: desktop/release/*.exe
           if-no-files-found: error
 
+      - name: Gerar notas da Release (CHANGELOG.md ou commits)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          @'
+          const fs = require('fs');
+          const { execSync } = require('child_process');
+
+          const tag = process.env.GITHUB_REF_NAME || '';
+          const repo = process.env.GITHUB_REPOSITORY || '';
+          const versao = tag.replace(/^v/i, '');
+
+          let prevTag = '';
+          try {
+            const tags = execSync('git tag --sort=-creatordate --list "v*"', { encoding: 'utf8' })
+              .split(/\r?\n/)
+              .map((t) => t.trim())
+              .filter(Boolean);
+            const idx = tags.indexOf(tag);
+            if (idx !== -1 && idx + 1 < tags.length) {
+              prevTag = tags[idx + 1];
+            } else if (idx === -1 && tags.length > 0) {
+              prevTag = tags[0];
+            }
+          } catch {
+            prevTag = '';
+          }
+
+          let body = '';
+          if (fs.existsSync('CHANGELOG.md')) {
+            const changelog = fs.readFileSync('CHANGELOG.md', 'utf8');
+            const escaped = versao.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const headerRe = new RegExp(`^## \\[${escaped}\\][^\\n]*$`, 'm');
+            const match = headerRe.exec(changelog);
+            if (match) {
+              const start = match.index + match[0].length;
+              const rest = changelog.slice(start);
+              const nextIdx = rest.search(/^## \[/m);
+              body = (nextIdx === -1 ? rest : rest.slice(0, nextIdx)).trim();
+            }
+          }
+
+          if (!body) {
+            const range = prevTag ? `${prevTag}..HEAD` : 'HEAD';
+            let commits = [];
+            try {
+              commits = execSync(`git log ${range} --no-merges --pretty=format:"%s"`, { encoding: 'utf8' })
+                .split(/\r?\n/)
+                .map((l) => l.trim())
+                .filter(Boolean);
+            } catch {
+              commits = [];
+            }
+
+            const feats = commits.filter((c) => /^feat(\(|:|!)/i.test(c));
+            const fixes = commits.filter((c) => /^fix(\(|:|!)/i.test(c));
+            const others = commits.filter((c) => !/^feat(\(|:|!)/i.test(c) && !/^fix(\(|:|!)/i.test(c));
+
+            const parts = [];
+            if (feats.length > 0) {
+              parts.push('### ✨ Novidades\n' + feats.map((c) => `- ${c}`).join('\n'));
+            }
+            if (fixes.length > 0) {
+              parts.push('### 🛠️ Correções\n' + fixes.map((c) => `- ${c}`).join('\n'));
+            }
+            if (others.length > 0) {
+              parts.push('### 🔧 Outras alterações\n' + others.map((c) => `- ${c}`).join('\n'));
+            }
+            body = parts.join('\n\n') || 'Atualização de manutenção.';
+          }
+
+          if (repo) {
+            const link = prevTag
+              ? `\n\n---\n**Comparação completa:** https://github.com/${repo}/compare/${prevTag}...${tag}\n`
+              : `\n\n---\n**Commits da versão:** https://github.com/${repo}/commits/${tag}\n`;
+            body += link;
+          }
+
+          fs.writeFileSync('release_notes.md', body, 'utf8');
+          console.log(`release_notes.md gerado para ${tag} (anterior: ${prevTag || 'nenhuma'}).`);
+          '@ | node
+
       - name: Publicar Release no GitHub
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          generate_release_notes: true
+          name: OrçaLivre ${{ github.ref_name }}
+          body_path: release_notes.md
           files: desktop/release/*.exe
