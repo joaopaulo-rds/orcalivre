@@ -2,7 +2,9 @@
 
 > **Propósito deste documento:** Guia completo de arquitetura, funcionalidades, páginas, rotas, banco de dados, complexidade e auditoria técnica do aplicativo **ObrasMais**. Foi elaborado para servir como **documento de referência definitiva (handoff)** para qualquer pessoa ou nova conversa de IA entender 100% do projeto sem precisar reler todos os arquivos do zero.
 >
-> **Data da auditoria:** 20/12/2026 · **Último commit verificado:** `382b0f6` (04/04/2026) · **Escopo:** 100% leitura (nenhum arquivo do projeto foi modificado).
+> **Data da auditoria original:** 20/12/2026 · **Último commit da auditoria original:** `382b0f6` (04/04/2026) · **Escopo original:** 100% leitura (histórico preservado abaixo).
+>
+> **Status Atualizado (23/12/2026):** aplicativo renomeado para **OrçaLivre**, versão atual **`v1.2.0`** ([github.com/joaopaulo-rds/orcalivre](https://github.com/joaopaulo-rds/orcalivre)), arquitetura dual Desktop (`Electron + SQLite`) + Servidor (`Docker + PostgreSQL`) concluída, todas as **5 etapas iniciais + Etapas 1–11 (`v1.1.0` e `v1.2.0`)** finalizadas, base histórica **`dados-cub`** publicada (22 UFs, `2008–2026`) e `CHANGELOG.md`/CI de Releases automatizado. Veja a **Seção 12** ao final para o resumo atualizado.
 
 ---
 
@@ -412,4 +414,30 @@ Cada etapa abaixo foi planejada para ser executada de forma independente em uma 
 - [x] Criar arquivos essenciais de projeto Open-Source: `LICENSE` (MIT ou GPLv3), `CONTRIBUTING.md`, `SECURITY.md` e atualizar `README.md` com instruções claras para **Usuário Final (baixar `.exe`)**, **Construtora/TI (Docker)** e **Desenvolvedores**.
 - [x] Configurar **GitHub Actions** (`.github/workflows/`) para validar TypeScript/testes em cada Pull Request e gerar/anexar o instalador `.exe` automaticamente no **GitHub Releases** a cada nova tag.
 - [x] Conectar `git remote add origin <url-do-github>`, fazer o primeiro push e publicar a Release `v1.0.0`.
+
+---
+
+## 12. Evolução Pós-`v1.0.0` e Estado Atual (`v1.2.0` — 23/12/2026)
+
+> Para o checklist detalhado de cada etapa e instruções operacionais de continuação, consulte [PROXIMA_ATUALIZACAO.md](PROXIMA_ATUALIZACAO.md) e [CHANGELOG.md](CHANGELOG.md).
+
+### 12.1 Identidade e Releases Publicadas
+- **`v1.0.0` (20/12/2026 — Lançamento Inicial):** renomeação de *ObrasMais* para **OrçaLivre**, conclusão da arquitetura dual (`APP_MODE=desktop` com Electron/SQLite offline e `APP_MODE=server` com Docker/PostgreSQL/JWT), correções de segurança e bugs da auditoria, importação desacoplada SINAPI/CUB (`/importers`), CI/CD no GitHub Actions e publicação inicial.
+- **`v1.1.0` (21/12/2026 — Etapas 1 a 7):** nova logo oficial (*Casa + `$`*) e ícone multi-resolução do Windows, barra lateral limpa em texto com paleta azul-petróleo unificada, perfil profissional (*Minha Conta*) e relatórios **white-label clean** com bloco de 2 assinaturas, Calculadora de **BDI TCU**, validade/observações/reordenação (`↑/↓`) e status no editor de orçamento, Excel dedicado por relatório (com **Planilha de Cotação**), Cronograma Físico-Financeiro (PDF/Excel), exportação/importação de orçamentos editáveis (`.orcalivre`), automação SINAPI/CUB (GitHub Releases + `.zip` da Caixa sem PowerShell), backup automático rotativo no Desktop e atualização 1-clique em *Minha Conta*.
+- **`v1.2.0` (23/12/2026 — Etapas 8 a 11, *Latest*):**
+  - **Boletim de Medição de Obra** (`/medicoes`): previsto × realizado com medições sequenciais, fechamento imutável, PDF clean (2 assinaturas) e Excel.
+  - **Base Histórica CUB & 29 Insumos (2008–Atual):** schema dual (`cub_insumos`, `cub_insumo_precos`, `possuiComposicao` com auto-migração SQLite), coletores oficiais, **6 travas matemáticas no CUB + 4 travas no SINAPI**, robô mensal (`.github/workflows/atualizar-cub-mensal.yml`) e importação 1-clique via SSE.
+  - **Dashboard Interativo `Histórico CUB & Materiais`** (`/cub-historico`): 6 abas (Evolução Histórica, Inflação & Matriz Mês×Ano, Material × Mão de Obra com viradas/ciclos, 29 Insumos, Ranking Estadual e Reajuste pelo CUB) + exportação Excel/PDF.
+  - **Modo Dark Completo:** `Claro` / `Escuro` / `Seguir o Windows` sincronizado com o Electron (folha A4 `.relatorio-papel-a4` sempre branca para prévia e impressão).
+
+### 12.2 Base Histórica Nacional `dados-cub` (publicada em 23/12/2026)
+- Publicada na Release fixa [`dados-cub`](https://github.com/joaopaulo-rds/orcalivre/releases/tag/dados-cub) (`--latest=false`, preservando `v1.2.0` como `Latest`), consumida automaticamente em **1 clique** pelo app (`Ferramentas → Histórico CUB` ou `Administração → Admin CUB`).
+- **Cobertura e volume:** `2008-01` a `2026-12` em **22 UFs** (`RO` sem publicações na CBIC) — **`6.548` tabelas CUB** (`1,53 MB`) + **`3.670` tabelas dos 29 insumos** (`263 KB`), 41 assets totais (`cub-manifest.json` + 2 pacotes históricos + 38 anuais incrementais), todos auditados com SHA-256 e validação de schema (`0` erros).
+- **Correções de parsers (commit `202a700`):** suporte aos cabeçalhos de `PB`, `PI`, `RJ` e `SC` (incluindo linha de vigência de `SC`) e ao item `10` com código isolado na linha nos PDFs *"Preços médios"* (`BA`, `PE`, `SC`) em `importers/lib/cubPdfConverter.js`, `importers/lib/cubInsumosPdfConverter.js` e `backend/src/services/cubParser.js`; flag opcional `--limite-disjuntor` em `importers/cub-historico-scraper.js` (padrão `0.30`); testes unitários atualizados (`21/21` passando).
+- **Atenção operacional:** o servidor `www.cub.org.br` possui *race condition* em requisições POST simultâneas (mistura PDFs entre estados); qualquer coleta contra esse portal deve ser **estritamente sequencial** (1 requisição por vez).
+
+### 12.3 Documentação e Automação de Releases (commit `a7cc85d`)
+- Criado [CHANGELOG.md](CHANGELOG.md) na raiz com as notas completas de `v1.0.0`, `v1.1.0` e `v1.2.0`.
+- Atualizadas as **4 Releases no GitHub** (`v1.0.0`, `v1.1.0`, `v1.2.0` e guia didático 1-clique na `dados-cub` explicando que o usuário não precisa baixar os 41 arquivos manualmente).
+- Workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) atualizado (`fetch-depth: 0`) para extrair automaticamente as notas do `CHANGELOG.md` (com fallback por commits agrupados caso a tag ainda não conste no changelog), alimentando também o aviso **Atualizações do OrçaLivre** em *Minha Conta*.
 

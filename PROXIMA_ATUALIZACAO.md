@@ -6,7 +6,7 @@
 >
 > **Regra de progresso:** Ao concluir cada etapa, a IA deve marcar os checkboxes `- [x]` correspondentes neste arquivo, validar build/testes conforme os critérios de aceite da etapa e deixar o aplicativo 100% funcional antes de encerrar.
 >
-> **Versão atual concluída:** `v1.2.0` · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
+> **Versão atual concluída:** `v1.2.0` · **Base CUB:** `dados-cub` publicada (22 UFs, 2008–2026) · **Última manutenção:** `a7cc85d` · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
 
 ---
 
@@ -27,6 +27,9 @@
 - [x] **Etapa 10 (`v1.2.0`)** — Dashboard Interativo `Histórico CUB & Materiais` (`/cub-historico`): 6 Abas, Gráfico Especial Material × Mão de Obra (Viradas e Spread), Preços dos 29 Insumos, Ranking Estadual, Reajuste e Exportação Excel/PDF
 - [x] **Etapa 11 (`v1.2.0`)** — Modo Dark Completo (`Claro` / `Escuro` / `Seguir o Windows`) cobrindo todo o app (incluindo Medições e Histórico CUB) + Publicação da `v1.2.0`
 
+### Pós-Release `v1.2.0` — Base Nacional CUB & Releases (Concluída ✅)
+- [x] **Manutenção Pós-`v1.2.0`** — Correção dos parsers CUB (`PB`/`PI`/`RJ`/`SC` e item `10` isolado em `BA`/`PE`/`SC`), coleta histórica nacional completa (22 UFs, `2008–2026`), publicação da Release `dados-cub`, criação do `CHANGELOG.md`, atualização das 4 Releases no GitHub e automação de notas de release no CI
+
 ---
 
 ## Regras Técnicas Obrigatórias para Todas as Etapas
@@ -41,6 +44,7 @@
    - Frontend: `npx tsc --noEmit` (0 erros TypeScript) e `npm run build`.
    - Backend: `npm test` (todos os testes passando, acrescentando testes para novas rotas/regras críticas).
    - Git: trabalhar em branch dedicada (ex.: `feat/v1.1.0-etapa-1-identidade-visual`) com commits semânticos (`feat:`, `fix:`, `chore:`).
+6. **`CHANGELOG.md` obrigatório antes de novas tags:** antes de criar qualquer tag `vX.Y.Z`, registrar as novidades, melhorias e correções em `CHANGELOG.md` (seção `## [X.Y.Z] - AAAA-MM-DD`) para que `.github/workflows/release.yml` publique automaticamente notas completas no GitHub Releases e no aviso in-app de *Minha Conta*.
 
 ---
 
@@ -699,3 +703,27 @@
 - [x] Rodar `npm test` (`backend/` e `importers/`), `npx tsc --noEmit` e `npm run build` (`frontend/`).
 - [x] Atualizar versão para `1.2.0` em `frontend/package.json`, `backend/package.json` e `desktop/package.json`.
 - [x] Testar instalador `OrcaLivre-Setup-1.2.0.exe` sobre um banco existente da `v1.1.0` (upgrade limpo com auto-migração das novas tabelas `medicoes`, `cub_insumos` e `cub_insumo_precos`), fazer merge na `main`, criar tag `v1.2.0` e `git push origin main --tags`.
+
+---
+
+## PÓS-RELEASE `v1.2.0` — Base Nacional CUB (`dados-cub`), Correções de Parsers e Automação de Releases
+
+> **Objetivo:** Publicar a base histórica nacional completa (`2008–2026`) exigida pelo botão **Baixar Histórico CUB & Materiais (2008–Atual)** na `v1.2.0`, corrigir compatibilidade de parsers para todos os estados e automatizar notas claras em todas as Releases do GitHub.
+
+### Correções nos Parsers CUB e Flag no Scraper (commit `202a700`)
+- [x] **`importers/lib/cubPdfConverter.js`, `importers/lib/cubInsumosPdfConverter.js` e `backend/src/services/cubParser.js`:**
+  - Suporte aos cabeçalhos regionais/compostos de `PB` (*Sinduscon-João Pessoa*), `PI` (*Sinduscon-Teresina*), `RJ` (*Sinduscon-Rio*) e `SC` (*Sinduscon Grande Florianópolis-SC*, incluindo a linha de vigência `CUB/m² dados de ..., para ser usado em ...`).
+  - Suporte ao código de item isolado na linha (ex.: `'10'`) nos PDFs *"Relatório 1 - Preços médios"* (`BA`, `PE` e `SC`).
+- [x] **`importers/cub-historico-scraper.js`:** adicionada flag opcional `--limite-disjuntor=<0..1>` (padrão mantido em `0.30` fail-closed para o robô mensal; `1` na carga inicial por UF mantendo as Travas 1–5 ativas por tabela).
+- [x] **`importers/tests/etapa9Integridade.test.js`:** adicionados testes unitários cobrindo `PB`, `PI`, `RJ`, `SC` e item `10` isolado (`21/21` testes passando em `importers/`).
+- [x] **Regra operacional registrada:** `www.cub.org.br` possui *race condition* no servidor em requisições POST simultâneas (mistura PDFs entre estados — ex.: `MG`/`MA`/`PA` receberam `MT`). **Toda coleta contra `www.cub.org.br` deve ser estritamente sequencial (1 requisição por vez).**
+
+### Coleta Nacional Completa e Publicação da Release `dados-cub`
+- [x] Coleta sequencial de `2008-01` a `2026-12` cobrindo **22 UFs** com dados (`6.548` tabelas CUB em `1,53 MB` + `3.670` tabelas dos 29 insumos em `263 KB`, 41 arquivos no total; `RO` não possui publicações na CBIC).
+- [x] Reprocessamento das 2 falhas transitórias de rede (`MT 2025-12` e `PA 2010-02`) e auditoria completa de schema (`validarManifestoCub`, `validarPacoteCub`, `validarPacoteCubInsumos`) + `sha256` / `tamanhoBytes` nos 40 arquivos `.json.gz` (0 erros).
+- [x] Publicação da Release fixa [`dados-cub`](https://github.com/joaopaulo-rds/orcalivre/releases/tag/dados-cub) com `--latest=false` (preservando `v1.2.0` como `Latest`) e verificação end-to-end ao vivo via `buscarManifestoCubGithub` + `baixarArquivoGithub` + validação SHA-256.
+
+### `CHANGELOG.md`, Notas das Releases e Automação (commit `a7cc85d`)
+- [x] Criado `CHANGELOG.md` na raiz do repositório documentando `v1.0.0`, `v1.1.0` e `v1.2.0` em português.
+- [x] Atualizados os títulos e descrições das 4 Releases no GitHub (`v1.0.0`, `v1.1.0`, `v1.2.0` e guia didático 1-clique na `dados-cub` esclarecendo que o usuário **não precisa** baixar os 41 arquivos manualmente).
+- [x] Atualizado `.github/workflows/release.yml` (`fetch-depth: 0` + extração automática da seção correspondente do `CHANGELOG.md` com fallback automático por commits via `body_path: release_notes.md`) e o texto padrão de criação em `.github/workflows/atualizar-cub-mensal.yml`.
