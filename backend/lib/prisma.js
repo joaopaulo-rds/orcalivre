@@ -122,9 +122,14 @@ async function garantirSchemaSqlite(baseClient) {
 
     await baseClient.$queryRawUnsafe('PRAGMA foreign_keys = OFF;');
     try {
-      for (const stmt of statements) {
-        await baseClient.$executeRawUnsafe(stmt);
-      }
+      await baseClient.$transaction(
+        async (tx) => {
+          for (const stmt of statements) {
+            await tx.$executeRawUnsafe(stmt);
+          }
+        },
+        { timeout: 30000 }
+      );
       console.log(`[prisma] Schema SQLite inicializado automaticamente (${statements.length} statements).`);
     } finally {
       await baseClient.$queryRawUnsafe('PRAGMA foreign_keys = ON;');

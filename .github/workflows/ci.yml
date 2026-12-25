@@ -65,7 +65,7 @@ jobs:
 
       - name: Executar testes do backend (Jest)
         working-directory: backend
-        run: npm test
+        run: npm test -- --runInBand
 
       - name: Executar testes unitários do desktop (helpers)
         working-directory: desktop
@@ -80,7 +80,7 @@ jobs:
       - name: Instalar dependências e testar importers
         working-directory: importers
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm test
 
   docker-build:
