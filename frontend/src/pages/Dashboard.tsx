@@ -116,18 +116,18 @@ function renderNodos(
           <td style={{ paddingLeft: indentBase }}>
             {temFilhos && <span className="rpt-ca-icon">{subAberto ? '▼' : '▶'}</span>}
           </td>
-          <td style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: '#037a96' }}>
+          <td style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: 'var(--text-brand)' }}>
             {nodo.codigo}
           </td>
-          <td style={{ color: '#013a47', fontWeight: 600, lineHeight: 1.3 }}>{nodo.descricao}</td>
-          <td style={{ color: '#64748b' }}>{nodo.unidade}</td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
+          <td style={{ color: 'var(--text-primary)', fontWeight: 600, lineHeight: 1.3 }}>{nodo.descricao}</td>
+          <td style={{ color: 'var(--text-muted)' }}>{nodo.unidade}</td>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: 'var(--text-brand)' }}>
             {nodo.quantidadeReal.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}
           </td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: '#037a96' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", color: 'var(--text-brand)' }}>
             {fmtBRL(nodo.precoUnitario)}
           </td>
-          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: '#037a96' }}>
+          <td style={{ textAlign: 'right', fontFamily: "'DM Mono', monospace", fontWeight: 700, color: 'var(--text-brand)' }}>
             {fmtBRL(nodo.custoTotal)}
           </td>
         </tr>,

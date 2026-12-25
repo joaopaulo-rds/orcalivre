@@ -34,9 +34,9 @@ function formatarData(iso: string): string {
 }
 
 function statusConvite(c: Convite): { label: string; classes: string } {
-  if (c.usado)                              return { label: 'Usado',    classes: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400' };
-  if (new Date() > new Date(c.expiresAt))   return { label: 'Expirado', classes: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400' };
-  return { label: 'Ativo', classes: 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' };
+  if (c.usado)                              return { label: 'Usado',    classes: 'bg-red-100 text-red-700 dark:bg-[#3b1116] dark:text-red-200' };
+  if (new Date() > new Date(c.expiresAt))   return { label: 'Expirado', classes: 'bg-red-100 text-red-700 dark:bg-[#3b1116] dark:text-red-200' };
+  return { label: 'Ativo', classes: 'bg-green-100 text-green-700 dark:bg-green-950/70 dark:text-green-200' };
 }
 
 function conviteAtivo(c: Convite): boolean {
@@ -205,7 +205,7 @@ export default function AdminConvitesPage() {
           </div>
 
           {erro && (
-            <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-600 dark:text-red-400 text-sm">
+            <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-[var(--red-bg)] border border-[var(--red-border)] text-[var(--red-text)] text-sm font-medium">
               <span>⚠</span> {erro}
             </div>
           )}
@@ -312,7 +312,7 @@ export default function AdminConvitesPage() {
                           {copiouEsse ? '✓ Copiado!' : '📋 Copiar'}
                         </button>
                       ) : (
-                        <span className="text-xs text-slate-300 dark:text-slate-600">—</span>
+                        <span className="text-xs text-slate-400 dark:text-slate-400">—</span>
                       )}
                     </td>
                   </tr>
@@ -356,7 +356,7 @@ export default function AdminConvitesPage() {
                     <td className="px-5 py-3 text-slate-500 dark:text-slate-400">{formatarData(emp.criadoEm)}</td>
                     <td className="px-5 py-3">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                        emp.ativo ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' : 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400'
+                        emp.ativo ? 'bg-green-100 text-green-700 dark:bg-green-950/70 dark:text-green-200' : 'bg-red-100 text-red-700 dark:bg-[#3b1116] dark:text-red-200'
                       }`}>
                         {emp.ativo ? 'Ativo' : 'Bloqueado'}
                       </span>

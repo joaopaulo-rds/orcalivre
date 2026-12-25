@@ -137,21 +137,21 @@ html.dark {
   --scrollbar-thumb: #334155;
   --scrollbar-thumb-hover: #475569;
 
-  --green-bg: rgba(22, 163, 74, 0.18);
-  --green-text: #4ade80;
-  --green-border: rgba(74, 222, 128, 0.35);
-  --amber-bg: rgba(217, 119, 6, 0.18);
-  --amber-text: #fbbf24;
-  --amber-border: rgba(251, 191, 36, 0.35);
-  --red-bg: rgba(220, 38, 38, 0.18);
-  --red-text: #f87171;
-  --red-border: rgba(248, 113, 113, 0.35);
+  --green-bg: rgba(22, 163, 74, 0.24);
+  --green-text: #86efac;
+  --green-border: rgba(74, 222, 128, 0.42);
+  --amber-bg: rgba(217, 119, 6, 0.24);
+  --amber-text: #fde68a;
+  --amber-border: rgba(251, 191, 36, 0.45);
+  --red-bg: #3b1116;
+  --red-text: #fecaca;
+  --red-border: #991b1b;
   --blue-bg: rgba(37, 99, 235, 0.18);
   --blue-text: #60a5fa;
   --blue-border: rgba(96, 165, 250, 0.35);
-  --info-bg: rgba(5, 136, 166, 0.14);
-  --info-border: rgba(54, 173, 198, 0.38);
-  --info-text: #6cc4d6;
+  --info-bg: rgba(5, 136, 166, 0.20);
+  --info-border: rgba(54, 173, 198, 0.45);
+  --info-text: #a3dce8;
 
   --row-cap-bg: rgba(5, 136, 166, 0.16);
   --row-cap-hover: rgba(5, 136, 166, 0.24);

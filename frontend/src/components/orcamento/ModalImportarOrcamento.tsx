@@ -384,7 +384,7 @@ export default function ModalImportarOrcamento({
                     marginBottom: 6,
                   }}
                 >
-                  Nome do Orçamento <span style={{ color: '#dc2626' }}>*</span>
+                  Nome do Orçamento <span style={{ color: 'var(--red-text)' }}>*</span>
                 </label>
                 <input
                   type="text"

@@ -1,6 +1,6 @@
 {
   "name": "orcalivre-backend",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "OrçaLivre — Backend Node.js + Express + Prisma",
   "license": "MIT",
   "main": "server.js",

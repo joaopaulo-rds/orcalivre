@@ -40,70 +40,71 @@ type ModoGraficoA = 'pct' | 'brl' | 'empilhado';
 type MetricaSpread = 'vantagemPct' | 'diffPp' | 'diffReais' | 'razao';
 
 function TooltipMatMoCompleto({ active, payload }: RechartsTooltipProps<PontoMaterialVsMaoObra>) {
+  const { isDark } = useTheme();
   if (!active || !payload || payload.length === 0) return null;
   const p = payload[0].payload;
   if (!p) return null;
   const matLider = p.lider === 'MATERIAL';
   const magVantagem = Math.abs(p.vantagemRelativaPct);
+  const corMatTxt = isDark ? '#36adc6' : COR_MATERIAL;
+  const corMoTxt = isDark ? '#f59e0b' : COR_MAO_OBRA;
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-3 shadow-xl text-xs min-w-[230px]">
-      <div className="font-bold text-slate-900 dark:text-slate-100 mb-1.5 flex items-center justify-between gap-3">
+    <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-3 shadow-xl text-xs min-w-[230px]">
+      <div className="font-bold text-[var(--text-primary)] mb-1.5 flex items-center justify-between gap-3">
         <span>{fmtPeriodoCurto(p.periodo)}</span>
-        <span className="font-mono text-slate-500 dark:text-slate-400">CUB {fmtBRL(p.cubTotal)}</span>
+        <span className="font-mono text-[var(--text-muted)]">CUB {fmtBRL(p.cubTotal)}</span>
       </div>
-      <div className="space-y-1 border-b border-slate-100 dark:border-slate-700 pb-2 mb-2">
+      <div className="space-y-1 border-b border-[var(--border-color)] pb-2 mb-2">
         <div className="flex items-center justify-between gap-4">
-          <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
+          <span className="flex items-center gap-1.5 text-[var(--text-secondary)] font-medium">
             <span className="w-2.5 h-2.5 rounded-full" style={{ background: COR_MATERIAL }} />
             Material
           </span>
-          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+          <span className="font-mono font-semibold text-[var(--text-primary)]">
             {fmtBRL(p.materiais)} ({fmtPct(p.pctMaterial)})
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
+          <span className="flex items-center gap-1.5 text-[var(--text-secondary)] font-medium">
             <span className="w-2.5 h-2.5 rounded-full" style={{ background: COR_MAO_OBRA }} />
             Mão de Obra
           </span>
-          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+          <span className="font-mono font-semibold text-[var(--text-primary)]">
             {fmtBRL(p.maoDeObra)} ({fmtPct(p.pctMaoObra)})
           </span>
         </div>
-        <div className="flex items-center justify-between gap-4 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="flex items-center justify-between gap-4 text-[11px] text-[var(--text-muted)]">
           <span>Desp. Adm. / Equip.</span>
           <span className="font-mono">{fmtPct(p.pctDespAdm)} / {fmtPct(p.pctEquipamentos)}</span>
         </div>
       </div>
       <div className="space-y-0.5 text-[11px]">
         <div className="flex items-center justify-between">
-          <span className="text-slate-500 dark:text-slate-400">Líder no mês:</span>
-          <span className="font-bold" style={{ color: matLider ? (isColorSafeMat(matLider)) : COR_MAO_OBRA }}>
+          <span className="text-[var(--text-muted)]">Líder no mês:</span>
+          <span className="font-bold" style={{ color: matLider ? corMatTxt : corMoTxt }}>
             {matLider ? 'Material' : 'Mão de Obra'} (+{fmtNum(magVantagem, 2)}%)
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-slate-500 dark:text-slate-400">Diferença (Mat − MO):</span>
-          <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+          <span className="text-[var(--text-muted)]">Diferença (Mat − MO):</span>
+          <span className="font-mono font-semibold text-[var(--text-primary)]">
             {p.diffReais >= 0 ? '+' : ''}{fmtBRL(p.diffReais)} ({p.diffPontosPercentuais >= 0 ? '+' : ''}{fmtNum(p.diffPontosPercentuais, 2)} p.p.)
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-slate-500 dark:text-slate-400">Razão (Mat ÷ MO):</span>
-          <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{fmtNum(p.razaoMatMo, 3)}x</span>
+          <span className="text-[var(--text-muted)]">Razão (Mat ÷ MO):</span>
+          <span className="font-mono font-semibold text-[var(--text-primary)]">{fmtNum(p.razaoMatMo, 3)}x</span>
         </div>
       </div>
     </div>
   );
 }
 
-function isColorSafeMat(mat: boolean) {
-  return mat ? COR_MATERIAL : COR_MAO_OBRA;
-}
-
 export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialVsMaoObraProps) {
   const { isDark } = useTheme();
   const ct = getChartTheme(isDark);
+  const corMatTxt = isDark ? '#36adc6' : COR_MATERIAL;
+  const corMoTxt = isDark ? '#f59e0b' : COR_MAO_OBRA;
   const [modoA, setModoA] = useState<ModoGraficoA>('pct');
   const [metricaSpread, setMetricaSpread] = useState<MetricaSpread>('vantagemPct');
 
@@ -142,7 +143,7 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
 
   if (carregando && !dados) {
     return (
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
         Calculando relação histórica Material × Mão de Obra…
       </div>
     );
@@ -150,7 +151,7 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
 
   if (!dados || dados.serie.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
         Não há registros com abertura das 4 parcelas (Material / Mão de Obra) para {dados?.estado ?? 'este filtro'}.
         {dados?.desonerado && ' Nota: no portal antigo (2013–2015) alguns meses desonerados publicam apenas o CUB total.'}
       </div>
@@ -163,105 +164,105 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
   return (
     <div className="space-y-4">
       {dados.totalMesesIgnoradosSemComposicao > 0 && (
-        <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-2 text-xs text-amber-900 dark:text-amber-300">
+        <div className="rounded-lg border border-[var(--amber-border)] bg-[var(--amber-bg)] px-4 py-2 text-xs text-[var(--amber-text)]">
           {dados.totalMesesIgnoradosSemComposicao} {dados.totalMesesIgnoradosSemComposicao === 1 ? 'mês foi omitido' : 'meses foram omitidos'} por não possuírem abertura das 4 parcelas na fonte oficial (somente CUB total).
         </div>
       )}
 
       {/* 4 Mini-KPIs da Relação */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-sm">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             Líder Atual ({fmtPeriodoCurto(liderAtual?.periodo)})
           </div>
           {liderAtual ? (
             <>
               <div
                 className="text-lg font-bold mt-1"
-                style={{ color: liderAtual.lider === 'MATERIAL' ? COR_MATERIAL : COR_MAO_OBRA }}
+                style={{ color: liderAtual.lider === 'MATERIAL' ? corMatTxt : corMoTxt }}
               >
                 {liderAtual.lider === 'MATERIAL' ? 'Material' : 'Mão de Obra'} (+{fmtNum(liderAtual.vantagemPct, 1)}%)
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
+              <div className="text-xs text-[var(--text-muted)] mt-0.5 font-mono">
                 Mat {fmtPct(liderAtual.pctMaterial)} × MO {fmtPct(liderAtual.pctMaoObra)}
               </div>
             </>
           ) : (
-            <div className="text-sm text-slate-400 mt-1">—</div>
+            <div className="text-sm text-[var(--text-muted)] mt-1">—</div>
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-sm">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             Média Histórica ({dados.serie.length} meses)
           </div>
           {resumo.mediaHistorica ? (
             <>
-              <div className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-1 font-mono">
+              <div className="text-lg font-bold text-[var(--text-primary)] mt-1 font-mono">
                 {fmtNum(resumo.mediaHistorica.pctMaterial, 1)}% × {fmtNum(resumo.mediaHistorica.pctMaoObra, 1)}%
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-xs text-[var(--text-muted)] mt-0.5">
                 {resumo.totalViradas} {resumo.totalViradas === 1 ? 'virada detectada' : 'viradas detectadas'} no período
               </div>
             </>
           ) : (
-            <div className="text-sm text-slate-400 mt-1">—</div>
+            <div className="text-sm text-[var(--text-muted)] mt-1">—</div>
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-sm">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             Maior Pico: Material &gt; MO
           </div>
           {resumo.maiorPicoMaterial ? (
             <>
-              <div className="text-lg font-bold mt-1 font-mono" style={{ color: COR_MATERIAL }}>
+              <div className="text-lg font-bold mt-1 font-mono" style={{ color: corMatTxt }}>
                 +{fmtNum(resumo.maiorPicoMaterial.vantagemPct, 1)}%
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-xs text-[var(--text-muted)] mt-0.5">
                 {fmtPeriodoCurto(resumo.maiorPicoMaterial.periodo)} · +{fmtNum(resumo.maiorPicoMaterial.diffPp, 1)} p.p.
               </div>
             </>
           ) : (
-            <div className="text-sm text-slate-400 mt-1">Nunca liderou</div>
+            <div className="text-sm text-[var(--text-muted)] mt-1">Nunca liderou</div>
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-sm">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             Maior Pico: MO &gt; Material
           </div>
           {resumo.maiorPicoMaoObra ? (
             <>
-              <div className="text-lg font-bold mt-1 font-mono" style={{ color: COR_MAO_OBRA }}>
+              <div className="text-lg font-bold mt-1 font-mono" style={{ color: corMoTxt }}>
                 +{fmtNum(resumo.maiorPicoMaoObra.vantagemPct, 1)}%
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-xs text-[var(--text-muted)] mt-0.5">
                 {fmtPeriodoCurto(resumo.maiorPicoMaoObra.periodo)} · +{fmtNum(resumo.maiorPicoMaoObra.diffPp, 1)} p.p.
               </div>
             </>
           ) : (
-            <div className="text-sm text-slate-400 mt-1">Nunca liderou</div>
+            <div className="text-sm text-[var(--text-muted)] mt-1">Nunca liderou</div>
           )}
         </div>
       </div>
 
       {/* Gráfico A — Curvas Sobrepostas com Viradas (ou 4 Parcelas Empilhadas) */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm">
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">
               {modoA === 'empilhado'
                 ? 'Composição Completa do CUB (4 Parcelas Empilhadas)'
                 : `Material × Mão de Obra com Pontos de Virada — ${dados.estado} (${dados.projeto})`}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--text-muted)]">
               {modoA === 'empilhado'
                 ? 'Distribuição percentual entre Material, Mão de Obra, Despesas Administrativas e Equipamentos.'
                 : 'Linhas verticais tracejadas marcam exatamente o mês em que a liderança se inverteu.'}
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-0.5 text-xs no-print">
+          <div className="inline-flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5 text-xs no-print">
             {([
               { id: 'pct', label: '% do CUB' },
               { id: 'brl', label: 'R$/m²' },
@@ -273,7 +274,7 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
                 onClick={() => setModoA(op.id)}
                 className={[
                   'px-2.5 py-1 rounded-md font-semibold transition-colors',
-                  modoA === op.id ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white',
+                  modoA === op.id ? 'bg-brand-600 text-white shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                 ].join(' ')}
               >
                 {op.label}
@@ -328,7 +329,7 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
                   type="monotone"
                   dataKey={modoA === 'pct' ? 'pctMaterial' : 'materiais'}
                   name="Material"
-                  stroke={COR_MATERIAL}
+                  stroke={corMatTxt}
                   strokeWidth={2.5}
                   dot={false}
                 />
@@ -336,7 +337,7 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
                   type="monotone"
                   dataKey={modoA === 'pct' ? 'pctMaoObra' : 'maoDeObra'}
                   name="Mão de Obra"
-                  stroke={COR_MAO_OBRA}
+                  stroke={corMoTxt}
                   strokeWidth={2.5}
                   dot={false}
                 />
@@ -347,15 +348,15 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
       </div>
 
       {/* Gráfico B — Predominância / Spread (Área Bicolor na Linha de Equilíbrio) */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm">
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Predominância / Spread: {spreadConfig.label}</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Área <span className="font-semibold" style={{ color: COR_MATERIAL }}>azul-petróleo</span> acima da linha indica <strong>Material maior</strong> · área <span className="font-semibold" style={{ color: COR_MAO_OBRA }}>âmbar</span> abaixo indica <strong>Mão de Obra maior</strong>.
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">Predominância / Spread: {spreadConfig.label}</h3>
+            <p className="text-xs text-[var(--text-muted)]">
+              Área <span className="font-semibold" style={{ color: corMatTxt }}>azul-petróleo</span> acima da linha indica <strong>Material maior</strong> · área <span className="font-semibold" style={{ color: corMoTxt }}>âmbar</span> abaixo indica <strong>Mão de Obra maior</strong>.
             </p>
           </div>
-          <div className="inline-flex flex-wrap rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-0.5 text-xs no-print">
+          <div className="inline-flex flex-wrap rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5 text-xs no-print">
             {([
               { id: 'vantagemPct', label: 'Vantagem (%)' },
               { id: 'diffPp', label: 'Dif. (p.p.)' },
@@ -368,7 +369,7 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
                 onClick={() => setMetricaSpread(op.id)}
                 className={[
                   'px-2.5 py-1 rounded-md font-semibold transition-colors',
-                  metricaSpread === op.id ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white',
+                  metricaSpread === op.id ? 'bg-brand-600 text-white shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                 ].join(' ')}
               >
                 {op.label}
@@ -386,8 +387,8 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
                   <stop offset={spreadConfig.offset} stopColor={COR_MAO_OBRA} stopOpacity={0.38} />
                 </linearGradient>
                 <linearGradient id="spreadSplitStroke" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset={spreadConfig.offset} stopColor={COR_MATERIAL} stopOpacity={1} />
-                  <stop offset={spreadConfig.offset} stopColor={COR_MAO_OBRA} stopOpacity={1} />
+                  <stop offset={spreadConfig.offset} stopColor={corMatTxt} stopOpacity={1} />
+                  <stop offset={spreadConfig.offset} stopColor={corMoTxt} stopOpacity={1} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} />
@@ -423,21 +424,21 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
       </div>
 
       {/* Pílulas de viradas + Tabela de Ciclos */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
-        <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] overflow-hidden shadow-sm">
+        <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Ciclos e Viradas Históricas</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Agrupamento automático dos períodos contínuos em que cada componente liderou o custo.</p>
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">Ciclos e Viradas Históricas</h3>
+            <p className="text-xs text-[var(--text-muted)]">Agrupamento automático dos períodos contínuos em que cada componente liderou o custo.</p>
           </div>
           {viradas.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {viradas.map((v) => (
                 <span
                   key={v.periodo}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
                 >
                   ↺ {fmtPeriodoCurto(v.periodo)}: {v.de === 'MATERIAL' ? 'Mat' : 'MO'} →{' '}
-                  <strong style={{ color: v.para === 'MATERIAL' ? COR_MATERIAL : COR_MAO_OBRA }}>
+                  <strong style={{ color: v.para === 'MATERIAL' ? corMatTxt : corMoTxt }}>
                     {v.para === 'MATERIAL' ? 'Mat' : 'MO'}
                   </strong>
                 </span>
@@ -448,7 +449,7 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 uppercase">
+            <thead className="bg-[var(--bg-subtle)] text-xs text-[var(--text-secondary)] uppercase">
               <tr>
                 <th className="px-4 py-2.5 text-left font-semibold">#</th>
                 <th className="px-4 py-2.5 text-left font-semibold">Período (Início → Fim)</th>
@@ -459,13 +460,13 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
                 <th className="px-4 py-2.5 text-right font-semibold">Dif. no Pico</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {ciclos.map((c) => {
                 const mat = c.lider === 'MATERIAL';
                 return (
-                  <tr key={c.numero} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                    <td className="px-4 py-2.5 font-mono text-xs text-slate-500 dark:text-slate-400">{c.numero}</td>
-                    <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-slate-100">
+                  <tr key={c.numero} className="hover:bg-[var(--bg-hover)]">
+                    <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-muted)]">{c.numero}</td>
+                    <td className="px-4 py-2.5 font-medium text-[var(--text-primary)]">
                       {fmtPeriodoCurto(c.inicioPeriodo)} → {fmtPeriodoCurto(c.fimPeriodo)}
                     </td>
                     <td className="px-4 py-2.5">
@@ -476,20 +477,20 @@ export default function AbaMaterialVsMaoObra({ dados, carregando }: AbaMaterialV
                           color: mat ? 'var(--text-brand-strong)' : 'var(--amber-text)',
                         }}
                       >
-                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: mat ? COR_MATERIAL : COR_MAO_OBRA }} />
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: mat ? corMatTxt : corMoTxt }} />
                         {mat ? 'Material' : 'Mão de Obra'}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-slate-700 dark:text-slate-300">
+                    <td className="px-4 py-2.5 text-right font-mono text-[var(--text-secondary)]">
                       {c.duracaoMeses} {c.duracaoMeses === 1 ? 'mês' : 'meses'}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-800 dark:text-slate-200">
+                    <td className="px-4 py-2.5 text-right font-mono font-semibold text-[var(--text-primary)]">
                       +{fmtNum(c.vantagemMediaPct, 2)}%
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold" style={{ color: mat ? COR_MATERIAL : COR_MAO_OBRA }}>
-                      +{fmtNum(c.picoVantagemPct, 2)}% <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400">({fmtPeriodoCurto(c.picoPeriodo)})</span>
+                    <td className="px-4 py-2.5 text-right font-mono font-bold" style={{ color: mat ? corMatTxt : corMoTxt }}>
+                      +{fmtNum(c.picoVantagemPct, 2)}% <span className="text-[11px] font-normal text-[var(--text-muted)]">({fmtPeriodoCurto(c.picoPeriodo)})</span>
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs text-slate-600 dark:text-slate-400">
+                    <td className="px-4 py-2.5 text-right font-mono text-xs text-[var(--text-muted)]">
                       {fmtBRL(c.picoDiffReais)} · {fmtNum(c.picoDiffPp, 2)} p.p.
                     </td>
                   </tr>

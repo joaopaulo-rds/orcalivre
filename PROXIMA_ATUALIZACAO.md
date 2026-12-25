@@ -6,7 +6,7 @@
 >
 > **Regra de progresso:** Ao concluir cada etapa, a IA deve marcar os checkboxes `- [x]` correspondentes neste arquivo, validar build/testes conforme os critérios de aceite da etapa e deixar o aplicativo 100% funcional antes de encerrar.
 >
-> **Versão atual concluída:** `v1.2.0` · **Base CUB:** `dados-cub` publicada (22 UFs, 2008–2026) · **Última manutenção:** `a7cc85d` · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
+> **Versão atual concluída:** `v1.2.1` · **Base CUB:** `dados-cub` publicada (22 UFs, 2008–2026) · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
 
 ---
 
@@ -29,6 +29,12 @@
 
 ### Pós-Release `v1.2.0` — Base Nacional CUB & Releases (Concluída ✅)
 - [x] **Manutenção Pós-`v1.2.0`** — Correção dos parsers CUB (`PB`/`PI`/`RJ`/`SC` e item `10` isolado em `BA`/`PE`/`SC`), coleta histórica nacional completa (22 UFs, `2008–2026`), publicação da Release `dados-cub`, criação do `CHANGELOG.md`, atualização das 4 Releases no GitHub e automação de notas de release no CI
+
+### Atualização `v1.2.1` (1 Etapa — Concluída ✅)
+- [x] **Etapa 12 (`v1.2.1`)** — Padronização do Modo Dark no `Histórico CUB` e Varredura Completa de Contraste / Textos Ilegíveis em Todas as Páginas
+
+### Release Futura — `v1.3.0` (1 Etapa Planejada)
+- [ ] **Etapa 13 (`v1.3.0`)** — Integração com IAs via Servidor MCP Local (Criar e Analisar Orçamentos por Conversa + Live Sync em Tempo Real + Configuração 1-Clique + Documentação no GitHub)
 
 ---
 
@@ -727,3 +733,125 @@
 - [x] Criado `CHANGELOG.md` na raiz do repositório documentando `v1.0.0`, `v1.1.0` e `v1.2.0` em português.
 - [x] Atualizados os títulos e descrições das 4 Releases no GitHub (`v1.0.0`, `v1.1.0`, `v1.2.0` e guia didático 1-clique na `dados-cub` esclarecendo que o usuário **não precisa** baixar os 41 arquivos manualmente).
 - [x] Atualizado `.github/workflows/release.yml` (`fetch-depth: 0` + extração automática da seção correspondente do `CHANGELOG.md` com fallback automático por commits via `body_path: release_notes.md`) e o texto padrão de criação em `.github/workflows/atualizar-cub-mensal.yml`.
+
+---
+
+## ETAPA 12 (`v1.2.1`) — Padronização do Modo Dark no `Histórico CUB` e Varredura Geral de Contraste 🌙🔧
+
+> **Objetivo:** Alinhar 100% do Modo Dark da página **Histórico CUB & Materiais** (`/cub-historico`) ao padrão visual oficial das demais páginas do OrçaLivre, corrigir o banner de erro ilegível e eliminar todos os textos ilegíveis, cores fixas hardcoded e alertas de baixo contraste encontrados na varredura completa do aplicativo no Modo Dark.
+
+### 12.1 Padronização Completa do Modo Dark em `Histórico CUB & Materiais`
+- [x] **Corrigir fundo claro travado na página (`frontend/src/pages/HistoricoCubPage.tsx:311`):**
+  - Substituir `bg-slate-100` (sem classe `dark:`) no container raiz (`<div className="flex flex-col flex-1 min-h-full bg-slate-100">`) por `bg-[var(--bg-app)]` (ou `bg-slate-100 dark:bg-[#0b1120]`), eliminando o fundo cinza-claro que ficava atrás dos cards escuros no Modo Dark.
+- [x] **Alinhar superfícies, bordas e cards ao padrão oficial de tokens (`index.css`) em toda a página e nas 6 abas:**
+  - Arquivos: `frontend/src/pages/HistoricoCubPage.tsx` e todos os subcomponentes em `frontend/src/components/cub-historico/` (`AbaEvolucaoCub.tsx`, `AbaInflacaoMatriz.tsx`, `AbaMaterialVsMaoObra.tsx`, `AbaInsumosCub.tsx`, `AbaRankingEstadual.tsx`, `AbaReajusteCub.tsx`).
+  - Trocar as superfícies destoantes (`dark:bg-slate-900` `#0f172a` / `dark:border-slate-700`) pelos **tokens semânticos oficiais** usados nas outras páginas (`bg-[var(--bg-surface)]` `#111827`, `bg-[var(--bg-subtle)]` `#162032`, `bg-[var(--bg-elevated)]` `#1e293b`, `border-[var(--border-color)]` `#243044`, `text-[var(--text-primary)]`, `text-[var(--text-secondary)]`, `text-[var(--text-muted)]`), incluindo o card de onboarding, barra de filtros, dropdown de estados, KPIs, abas, tabelas e botões secundários.
+- [x] **Corrigir banner de erro ilegível (`HistoricoCubPage.tsx:386` e `AbaReajusteCub.tsx:240`):**
+  - Substituir `bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400` por estilo de alto contraste baseado nos tokens `--red-bg`, `--red-border` e `--red-text` (ou fundo escuro opaco + texto claro `#fecaca` / `dark:text-red-200` no Modo Dark), garantindo leitura imediata e nítida.
+- [x] **Ajustar cor de série escura em gráficos (`frontend/src/components/cub-historico/cubHistoricoUtils.ts:25`):**
+  - Na paleta `CORES_SERIES`, a 4ª cor (`#025a6e`) fica muito escura sobre fundo dark `#111827`; adaptar para uma tonalidade mais luminosa no Modo Dark (ex.: `#36adc6` / `#22d3ee`) mantendo contraste alto nas curvas multi-estado/multi-insumo.
+
+### 12.2 Correção Global dos Tokens de Alerta/Erro no Modo Dark (`frontend/src/index.css`)
+- [x] Reforçar o contraste dos tokens semânticos de alerta em `html.dark` (`--red-bg`, `--red-text`, `--red-border`, `--amber-*`, `--green-*`):
+  - Elevar `--red-bg` para fundo mais legível (ex.: `rgba(153, 27, 27, 0.42)` ou `#3b1116`) e `--red-text` de `#f87171` para `#fecaca` (contraste WCAG AA/AAA garantido sobre fundo escuro).
+  - Conferir que todos os banners/alertas de erro, sucesso e aviso do app usem contraste alto tanto no Claro quanto no Escuro.
+
+### 12.3 Varredura Completa nas Demais Páginas — Correção de Textos Ilegíveis e Cores Hardcoded
+- [x] **`frontend/src/pages/MedicoesPage.tsx` (textos pretos invisíveis no Modo Dark):**
+  - `L676`: `"Nenhum orçamento cadastrado"` (`color: '#0f172a'`) → usar `var(--text-primary)` (e `L677` `#64748b` → `var(--text-muted)`).
+  - `L693`: `"Nenhuma medição registrada para esta obra"` (`color: '#0f172a'`) → usar `var(--text-primary)`.
+  - `L1059`: texto do modal de confirmação de exclusão (`color: '#334155'`) → usar `var(--text-secondary)`.
+  - `L838`: botão Excluir (`color: '#dc2626'`) → usar `var(--red-text)`.
+- [x] **`frontend/src/pages/OrcamentosPage.tsx` (modal ilegível e alerta claro vazando no Modo Dark):**
+  - `L825`: texto do modal de confirmação de exclusão de estimativa CUB (`color: '#334155'`) → usar `var(--text-secondary)`.
+  - `L570`: banner de erro com `background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626'` hardcoded → migrar para `var(--red-bg)`, `var(--red-border)` e `var(--red-text)`.
+  - `L298`: alerta `dark:bg-red-950/40 dark:text-red-400` → reforçar contraste usando tokens `--red-*` (ou `dark:bg-red-950/80 dark:text-red-200`).
+- [x] **`frontend/src/pages/OrcamentoPage.tsx` (textos escuros, badge claro e botão azul hardcoded):**
+  - `L1300–1301`: rodapé do modal de edição de item (`borderTop: '1px solid #e2e8f0'`, `color: '#475569'`) → usar `var(--border-color)` e `var(--text-secondary)`.
+  - `L1305`: erro inline (`color: '#dc2626'`) → usar `var(--red-text)`.
+  - `L2224`: estado `"Orçamento vazio"` (`color: '#475569'`) → usar `var(--text-secondary)`.
+  - `L2184–2185`: botão de preview de atualização SINAPI (`background: '#eff6ff', color: '#1d4ed8'`) → migrar para `var(--bg-brand-soft)` e `var(--text-brand-strong)`.
+  - `L2265`: badge `PRÓPRIA` (`background: '#dcfce7', color: '#166534', border: '1px solid #bbf7d0'`) → migrar para `var(--green-bg)`, `var(--green-text)` e `var(--green-border)`.
+- [x] **`frontend/src/pages/Cronograma.tsx` (blocos claros vazando nos modais em Modo Dark):**
+  - `L1242` e `L1447`: caixas com `background: '#e8f7fa', border: '1px solid #d0eef4'` hardcoded → migrar para `var(--bg-brand-soft)` e `var(--info-border)`, revisando contraste dos textos internos.
+- [x] **`frontend/src/pages/BasePropria.tsx` e `frontend/src/components/orcamento/ModalImportarOrcamento.tsx`:**
+  - `BasePropria.tsx:513` e `ModalImportarOrcamento.tsx:387`: `color: '#dc2626'` hardcoded → usar `var(--red-text)`.
+- [x] **Revisão de textos apagados (`dark:text-slate-500` / `dark:text-slate-600`) e alertas translúcidos de erro (`dark:bg-red-950/40 dark:text-red-400`) em páginas Tailwind:**
+  - `frontend/src/pages/AdminConvitesPage.tsx` (`L37, L38, L208, L315, L359`): reforçar contraste de alertas/badges de erro (`dark:text-red-200` / `dark:text-red-300`) e textos apagados (`dark:text-slate-400`).
+  - `frontend/src/pages/AdminCub.tsx` (`L170, L465, L613, L833, L1054`), `frontend/src/pages/CalculadoraCubPage.tsx` (`L76, L90`), `frontend/src/components/calculadora/` (`EtapaCliente.tsx`, `EtapaDimensoes.tsx`, `EtapaProjetoPadrao.tsx`, `EtapaResultado.tsx`) e `frontend/src/pages/Sinapi.tsx` (`L170, L171, L179, L331`): elevar textos de apoio/dicas/estados inativos de `dark:text-slate-500`/`dark:text-slate-600` para no mínimo `dark:text-slate-400` (`#94a3b8`) garantindo contraste confortável.
+  - Conferência visual rápida em **todas as 17 telas + modais** no Modo Dark (e confirmar que `.relatorio-papel-a4` permanece 100% branco nos relatórios).
+
+### 12.4 Critérios de Aceite e Publicação da `v1.2.1`
+- [x] No Modo Dark, `HistoricoCubPage` tem exatamente o mesmo fundo (`#0b1120`), cards (`#111827`), bordas (`#243044`) e tipografia das demais páginas, e qualquer mensagem de erro fica perfeitamente nítida.
+- [x] Nenhum texto preto/escuro hardcoded sobre fundo escuro em `MedicoesPage`, `OrcamentosPage`, `OrcamentoPage`, `Cronograma`, `BasePropria`, `AdminCub`, `AdminConvitesPage`, `CalculadoraCubPage` ou `Sinapi`.
+- [x] `npx tsc --noEmit`, `npm run build` (`frontend/`) e `npm test` (`backend/` e `importers/`) com 0 erros; atualizar `CHANGELOG.md` (`[1.2.1]`), atualizar `"version": "1.2.1"` nos `package.json`, criar tag `v1.2.1` e publicar.
+
+---
+
+## ETAPA 13 (`v1.3.0`) — Integração com IAs via Servidor MCP Local (Criar Orçamentos por Conversa) 🤖
+
+> **Objetivo:** Permitir que o usuário conecte o **OrçaLivre** à IA que já utiliza (**Claude Desktop, Antigravity, Cursor, VS Code Copilot, ChatGPT/clientes MCP**) com **custo R\$ 0 para o projeto** e **privacidade 100% local**, possibilitando criar orçamentos completos, pesquisar composições SINAPI/Base Própria, gerar cronogramas e analisar Curva ABC e Histórico CUB por conversa — vendo tudo atualizar **ao vivo na tela do OrçaLivre** sem precisar sair da página nem apertar F5.
+
+### 13.1 Camada Compartilhada de Domínio + SQLite WAL (`backend/`)
+- [ ] **Habilitar SQLite WAL Mode (`backend/lib/prisma.js`):** no modo SQLite, garantir `PRAGMA journal_mode = WAL;` e `PRAGMA busy_timeout = 5000;` na inicialização, permitindo leitura e escrita concorrentes seguras quando o servidor MCP e a janela do OrçaLivre estiverem abertos ao mesmo tempo.
+- [ ] **Extrair / compartilhar serviços de domínio (`backend/services/`):** reutilizar a mesma lógica de negócio das rotas Express sem duplicar regras (criação de orçamento com numeração sequencial `AAAA-NNNN` e estrutura `PCI Caixa` / `Livre`, inserção de itens respeitando rigorosamente a árvore `Nível 1 Capítulo → Nível 2 Grupo → Nível 3 Item` + `recalcularTotais`, busca SINAPI com fallback SP, cálculo de BDI TCU, criação de composição `BP-XXXX`, geração automática de cronograma, Curva ABC e consultas de Histórico CUB/Insumos).
+
+### 13.2 Servidor MCP Oficial (`mcp-server/` usando `@modelcontextprotocol/sdk`, transporte `stdio`)
+- [ ] **Execução sem precisar instalar Node.js no PC do usuário (Modo Desktop):**
+  - Empacotar `mcp-server/` dentro de `extraResources` em `desktop/electron-builder.yml` e `desktop/scripts/prepare.js`.
+  - No Windows/Desktop, o comando MCP gerado para os clientes de IA invoca o próprio `OrçaLivre.exe` com variável de ambiente `ELECTRON_RUN_AS_NODE=1` apontando para `resources/mcp-server/index.js` — **zero dependência de Node.js instalado no computador do usuário!**
+  - **Modo Desktop (padrão):** detecta automaticamente `%APPDATA%\OrcaLivre\orcalivre.db` (ou `ORCALIVRE_DB_PATH`). Funciona mesmo quando o aplicativo OrçaLivre está fechado.
+  - **Modo Servidor (opcional):** aceita `ORCALIVRE_API_URL` + `ORCALIVRE_API_TOKEN` para operar sobre uma instância Docker/PostgreSQL multi-tenant autenticada.
+- [ ] **Catálogo de Tools de Alto Nível (nunca SQL cru!) — ~16 ferramentas validadas:**
+  - **Leitura & Análise (sempre disponíveis):**
+    - `listar_clientes` / `buscar_clientes`
+    - `listar_orcamentos` (com filtro por cliente/status) e `obter_orcamento` (retorna metadados, BDI, capítulos, itens e totais)
+    - `buscar_sinapi` (busca composições e insumos por palavras-chave, UF, desoneração e filtro "não contém")
+    - `detalhar_composicao_sinapi` (composição analítica com fallback SP)
+    - `listar_base_propria` / `detalhar_base_propria`
+    - `obter_curva_abc_e_resumo` (Curva ABC do orçamento, Curva ABC dos materiais, Material × Mão de Obra)
+    - `consultar_historico_cub` (evolução, composição Material × MO e ranking estadual)
+    - `consultar_historico_insumos_cub` (série histórica e inflação dos 29 insumos do Lote Básico NBR 12721)
+  - **Criação & Edição Validada (desativadas quando `ORCALIVRE_MCP_READONLY=true`):**
+    - `criar_cliente`
+    - `criar_orcamento` (`PCI Caixa` ou `Livre`, UF, desoneração, área m², endereço, BDI simples ou TCU)
+    - `adicionar_capitulo`
+    - `adicionar_itens_em_lote` *(essencial para a IA inserir dezenas de serviços em poucas chamadas, resolvendo automaticamente o preço oficial da UF/desoneração no SINAPI ou na Base Própria, criando/reaproveitando o grupo nível 2 e recalculando totais em transação)*
+    - `atualizar_item_orcamento` (quantidade, descrição ou preço manual)
+    - `remover_item_orcamento` (apenas item individual, com recálculo automático)
+    - `atualizar_bdi_orcamento` (percentual simples ou fórmula TCU completa com `bdiDetalhesJson`)
+    - `criar_composicao_base_propria` (com código `BP-XXXX` automático e lista de insumos/coeficientes)
+    - `gerar_cronograma_automatico` (com data de início e jornada diária)
+- [ ] **Travas de Segurança e Regras Embutidas (MCP Instructions / Prompts):**
+  - **Proibição de exclusões destrutivas em massa:** o servidor MCP **NUNCA** expõe `excluir_orcamento`, `excluir_cliente`, `excluir_medicao` nem `restaurar_backup`.
+  - **Modo Somente Leitura (`ORCALIVRE_MCP_READONLY=true`):** bloqueia qualquer tool de escrita quando o usuário quiser usar a IA apenas para análises.
+  - **Regras embutidas nas instruções/descriptions das tools:** orientam a IA a **sempre pesquisar códigos reais via `buscar_sinapi` ou `listar_base_propria` antes de chamar `adicionar_itens_em_lote`**, proibindo inventar códigos SINAPI ou preços fictícios sem avisar explicitamente o usuário (e marcando como `MANUAL` caso o usuário peça preço estimado).
+
+### 13.3 Atualização Automática em Tempo Real na Tela (Live Sync — Sem Apertar F5!)
+- [ ] **Sinalização leve MCP → Backend → Frontend:**
+  - Sempre que uma tool de escrita do MCP concluir uma operação no SQLite, grava um arquivo-sinal minúsculo `%APPDATA%\OrcaLivre\.mcp-sync.json` com `{ timestamp, entidade, orcamentoId, acao, resumo }`.
+  - Em `backend/server.js` (modo Desktop): observar mudanças em `.mcp-sync.json` (com `fs.watch` + debounce de 150ms) e emitir eventos via **SSE** em `GET /api/config/eventos-sync`.
+  - No Frontend (hook global `useMcpLiveSync` montado no `AppShell.tsx` / `OrcamentoPage.tsx`): escuta o `EventSource`, invalida automaticamente as queries do React Query afetadas (`['orcamentos']`, `['orcamento', id]`, `['clientes']`, `['base-propria']`, `['cronograma']`, `['dashboard']`) e exibe um toast discreto (*"Orçamento atualizado via IA (MCP)"*).
+  - Manter também `refetchOnWindowFocus: true` nas queries principais como segunda camada caso o usuário esteja alternando entre janelas.
+
+### 13.4 Tela de Configuração 1-Clique no OrçaLivre (`MinhaContaPage.tsx` + `desktop/preload.js`)
+- [ ] Novo card/seção **`Integração com IAs (MCP)`** em **Minha Conta** (no modo Desktop):
+  - Explicação clara em português simples de como conectar ao **Claude Desktop**, **Antigravity**, **Cursor** e **VS Code**.
+  - Switch **`Permitir que a IA crie e edite orçamentos`** vs **`Modo somente leitura (apenas consultas e análises)`** (salvo em `desktop-settings.json` e refletido automaticamente no JSON de configuração).
+  - Visualizador do JSON pronto já preenchido com o caminho real do executável e do `mcp-server/index.js` no PC do usuário + botão **`Copiar configuração MCP`**.
+  - Botão **`Configurar automaticamente no Claude Desktop`** (via IPC seguro em `desktop/main.js` + `preload.js`): lê/cria `%APPDATA%\Claude\claude_desktop_config.json`, faz backup `.bak` do arquivo anterior se existir e adiciona/atualiza apenas a chave `mcpServers.orcalivre` sem alterar nenhum outro servidor MCP configurado pelo usuário.
+  - Botão **`Testar conexão MCP`** (executa um handshake rápido `initialize` + `tools/list` para confirmar que está 100% operacional).
+
+### 13.5 Documentação no GitHub (`README.md`, `CHANGELOG.md` e Release `v1.3.0`)
+- [ ] **Nova seção no `README.md`:** *"🤖 Integração com IAs via MCP (Crie Orçamentos por Conversa)"*, explicando o funcionamento 100% local e gratuito, o passo a passo de configuração em 1 clique, as travas de segurança e **exemplos prontos de comandos em português para o usuário copiar e testar**:
+  - *"Crie um orçamento para o cliente João Silva, casa térrea de 120 m² em GO, estrutura PCI Caixa, sem desoneração e BDI TCU padrão."*
+  - *"Pesquise na base SINAPI serviços de fundação em estaca escavada e alvenaria de bloco cerâmico 9×19×19, e adicione com as quantidades X e Y nos capítulos certos."*
+  - *"Monte uma composição própria na minha Base Própria para muro de arrimo usando esses insumos do SINAPI e insira no orçamento."*
+  - *"Gere o cronograma automático começando em 01/03/2027 e me diga qual é o mês de maior desembolso."*
+  - *"Analise a Curva ABC de Materiais deste orçamento e me diga os 5 insumos que mais pesam no custo, comparando com a inflação deles no Histórico CUB."*
+- [ ] **Atualizar `CHANGELOG.md` (`[1.3.0]`):** incluir descrição didática + os mesmos exemplos de uso para que `.github/workflows/release.yml` publique automaticamente essas notas completas na **Release `v1.3.0` do GitHub**.
+
+### 13.6 Critérios de Aceite e Publicação da `v1.3.0`
+- [ ] Testes automatizados do `mcp-server/` validando handshake MCP (`tools/list`), fluxo completo de criar cliente → criar orçamento PCI → buscar SINAPI → `adicionar_itens_em_lote` → atualizar BDI TCU → gerar cronograma → consultar Curva ABC e Histórico CUB, além de validar que `ORCALIVRE_MCP_READONLY=true` bloqueia escritas e que nenhuma tool destrutiva de orçamento/cliente existe.
+- [ ] Teste real no Windows com o aplicativo aberto lado a lado: executar escrita via MCP e confirmar atualização **ao vivo** na tela do OrçaLivre sem recarregar manualmente.
+- [ ] `npx tsc --noEmit`, `npm run build`, `npm test` (`backend/`, `importers/` e `mcp-server/`) com 0 erros; empacotar e validar `OrcaLivre-Setup-1.3.0.exe` (incluindo botão `Configurar automaticamente no Claude Desktop`), atualizar `CHANGELOG.md` e `README.md`, atualizar `"version": "1.3.0"`, criar tag `v1.3.0` e publicar.

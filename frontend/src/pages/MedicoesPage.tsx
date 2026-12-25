@@ -673,8 +673,8 @@ export default function MedicoesPage() {
           <div className="med-empty">Carregando orçamentos…</div>
         ) : orcamentos.length === 0 ? (
           <div className="med-empty-card">
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#0f172a' }}>Nenhum orçamento cadastrado</div>
-            <div style={{ fontSize: 13, color: '#64748b' }}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>Nenhum orçamento cadastrado</div>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
               Crie um orçamento com capítulos e itens para iniciar o controle de medições da obra.
             </div>
             <button className="btn btn-primary btn-sm" onClick={() => navigate('/orcamentos')}>
@@ -686,14 +686,14 @@ export default function MedicoesPage() {
             {/* Faixa de Medições do Orçamento */}
             <div className="med-strip-wrap">
               {loadingLista ? (
-                <div style={{ fontSize: 13, color: '#64748b' }}>Carregando medições…</div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Carregando medições…</div>
               ) : medicoes.length === 0 ? (
                 <div className="med-empty-strip">
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
                       Nenhuma medição registrada para esta obra
                     </div>
-                    <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2 }}>
+                    <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>
                       Crie a 1ª Medição para lançar os serviços executados e emitir o Boletim em PDF ou Excel.
                     </div>
                   </div>
@@ -835,7 +835,7 @@ export default function MedicoesPage() {
                         {detalhe.ehUltima && (
                           <button
                             className="btn btn-ghost btn-sm"
-                            style={{ color: '#dc2626' }}
+                            style={{ color: 'var(--red-text)' }}
                             onClick={() => setModalExcluirOpen(true)}
                           >
                             Excluir
@@ -879,7 +879,7 @@ export default function MedicoesPage() {
                       <tbody>
                         {capitulosFiltrados.length === 0 ? (
                           <tr>
-                            <td colSpan={7} style={{ textAlign: 'center', padding: 32, color: '#64748b' }}>
+                            <td colSpan={7} style={{ textAlign: 'center', padding: 32, color: 'var(--text-muted)' }}>
                               Nenhum item encontrado para o filtro aplicado.
                             </td>
                           </tr>
@@ -1056,7 +1056,7 @@ export default function MedicoesPage() {
               <button className="med-modal-close" onClick={() => setModalExcluirOpen(false)}>✕</button>
             </div>
             <div className="med-modal-body">
-              <p style={{ fontSize: 13, color: '#334155', lineHeight: 1.5 }}>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                 Tem certeza que deseja excluir a medição <strong>{detalhe.medicao.descricao}</strong> e todos os lançamentos salvos nela?
               </p>
             </div>

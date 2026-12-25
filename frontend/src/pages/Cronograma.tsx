@@ -1239,13 +1239,13 @@ export default function CronogramaPage() {
 
             {/* Aviso informativo */}
             <div style={{
-              background: '#e8f7fa', border: '1px solid #d0eef4',
+              background: 'var(--info-bg)', border: '1px solid var(--info-border)',
               borderRadius: 10, padding: '14px 16px', marginBottom: 20
             }}>
-              <div style={{ color: '#0588A6', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+              <div style={{ color: 'var(--text-brand)', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
                 ℹ️ Como funciona o reagendamento
               </div>
-              <div style={{ color: '#4b5563', fontSize: 13, lineHeight: 1.6 }}>
+              <div style={{ color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.6 }}>
                 Ao confirmar a nova data, <strong>todas as tarefas do cronograma serão deslocadas automaticamente</strong> pelo mesmo número de dias de diferença.
                 <br /><br />
                 As <strong>relações de predecessoras e as durações</strong> de cada tarefa serão mantidas intactas — apenas as datas de início e fim serão ajustadas.
@@ -1254,7 +1254,7 @@ export default function CronogramaPage() {
 
             {/* Campo de data */}
             <div style={{ marginBottom: 20 }}>
-              <label style={{ color: '#374151', fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+              <label style={{ color: 'var(--text-secondary)', fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 6 }}>
                 Nova data de início da obra
               </label>
               <input
@@ -1263,8 +1263,8 @@ export default function CronogramaPage() {
                 onChange={e => setNovaDataInicio(e.target.value)}
                 style={{
                   width: '100%', padding: '10px 12px', borderRadius: 8,
-                  border: '1.5px solid #d1d5db', fontSize: 15,
-                  color: '#013a47', boxSizing: 'border-box'
+                  border: '1.5px solid var(--input-border)', fontSize: 15,
+                  background: 'var(--input-bg)', color: 'var(--input-text)', boxSizing: 'border-box'
                 }}
               />
             </div>
@@ -1315,7 +1315,7 @@ export default function CronogramaPage() {
 
             {/* Barra de busca */}
             <div style={{ marginBottom: 12 }}>
-              <div style={{ color: '#374151', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+              <div style={{ color: 'var(--text-secondary)', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
                 Buscar tarefa predecessora
               </div>
               <input
@@ -1326,8 +1326,8 @@ export default function CronogramaPage() {
                 autoFocus
                 style={{
                   width: '100%', padding: '9px 12px', borderRadius: 8,
-                  border: '1.5px solid #d1d5db', fontSize: 14, outline: 'none',
-                  boxSizing: 'border-box', color: '#013a47',
+                  border: '1.5px solid var(--input-border)', fontSize: 14, outline: 'none',
+                  boxSizing: 'border-box', background: 'var(--input-bg)', color: 'var(--input-text)',
                   fontFamily: 'inherit'
                 }}
               />
@@ -1350,7 +1350,7 @@ export default function CronogramaPage() {
 
                 if (!busca) {
                   return (
-                    <div style={{ color: '#9ca3af', textAlign: 'center', padding: '24px 0', fontSize: 13 }}>
+                    <div style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '24px 0', fontSize: 13 }}>
                       Digite o número ou nome da tarefa para buscar
                     </div>
                   );
@@ -1358,7 +1358,7 @@ export default function CronogramaPage() {
 
                 if (tarefasFiltradas.length === 0) {
                   return (
-                    <div style={{ color: '#9ca3af', textAlign: 'center', padding: '24px 0', fontSize: 13 }}>
+                    <div style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '24px 0', fontSize: 13 }}>
                       Nenhuma tarefa encontrada
                     </div>
                   );
@@ -1371,8 +1371,8 @@ export default function CronogramaPage() {
                       return (
                         <div key={t._key} style={{
                           padding: '10px 12px', borderRadius: 8, marginBottom: 6, cursor: 'pointer',
-                          background: sel ? '#e8f7fa' : '#f9fafb',
-                          border: `1.5px solid ${sel ? '#0588A6' : '#e5e7eb'}`,
+                          background: sel ? 'var(--bg-brand-soft)' : 'var(--bg-subtle)',
+                          border: `1.5px solid ${sel ? '#0588A6' : 'var(--border-color)'}`,
                         }} onClick={() => {
                           if (!sel) {
                             setPredSelecionadas(prev => ({ ...prev, [t.numeroDisplay]: { tipo: 'TI', lag: 0 } }));
@@ -1390,14 +1390,14 @@ export default function CronogramaPage() {
                                 }
                               }}
                             />
-                            <span style={{ color: '#0588A6', fontWeight: 700, fontSize: 13, minWidth: 32 }}>{t.numeroDisplay}</span>
-                            <span style={{ color: '#374151', fontSize: 13 }}>
+                            <span style={{ color: 'var(--text-brand)', fontWeight: 700, fontSize: 13, minWidth: 32 }}>{t.numeroDisplay}</span>
+                            <span style={{ color: 'var(--text-primary)', fontSize: 13 }}>
                               {t.nome.length > 55 ? t.nome.slice(0, 55) + '…' : t.nome}
                             </span>
                           </div>
                           {sel && (
                             <div style={{ paddingLeft: 30 }}>
-                              <div style={{ color: '#6b7280', fontSize: 11, fontWeight: 600, marginBottom: 6, textTransform: 'uppercase' }}>Tipo de relação</div>
+                              <div style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 600, marginBottom: 6, textTransform: 'uppercase' }}>Tipo de relação</div>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 10 }}>
                                 {[
                                   { value: 'TI', label: 'Término → Início (TI)' },
@@ -1405,7 +1405,7 @@ export default function CronogramaPage() {
                                   { value: 'TT', label: 'Término → Término (TT)' },
                                   { value: 'IT', label: 'Início → Término (IT)' },
                                 ].map(op => (
-                                  <label key={op.value} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: '#374151' }}>
+                                  <label key={op.value} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: 'var(--text-secondary)' }}>
                                     <input
                                       type="radio"
                                       name={`tipo-${t.numeroDisplay}`}
@@ -1419,18 +1419,18 @@ export default function CronogramaPage() {
                                 ))}
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span style={{ color: '#6b7280', fontSize: 12 }}>Defasagem:</span>
+                                <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>Defasagem:</span>
                                 <input
                                   type="number"
                                   value={sel.lag}
                                   onChange={e => setPredSelecionadas(prev => ({ ...prev, [t.numeroDisplay]: { ...prev[t.numeroDisplay], lag: parseInt(e.target.value) || 0 } }))}
                                   style={{
                                     width: 60, padding: '4px 8px', borderRadius: 6,
-                                    border: '1.5px solid #d1d5db', fontSize: 13, textAlign: 'center',
-                                    color: '#013a47'
+                                    border: '1.5px solid var(--input-border)', fontSize: 13, textAlign: 'center',
+                                    background: 'var(--input-bg)', color: 'var(--input-text)'
                                   }}
                                 />
-                                <span style={{ color: '#6b7280', fontSize: 12 }}>dias (negativo = antecipação)</span>
+                                <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>dias (negativo = antecipação)</span>
                               </div>
                             </div>
                           )}
@@ -1444,19 +1444,19 @@ export default function CronogramaPage() {
 
             {/* Resumo das predecessoras selecionadas */}
             {Object.keys(predSelecionadas).length > 0 && (
-              <div style={{ background: '#e8f7fa', border: '1px solid #d0eef4', borderRadius: 8, padding: '8px 12px', marginBottom: 16 }}>
-                <div style={{ color: '#0588A6', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Predecessoras selecionadas</div>
+              <div style={{ background: 'var(--bg-brand-soft)', border: '1px solid var(--info-border)', borderRadius: 8, padding: '8px 12px', marginBottom: 16 }}>
+                <div style={{ color: 'var(--text-brand)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Predecessoras selecionadas</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {Object.entries(predSelecionadas).map(([num, { tipo, lag }]) => {
                     const lagStr = lag !== 0 ? `${lag > 0 ? '+' : ''}${lag}d` : '';
                     return (
                       <span key={num} style={{
-                        background: '#d0eef4', color: '#037a96', borderRadius: 99,
+                        background: 'var(--bg-brand-soft-hover)', color: 'var(--text-brand-strong)', borderRadius: 99,
                         padding: '2px 10px', fontSize: 15, fontWeight: 600
                       }}>
                         {num}{tipo}{lagStr}
                         <button onClick={() => setPredSelecionadas(prev => { const n = { ...prev }; delete n[num]; return n; })}
-                          style={{ background: 'none', border: 'none', color: '#0588A6', cursor: 'pointer', marginLeft: 4, fontSize: 13, padding: 0 }}>×</button>
+                          style={{ background: 'none', border: 'none', color: 'var(--text-brand-strong)', cursor: 'pointer', marginLeft: 4, fontSize: 13, padding: 0 }}>×</button>
                       </span>
                     );
                   })}

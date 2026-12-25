@@ -167,8 +167,8 @@ function ModalDetalhe({ codigo, uf, desonerado, onFechar }: ModalDetalheProps) {
                               <span className="text-slate-500 dark:text-slate-400 font-medium">
                                 R$ {Number(precosItens[item.itemCodigo].preco).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </span>
-                            ) : <span className="text-slate-300 dark:text-slate-600">—</span>
-                          ) : <span className="text-slate-300 dark:text-slate-600 text-xs">...</span>}
+                            ) : <span className="text-slate-400 dark:text-slate-400">—</span>
+                          ) : <span className="text-slate-400 dark:text-slate-400 text-xs">...</span>}
                         </td>
                         <td className="py-2 text-right text-sm">
                           {precosItens[item.itemCodigo]?.preco && item.coeficiente ? (
@@ -176,7 +176,7 @@ function ModalDetalhe({ codigo, uf, desonerado, onFechar }: ModalDetalheProps) {
                               R$ {(Number(precosItens[item.itemCodigo].preco) * Number(item.coeficiente)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               {precosItens[item.itemCodigo].fallback && <BadgeFallbackSP />}
                             </span>
-                          ) : <span className="text-slate-300 dark:text-slate-600">—</span>}
+                          ) : <span className="text-slate-400 dark:text-slate-400">—</span>}
                         </td>
                       </tr>
                     ))}
@@ -328,7 +328,7 @@ export default function Sinapi() {
         <div className="topbar-actions">
           <div className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1 flex items-center gap-2 whitespace-nowrap">
             <span className="font-semibold text-slate-700 dark:text-slate-200">{NOMES_UFS[uf]}</span>
-            <span className="text-slate-300 dark:text-slate-600">·</span>
+            <span className="text-slate-400 dark:text-slate-400">·</span>
             <span className="text-slate-500 dark:text-slate-400">{desonerado ? 'Com desoneração' : 'Sem desoneração'}</span>
           </div>
         </div>

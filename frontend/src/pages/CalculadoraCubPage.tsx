@@ -73,7 +73,7 @@ function BarraProgresso({ etapaAtual }: { etapaAtual: number }) {
                     ? 'bg-brand-600 border-brand-600 text-white'
                     : ativa
                       ? 'bg-white dark:bg-slate-900 border-brand-600 dark:border-brand-400 text-brand-600 dark:text-brand-400'
-                      : 'bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700 text-gray-400 dark:text-slate-500',
+                      : 'bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700 text-gray-500 dark:text-slate-400',
                 ].join(' ')}
               >
                 {concluida ? (
@@ -87,7 +87,7 @@ function BarraProgresso({ etapaAtual }: { etapaAtual: number }) {
               <span
                 className={[
                   'text-[10px] text-center leading-tight font-medium',
-                  ativa ? 'text-brand-600 dark:text-brand-400' : concluida ? 'text-brand-500 dark:text-brand-400' : 'text-gray-400 dark:text-slate-500',
+                  ativa ? 'text-brand-600 dark:text-brand-400' : concluida ? 'text-brand-500 dark:text-brand-400' : 'text-gray-500 dark:text-slate-400',
                 ].join(' ')}
               >
                 {etapa.label}
@@ -244,7 +244,7 @@ export default function CalculadoraCubPage() {
 
         {/* Mensagem de erro global */}
         {error && (
-          <div className="rounded-lg border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+          <div className="rounded-lg border border-[var(--red-border)] bg-[var(--red-bg)] px-4 py-3 text-sm font-medium text-[var(--red-text)]">
             {error}
           </div>
         )}

@@ -213,7 +213,7 @@ export default function EtapaDimensoes({
           >
             {areaEquivCalc !== null ? fmtN(areaEquivCalc) : '—'}
           </div>
-          <p className="text-xs text-gray-400 dark:text-slate-500">
+          <p className="text-xs text-gray-500 dark:text-slate-400">
             Fator de equivalência {projetoSelecionado.codigo}:{' '}
             {fmtN(fatorEquivalencia, 4).replace('.', ',')}
           </p>

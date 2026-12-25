@@ -1,6 +1,6 @@
 {
   "name": "orcalivre-frontend",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "OrçaLivre — Frontend React + TypeScript + Vite",
   "license": "MIT",
   "type": "module",

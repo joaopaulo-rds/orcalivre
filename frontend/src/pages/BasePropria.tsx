@@ -510,7 +510,7 @@ function ModalComposicao({ composicao, onClose, onSalvo }: ModalComposicaoProps)
             }
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
-            {error && <span style={{ fontSize: 12, color: '#dc2626', alignSelf: 'center' }}>{error}</span>}
+            {error && <span style={{ fontSize: 12, color: 'var(--red-text)', alignSelf: 'center' }}>{error}</span>}
             <button className="btn btn-ghost" onClick={onClose} disabled={loading}>Cancelar</button>
             <button className="btn btn-primary" onClick={handleSubmit} disabled={!descricao.trim() || !unidade.trim() || loading}>
               {loading ? 'Salvando...' : editando ? '✓ Salvar' : '+ Criar'}

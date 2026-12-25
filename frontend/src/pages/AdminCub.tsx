@@ -167,7 +167,7 @@ function SecaoPacoteCub({ onImportado, toast }: SecaoPacoteCubProps) {
             <>
               <span className="text-2xl">📦</span>
               <span className="text-sm font-medium text-gray-700 dark:text-slate-200">Clique para selecionar o pacote CUB</span>
-              <span className="text-xs text-gray-400 dark:text-slate-500">Arquivos .json ou .json.gz — máx. 20 MB</span>
+              <span className="text-xs text-gray-500 dark:text-slate-400">Arquivos .json ou .json.gz — máx. 20 MB</span>
             </>
           )}
         </label>
@@ -462,7 +462,7 @@ function SecaoManual({ alvo, onSalvo, toast }: SecaoManualProps) {
                       />
                     </td>
                   ))}
-                  <td className={`py-1.5 px-3 text-right font-mono font-semibold whitespace-nowrap ${invalido ? 'text-red-600 dark:text-red-400' : total > 0 ? 'text-gray-900 dark:text-slate-100' : 'text-gray-300 dark:text-slate-600'}`}>
+                  <td className={`py-1.5 px-3 text-right font-mono font-semibold whitespace-nowrap ${invalido ? 'text-red-600 dark:text-red-300' : total > 0 ? 'text-gray-900 dark:text-slate-100' : 'text-gray-400 dark:text-slate-400'}`}>
                     {invalido ? 'Inválido' : fmtBRL(total)}
                   </td>
                 </tr>
@@ -610,7 +610,7 @@ function SecaoUploadPDF({ onImportado, toast }: SecaoUploadPDFProps) {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
               </svg>
               <span className="text-sm font-medium text-gray-700 dark:text-slate-200">Clique para selecionar o PDF</span>
-              <span className="text-xs text-gray-400 dark:text-slate-500">Relatório 5 — máx. 20 MB</span>
+              <span className="text-xs text-gray-500 dark:text-slate-400">Relatório 5 — máx. 20 MB</span>
             </>
           )}
         </label>
@@ -688,7 +688,7 @@ function SecaoUploadPDF({ onImportado, toast }: SecaoUploadPDFProps) {
             </>
           )}
         </button>
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-gray-500 dark:text-slate-400">
           Estado: <strong>{form.estado}</strong> · {MESES[form.mes - 1]}/{form.ano} ·{' '}
           {form.desonerado ? 'Com desoneração' : 'Sem desoneração'}
         </p>
@@ -830,7 +830,7 @@ function SecaoImportacao({ onImportado, toast, inCard = false }: SecaoImportacao
             disabled={importando}
             className={`${inputCls} resize-y font-mono text-xs leading-relaxed`}
           />
-          <p className="text-xs text-gray-400 dark:text-slate-500">
+          <p className="text-xs text-gray-500 dark:text-slate-400">
             {form.conteudo.trim() ? `${form.conteudo.trim().split('\n').length} linhas` : 'Campo obrigatório'}
           </p>
         </div>
@@ -1051,7 +1051,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
 
         {dados.length === 0 && !carregando ? (
           <div className="px-6 py-10 text-center">
-            <p className="text-sm text-gray-400 dark:text-slate-500 italic">
+            <p className="text-sm text-gray-500 dark:text-slate-400 italic">
               Nenhum dado CUB importado. Use o formulário acima para importar o primeiro relatório.
             </p>
           </div>
@@ -1121,7 +1121,7 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
                           type="button"
                           title="Excluir registros"
                           onClick={() => setDeleteTarget(d)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 dark:hover:bg-[#3b1116] hover:text-red-600 dark:hover:text-red-300 transition-colors"
                         >
                           <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
@@ -1142,8 +1142,8 @@ function SecaoDados({ dados, carregando, toast, onExcluido, onEditar, onExportar
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-transparent dark:border-slate-700 shadow-xl p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="flex-shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-950/60">
-                <svg className="h-5 w-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <div className="flex-shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-[#3b1116]">
+                <svg className="h-5 w-5 text-red-600 dark:text-red-300" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
                 </svg>
               </div>

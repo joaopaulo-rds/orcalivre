@@ -43,7 +43,7 @@ function LinhaComposicao({ label, valorM2, valorTotal, pct }: LinhaComposicaoPro
       <td className="py-2.5 pl-2 pr-2 text-right font-mono text-gray-800 dark:text-slate-100 whitespace-nowrap">
         {fmtBRL(valorTotal)}
       </td>
-      <td className="py-2.5 pl-2 pr-4 text-right text-xs text-gray-400 dark:text-slate-500 w-14">
+      <td className="py-2.5 pl-2 pr-4 text-right text-xs text-gray-500 dark:text-slate-400 w-14">
         {fmtN(pct, 1)}%
       </td>
     </tr>
@@ -219,7 +219,7 @@ export default function EtapaResultado({
       <div className="flex items-center justify-between rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-4 py-3">
         <span className="text-sm text-gray-500 dark:text-slate-400">CUB/m² utilizado ({periodoRef})</span>
         <span className="font-mono text-base font-semibold text-gray-800 dark:text-slate-100">
-          {fmtBRL(cubUtilizado)}<span className="text-xs font-normal text-gray-400 dark:text-slate-500">/m²</span>
+          {fmtBRL(cubUtilizado)}<span className="text-xs font-normal text-gray-500 dark:text-slate-400">/m²</span>
         </span>
       </div>
 

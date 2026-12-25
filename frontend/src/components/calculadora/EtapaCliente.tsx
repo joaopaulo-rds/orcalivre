@@ -148,7 +148,7 @@ export default function EtapaCliente({ clienteSelecionado, onSelect, onClear }: 
                         {c.nome}
                       </p>
                       {c.endereco && (
-                        <p className="truncate text-xs text-gray-400 dark:text-slate-500">{c.endereco}</p>
+                        <p className="truncate text-xs text-gray-500 dark:text-slate-400">{c.endereco}</p>
                       )}
                     </div>
                   </button>
@@ -158,7 +158,7 @@ export default function EtapaCliente({ clienteSelecionado, onSelect, onClear }: 
           )}
 
           {buscou && resultados.length === 0 && (
-            <p className="text-sm text-gray-400 dark:text-slate-500 italic text-center py-2">
+            <p className="text-sm text-gray-500 dark:text-slate-400 italic text-center py-2">
               Nenhum cliente encontrado para "{termoDeb}".
             </p>
           )}

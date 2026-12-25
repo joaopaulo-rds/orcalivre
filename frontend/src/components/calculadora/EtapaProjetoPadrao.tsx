@@ -192,7 +192,7 @@ export default function EtapaProjetoPadrao({
         <div key={grupo.key} className="space-y-2">
           {/* Título do grupo — omitido quando é item único sem variantes */}
           {(grupo.projetos.length > 1 || grupos.length > 1) && (
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-slate-500">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
               {grupo.label}
             </h3>
           )}
