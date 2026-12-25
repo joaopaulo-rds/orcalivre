@@ -19,6 +19,10 @@ extraResources:
     to: frontend-dist
     filter:
       - "**/*"
+  - from: resources-staging/mcp-server
+    to: mcp-server
+    filter:
+      - "**/*"
 win:
   target:
     - nsis

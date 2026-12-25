@@ -1,11 +1,8 @@
 const express = require('express');
-const crypto = require('crypto');
 const router = express.Router();
 const prisma = require('../lib/prisma');
-const { getBatchSize } = require('../lib/config');
-const { chunkArray } = require('../lib/busca');
-const { carregarArvoreSinapiEmLote, calcularHorasMOeEquipe } = require('../lib/sinapiResolver');
 const { autenticar } = require('./auth');
+const { gerarCronogramaAutomatico } = require('../services/cronogramaService');
 
 function extrairCamposPermitidos(body) {
   const permitidos = [
@@ -77,170 +74,14 @@ router.get('/:orcamentoId', autenticar, async (req, res) => {
 // ─────────────────────────────────────────────
 router.post('/gerar/:orcamentoId', autenticar, async (req, res) => {
   try {
-    const { orcamentoId } = req.params;
-    const empresaId = req.empresa.empresaId;
-    const orcamentoCheck = await prisma.orcamento.findFirst({ where: { id: orcamentoId, empresaId } });
-    if (!orcamentoCheck) return res.status(403).json({ error: 'Acesso negado a este orçamento' });
-
-    const { dataInicio, jornadaHoras } = req.body;
-
-    if (!dataInicio) return res.status(400).json({ error: 'dataInicio é obrigatória' });
-    if (!jornadaHoras || jornadaHoras <= 0) return res.status(400).json({ error: 'jornadaHoras deve ser maior que zero' });
-
-    // Busca o orçamento com todos os itens
-    const orcamento = await prisma.orcamento.findUnique({
-      where: { id: orcamentoId },
-      include: { itens: { orderBy: { ordem: 'asc' } } }
-    });
-
-    if (!orcamento) return res.status(404).json({ error: 'Orçamento não encontrado' });
-
-    const capitulos = orcamento.itens.filter(i => i.nivel === 1);
-    const itensNivel3 = orcamento.itens.filter(i => i.nivel === 3);
-
-    // Carrega toda a árvore SINAPI em lote (zero N+1) sem precisar de preços
-    const codigosRaiz = itensNivel3.map(i => i.codigo).filter(Boolean);
-    const sinapiCache = await carregarArvoreSinapiEmLote(codigosRaiz, { incluirPrecos: false });
-
-    const tarefasParaSalvar = [];
-    let dataAtualGrupo = new Date(dataInicio);
-
-    for (let ci = 0; ci < capitulos.length; ci++) {
-      const capitulo = capitulos[ci];
-
-      // Busca grupos nível 2 filhos do capítulo
-      const gruposDoCapitulo = orcamento.itens.filter(
-        i => i.nivel === 2 && i.parentId === capitulo.id
-      );
-      const idsGrupos = gruposDoCapitulo.map(g => g.id);
-
-      // Busca itens nível 3 filhos dos grupos
-      const itensViaNivel2 = itensNivel3.filter(i => idsGrupos.includes(i.parentId));
-
-      // Busca também itens nível 3 ligados diretamente ao capítulo (sem grupo intermediário)
-      const itensViaNivel1 = itensNivel3.filter(i => i.parentId === capitulo.id);
-
-      // Une os dois conjuntos sem duplicatas
-      const idsJaIncluidos = new Set(itensViaNivel2.map(i => i.id));
-      const itensDoCapitulo = [
-        ...itensViaNivel2,
-        ...itensViaNivel1.filter(i => !idsJaIncluidos.has(i.id))
-      ];
-
-      if (itensDoCapitulo.length === 0) continue;
-
-      const capNum = tarefasParaSalvar.length + 1;
-      let duracaoTotalCapitulo = 0;
-      const tarefasFilhas = [];
-      let dataAtualItem = new Date(dataAtualGrupo);
-
-      for (let ii = 0; ii < itensDoCapitulo.length; ii++) {
-        const item = itensDoCapitulo[ii];
-        const quantidade = Number(item.quantidade) || 1;
-
-        // Calcula horas de MO e equipe padrão em memória (inclui subcomposições)
-        let horasTotaisMO = 0;
-        let equipe = [];
-        if (item.codigo) {
-          const calc = calcularHorasMOeEquipe(item.codigo, quantidade, sinapiCache);
-          horasTotaisMO = calc.horasTotaisMO;
-          equipe = calc.equipe;
-        }
-
-        // Fallback: se não encontrou MO nenhuma, usa 8h por unidade
-        if (horasTotaisMO === 0) {
-          horasTotaisMO = quantidade * 8;
-          equipe = [{ funcao: 'Equipe geral', quantidade: 1 }];
-        }
-
-        // Calcula duração considerando a equipe (soma das quantidades por função)
-        const totalFuncionarios = equipe.reduce((acc, f) => acc + f.quantidade, 0) || 1;
-        const duracaoDias = Math.ceil(horasTotaisMO / (jornadaHoras * totalFuncionarios));
-
-        const dataFimItem = new Date(dataAtualItem);
-        dataFimItem.setDate(dataFimItem.getDate() + duracaoDias);
-
-        // Predecessora: item anterior do mesmo capítulo (exceto o primeiro)
-        const predecessora = ii > 0 ? `${capNum}.${ii}TI` : null;
-
-        tarefasFilhas.push({
-          nome: item.descricao || 'Item sem nome',
-          codigoSinapi: item.codigo || null,
-          unidade: item.unidade || null,
-          quantidade,
-          horasTotaisMO,
-          jornadaHoras,
-          duracaoDias,
-          dataInicio: new Date(dataAtualItem),
-          dataFim: dataFimItem,
-          percentConcluido: 0,
-          equipe: JSON.stringify(equipe),
-          predecessoras: predecessora,
-          nivel: 2,
-          ordem: ii
-        });
-
-        duracaoTotalCapitulo += duracaoDias;
-        dataAtualItem = new Date(dataFimItem);
-      }
-
-      const dataFimGrupo = new Date(dataAtualGrupo);
-      dataFimGrupo.setDate(dataFimGrupo.getDate() + duracaoTotalCapitulo);
-
-      tarefasParaSalvar.push({
-        grupo: {
-          nome: capitulo.descricao || 'Capítulo',
-          nivel: 1,
-          ordem: capNum - 1,
-          duracaoDias: duracaoTotalCapitulo,
-          dataInicio: new Date(dataAtualGrupo),
-          dataFim: dataFimGrupo,
-          percentConcluido: 0,
-          jornadaHoras,
-          predecessoras: null,
-          equipe: null,
-          codigoSinapi: null,
-          unidade: null,
-          quantidade: null,
-          horasTotaisMO: null
-        },
-        filhas: tarefasFilhas
-      });
-
-      dataAtualGrupo = new Date(dataFimGrupo);
-    }
-
-    // Apaga cronograma anterior e salva o novo em transação com lotes
-    const registrosGrupos = [];
-    const registrosFilhas = [];
-    const tarefasCriadas = [];
-
-    for (const bloco of tarefasParaSalvar) {
-      const grupoId = crypto.randomUUID();
-      const grupoRow = { id: grupoId, ...bloco.grupo, orcamentoId };
-      registrosGrupos.push(grupoRow);
-      tarefasCriadas.push(grupoRow);
-
-      for (const filha of bloco.filhas) {
-        const filhaRow = { id: crypto.randomUUID(), ...filha, orcamentoId, parentId: grupoId };
-        registrosFilhas.push(filhaRow);
-        tarefasCriadas.push(filhaRow);
-      }
-    }
-
-    const batchSize = getBatchSize();
-    await prisma.$transaction(async (tx) => {
-      await tx.cronogramaTarefa.deleteMany({ where: { orcamentoId } });
-      for (const chunk of chunkArray(registrosGrupos, batchSize)) {
-        await tx.cronogramaTarefa.createMany({ data: chunk });
-      }
-      for (const chunk of chunkArray(registrosFilhas, batchSize)) {
-        await tx.cronogramaTarefa.createMany({ data: chunk });
-      }
-    });
-
-    res.json({ ok: true, total: tarefasCriadas.length, tarefas: tarefasCriadas });
+    const resultado = await gerarCronogramaAutomatico(
+      req.empresa.empresaId,
+      req.params.orcamentoId,
+      req.body
+    );
+    res.json({ ok: true, total: resultado.total, tarefas: resultado.tarefas });
   } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
     console.error('Erro ao gerar cronograma:', err);
     res.status(500).json({ error: 'Erro ao gerar cronograma', details: err.message });
   }

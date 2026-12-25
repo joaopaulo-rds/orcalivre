@@ -69,7 +69,13 @@ jobs:
 
       - name: Executar testes unitários do desktop (helpers)
         working-directory: desktop
-        run: node --test tests/desktopHelpers.test.js
+        run: npm test
+
+      - name: Instalar dependências e testar mcp-server
+        working-directory: mcp-server
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
 
       - name: Instalar dependências e testar importers
         working-directory: importers

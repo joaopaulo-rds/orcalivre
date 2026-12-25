@@ -13,6 +13,9 @@ contextBridge.exposeInMainWorld('orcalivreDesktop', {
   abrirPasta: (caminho) => ipcRenderer.invoke('desktop:abrir-pasta', caminho),
   listarBackupsAutomaticos: () => ipcRenderer.invoke('desktop:listar-backups-automaticos'),
   abrirUrlExterna: (url) => ipcRenderer.invoke('desktop:abrir-url-externa', url),
+  getMcpConfig: (opts) => ipcRenderer.invoke('desktop:get-mcp-config', opts),
+  configurarClaudeDesktop: (opts) => ipcRenderer.invoke('desktop:configurar-claude-desktop', opts),
+  testarConexaoMcp: (opts) => ipcRenderer.invoke('desktop:testar-conexao-mcp', opts),
   baixarEInstalarAtualizacao: (downloadUrl) =>
     ipcRenderer.invoke('desktop:baixar-e-instalar-atualizacao', downloadUrl),
   onUpdateDownloadProgress: (cb) => {

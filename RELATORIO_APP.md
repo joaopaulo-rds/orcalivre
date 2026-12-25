@@ -4,7 +4,7 @@
 >
 > **Data da auditoria original:** 20/12/2026 · **Último commit da auditoria original:** `382b0f6` (04/04/2026) · **Escopo original:** 100% leitura (histórico preservado abaixo).
 >
-> **Status Atualizado (25/12/2026):** aplicativo renomeado para **OrçaLivre**, versão atual **`v1.2.1`** ([github.com/joaopaulo-rds/orcalivre](https://github.com/joaopaulo-rds/orcalivre)), arquitetura dual Desktop (`Electron + SQLite`) + Servidor (`Docker + PostgreSQL`) concluída, todas as **5 etapas iniciais + Etapas 1–12 (`v1.1.0`, `v1.2.0` e `v1.2.1`)** finalizadas, base histórica **`dados-cub`** publicada (22 UFs, `2008–2026`) e `CHANGELOG.md`/CI de Releases automatizado. Veja a **Seção 12** ao final para o resumo atualizado.
+> **Status Atualizado (25/12/2026):** aplicativo renomeado para **OrçaLivre**, versão atual **`v1.3.0`** ([github.com/joaopaulo-rds/orcalivre](https://github.com/joaopaulo-rds/orcalivre)), arquitetura dual Desktop (`Electron + SQLite WAL`) + Servidor (`Docker + PostgreSQL`) concluída, todas as **5 etapas iniciais + Etapas 1–13 (`v1.1.0`, `v1.2.0`, `v1.2.1` e `v1.3.0`)** finalizadas (incluindo **Servidor MCP local + Live Sync**), base histórica **`dados-cub`** publicada (22 UFs, `2008–2026`) e `CHANGELOG.md`/CI de Releases automatizado. Veja a **Seção 12** ao final para o resumo atualizado.
 
 ---
 
@@ -417,11 +417,12 @@ Cada etapa abaixo foi planejada para ser executada de forma independente em uma 
 
 ---
 
-## 12. Evolução Pós-`v1.0.0` e Estado Atual (`v1.2.0` — 23/12/2026)
+## 12. Evolução Pós-`v1.0.0` e Estado Atual (`v1.3.0` — 25/12/2026)
 
 > Para o checklist detalhado de cada etapa e instruções operacionais de continuação, consulte [PROXIMA_ATUALIZACAO.md](PROXIMA_ATUALIZACAO.md) e [CHANGELOG.md](CHANGELOG.md).
 
 ### 12.1 Identidade e Releases Publicadas
+- **`v1.3.0` (25/12/2026 — Etapa 13, *Latest*):** integração com IAs via **Servidor MCP local** (`mcp-server/`, `@modelcontextprotocol/sdk`, transporte `stdio`), camada de domínio compartilhada em `backend/services/`, SQLite em **WAL Mode**, **19 tools validadas** (10 leitura + 9 escrita, zero SQL cru, zero exclusões destrutivas), **Live Sync em tempo real** (`.mcp-sync.json` → `GET /api/config/eventos-sync` SSE → `useMcpLiveSync`), card **Integração com IAs (MCP)** em *Minha Conta* com configuração 1-clique no Claude Desktop e teste de handshake real, empacotamento sem Node.js via `ELECTRON_RUN_AS_NODE=1` e documentação com exemplos prontos em português.
 - **`v1.0.0` (20/12/2026 — Lançamento Inicial):** renomeação de *ObrasMais* para **OrçaLivre**, conclusão da arquitetura dual (`APP_MODE=desktop` com Electron/SQLite offline e `APP_MODE=server` com Docker/PostgreSQL/JWT), correções de segurança e bugs da auditoria, importação desacoplada SINAPI/CUB (`/importers`), CI/CD no GitHub Actions e publicação inicial.
 - **`v1.1.0` (21/12/2026 — Etapas 1 a 7):** nova logo oficial (*Casa + `$`*) e ícone multi-resolução do Windows, barra lateral limpa em texto com paleta azul-petróleo unificada, perfil profissional (*Minha Conta*) e relatórios **white-label clean** com bloco de 2 assinaturas, Calculadora de **BDI TCU**, validade/observações/reordenação (`↑/↓`) e status no editor de orçamento, Excel dedicado por relatório (com **Planilha de Cotação**), Cronograma Físico-Financeiro (PDF/Excel), exportação/importação de orçamentos editáveis (`.orcalivre`), automação SINAPI/CUB (GitHub Releases + `.zip` da Caixa sem PowerShell), backup automático rotativo no Desktop e atualização 1-clique em *Minha Conta*.
 - **`v1.2.1` (25/12/2026 — Etapa 12, *Latest*):** padronização completa do Modo Dark no **Histórico CUB & Materiais** (fundo, superfícies, bordas, tokens semânticos, série escura em gráficos e banners de erro), reforço global de contraste de alertas/erros em `index.css` (`--red-bg`, `--red-text`, `--red-border`, `--green-*`, `--amber-*`, `--info-*`) e varredura geral corrigindo textos ilegíveis e cores fixas hardcoded em `MedicoesPage`, `OrcamentosPage`, `OrcamentoPage`, `Cronograma`, `Dashboard`, `BasePropria`, `ModalImportarOrcamento`, `AdminConvitesPage`, `AdminCub`, `CalculadoraCubPage`, etapas da Calculadora CUB, `Sinapi` e `Clientes`.

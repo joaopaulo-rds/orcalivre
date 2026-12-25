@@ -6,6 +6,39 @@ Todas as novidades, melhorias e correções de cada versão do **OrçaLivre** s�
 
 ---
 
+## [1.3.0] - 2026-12-25
+
+### ✨ Novidades
+- **Integração com IAs via Servidor MCP Local (`mcp-server/`):** conecte **Claude Desktop**, **Antigravity**, **Cursor** ou **VS Code** diretamente ao OrçaLivre — 100% local, gratuito e sem precisar instalar Node.js no Windows (o Desktop executa o próprio `OrçaLivre.exe` com `ELECTRON_RUN_AS_NODE=1`).
+- **19 Ferramentas de Alto Nível Validadas:**
+  - **10 ferramentas de leitura/análise:** `listar_clientes`, `listar_orcamentos`, `obter_orcamento`, `buscar_sinapi`, `detalhar_composicao_sinapi`, `listar_base_propria`, `detalhar_base_propria`, `obter_curva_abc_e_resumo`, `consultar_historico_cub` e `consultar_historico_insumos_cub`.
+  - **9 ferramentas de criação/edição validada:** `criar_cliente`, `criar_orcamento`, `adicionar_capitulo`, `adicionar_itens_em_lote`, `atualizar_item_orcamento`, `remover_item_orcamento` (somente item individual nível 3), `atualizar_bdi_orcamento` (simples ou TCU), `criar_composicao_base_propria` e `gerar_cronograma_automatico`.
+- **Live Sync em Tempo Real (Sem F5):** escrita feita via MCP grava sinal atômico `.mcp-sync.json`, o backend Desktop (SQLite em **WAL Mode**) transmite via SSE (`/api/config/eventos-sync`) e a interface atualiza automaticamente com toast discreto.
+- **Configuração 1-Clique em `Minha Conta → Integração com IAs (MCP)`:**
+  - Botão **`Configurar automaticamente no Claude Desktop`** (mescla apenas `mcpServers.orcalivre` e cria backup `.bak`).
+  - Botão **`Copiar configuração MCP`** para Antigravity, Cursor e VS Code.
+  - Botão **`Testar conexão MCP`** (executa handshake JSON-RPC real).
+  - Alternador entre escrita validada e **Modo somente leitura** (`ORCALIVRE_MCP_READONLY=true`).
+- **Travas de Segurança:** zero SQL cru, proibição absoluta de exclusões destrutivas (excluir orçamento, cliente, medição ou restaurar backup) e validação contra códigos SINAPI inventados.
+
+### 💡 Exemplos Prontos para Testar na sua IA
+- *"Crie um orçamento para o cliente João Silva, casa térrea de 120 m² em GO, estrutura PCI Caixa, sem desoneração e BDI TCU padrão."*
+- *"Pesquise na base SINAPI serviços de fundação em estaca escavada e alvenaria de bloco cerâmico 9×19×19, e adicione com as quantidades X e Y nos capítulos certos."*
+- *"Monte uma composição própria na minha Base Própria para muro de arrimo usando esses insumos do SINAPI e insira no orçamento."*
+- *"Gere o cronograma automático começando em 01/03/2027 e me diga qual é o mês de maior desembolso."*
+- *"Analise a Curva ABC de Materiais deste orçamento e me diga os 5 insumos que mais pesam no custo, comparando com a inflação deles no Histórico CUB."*
+
+### 🛠️ Melhorias Técnicas
+- Extraída camada de domínio compartilhada em `backend/services/` (`bdiService`, `clientesService`, `sinapiService`, `basePropriaService`, `orcamentosService`, `cronogramaService`, `analiseOrcamentoService`, `cubHistoricoService`) reutilizada pelo Express e pelo servidor MCP.
+- SQLite configurado com `PRAGMA journal_mode = WAL`, `busy_timeout = 5000`, `synchronous = NORMAL` e retry ampliado para acesso concorrente seguro.
+- CI/CD atualizado para testar `mcp-server/` e empacotá-lo no instalador Windows `.exe`.
+
+### 📥 Como instalar ou atualizar
+- Baixe e execute **`OrcaLivre-Setup-1.3.0.exe`** abaixo (ou clique em **Baixar e instalar nova versão** em **Minha Conta** no aplicativo Desktop).
+- Seus dados locais em `%APPDATA%\OrcaLivre\` são preservados automaticamente durante a atualização.
+
+---
+
 ## [1.2.1] - 2026-12-25
 
 ### 🛠️ Melhorias e Correções

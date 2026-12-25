@@ -18,6 +18,13 @@ const {
   caminhoPermitidoParaAbrir,
   listarBackupsNaPasta,
 } = require('./lib/desktopHelpers');
+const {
+  gerarConfigMcp,
+  resolverCaminhoClaudeConfig,
+  verificarClaudeConfigurado,
+  mesclarConfigClaudeDesktop,
+  testarConexaoMcp,
+} = require('./lib/mcpHelpers');
 
 const RELEASES_PAGE_URL = `${ALLOWED_REPO_URL_PREFIX}/releases`;
 const MAX_UPDATE_BYTES = 300 * 1024 * 1024; // 300 MB
@@ -54,11 +61,13 @@ function resolverCaminhosRecursos() {
     return {
       backendDir: path.join(process.resourcesPath, 'backend'),
       frontendDistDir: path.join(process.resourcesPath, 'frontend-dist'),
+      mcpServerScript: path.join(process.resourcesPath, 'mcp-server', 'index.js'),
     };
   }
   return {
     backendDir: path.resolve(__dirname, '..', 'backend'),
     frontendDistDir: path.resolve(__dirname, '..', 'frontend', 'dist'),
+    mcpServerScript: path.resolve(__dirname, '..', 'mcp-server', 'index.js'),
   };
 }
 
@@ -515,6 +524,69 @@ function registrarIpcHandlers(userDataDir) {
     const validUrl = validarUrlExternaGithub(url);
     await shell.openExternal(validUrl);
     return { ok: true };
+  });
+
+  // ── Integração com IAs (Servidor MCP Local) ──
+  const montarDadosMcp = (overrideReadOnly) => {
+    const caminhos = resolverCaminhosRecursos();
+    const settings = lerSettings(userDataDir);
+    const readOnly = overrideReadOnly !== undefined ? Boolean(overrideReadOnly) : Boolean(settings.mcpReadOnly);
+    const dbPath = path.join(userDataDir, 'orcalivre.db');
+    const backendDirOpt = app.isPackaged ? null : caminhos.backendDir;
+    const configObj = gerarConfigMcp({
+      execPath: process.execPath,
+      mcpScriptPath: caminhos.mcpServerScript,
+      dbPath,
+      readOnly,
+      backendDir: backendDirOpt,
+    });
+    const claudeConfigPath = resolverCaminhoClaudeConfig(app.getPath('appData'));
+    return {
+      execPath: process.execPath,
+      mcpScriptPath: caminhos.mcpServerScript,
+      dbPath,
+      backendDir: backendDirOpt,
+      readOnly,
+      configObj,
+      configJson: JSON.stringify(configObj, null, 2),
+      claudeConfigPath,
+      claudeConfigurado: verificarClaudeConfigurado(claudeConfigPath),
+      scriptExiste: fs.existsSync(caminhos.mcpServerScript),
+    };
+  };
+
+  ipcMain.handle('desktop:get-mcp-config', (_event, opts) => {
+    const dados = montarDadosMcp(opts && typeof opts === 'object' ? opts.readOnly : undefined);
+    return {
+      readOnly: dados.readOnly,
+      mcpScriptPath: dados.mcpScriptPath,
+      dbPath: dados.dbPath,
+      configJson: dados.configJson,
+      claudeConfigPath: dados.claudeConfigPath,
+      claudeConfigurado: dados.claudeConfigurado,
+      scriptExiste: dados.scriptExiste,
+    };
+  });
+
+  ipcMain.handle('desktop:configurar-claude-desktop', (_event, opts) => {
+    try {
+      const dados = montarDadosMcp(opts && typeof opts === 'object' ? opts.readOnly : undefined);
+      const res = mesclarConfigClaudeDesktop(dados.claudeConfigPath, dados.configObj.mcpServers.orcalivre);
+      return res;
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : 'Erro ao configurar Claude Desktop.' };
+    }
+  });
+
+  ipcMain.handle('desktop:testar-conexao-mcp', async (_event, opts) => {
+    const dados = montarDadosMcp(opts && typeof opts === 'object' ? opts.readOnly : undefined);
+    return testarConexaoMcp({
+      execPath: dados.execPath,
+      mcpScriptPath: dados.mcpScriptPath,
+      dbPath: dados.dbPath,
+      readOnly: dados.readOnly,
+      backendDir: dados.backendDir,
+    });
   });
 
   ipcMain.handle('desktop:baixar-e-instalar-atualizacao', async (_event, downloadUrl) => {
