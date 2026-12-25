@@ -17,6 +17,7 @@ import {
 } from '../hooks/useEmpresaPerfil';
 import RelatorioCabecalhoClean from '../components/relatorios/RelatorioCabecalhoClean';
 import { RELATORIO_CSS } from '../components/relatorios/relatorioStyles';
+import McpConfigCard from '../components/McpConfigCard';
 
 const EMAIL_LOCAL_INTERNO = 'local@orcalivre.app';
 const MAX_LOGO_BYTES = 550 * 1024;
@@ -788,7 +789,10 @@ export default function MinhaContaPage() {
           </div>
         ) : null}
 
-        {/* ── Seção 3: Atualizações do OrçaLivre ── */}
+        {/* ── Seção 3: Integração com IAs (MCP) ── */}
+        <McpConfigCard />
+
+        {/* ── Seção 4: Atualizações do OrçaLivre ── */}
         <div id="atualizacoes" ref={atualizacoesRef} style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
             <div>

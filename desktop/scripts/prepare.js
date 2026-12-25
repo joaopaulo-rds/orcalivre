@@ -8,9 +8,11 @@ const DESKTOP_DIR = path.resolve(__dirname, '..');
 const ROOT_DIR = path.resolve(DESKTOP_DIR, '..');
 const FRONTEND_DIR = path.join(ROOT_DIR, 'frontend');
 const BACKEND_DIR = path.join(ROOT_DIR, 'backend');
+const MCP_DIR = path.join(ROOT_DIR, 'mcp-server');
 const STAGING_DIR = path.join(DESKTOP_DIR, 'resources-staging');
 const STAGING_BACKEND = path.join(STAGING_DIR, 'backend');
 const STAGING_FRONTEND = path.join(STAGING_DIR, 'frontend-dist');
+const STAGING_MCP = path.join(STAGING_DIR, 'mcp-server');
 
 function run(cmd, cwd, envExtra = {}) {
   console.log(`\n[prepare] (${path.basename(cwd)}) $ ${cmd}`);
@@ -49,6 +51,7 @@ function main() {
   }
   fs.mkdirSync(STAGING_BACKEND, { recursive: true });
   fs.mkdirSync(STAGING_FRONTEND, { recursive: true });
+  fs.mkdirSync(STAGING_MCP, { recursive: true });
 
   // 5. Copia frontend compilado
   copyPath(path.join(FRONTEND_DIR, 'dist'), STAGING_FRONTEND);
@@ -60,6 +63,7 @@ function main() {
     'package-lock.json',
     'lib',
     'routes',
+    'services',
     'scripts',
     'src',
     'prisma/schema.prisma',
@@ -89,6 +93,12 @@ function main() {
     const p = path.join(STAGING_BACKEND, lixo);
     if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true });
   }
+
+  // 9. Copia servidor MCP local e instala dependências de produção
+  for (const itemMcp of ['index.js', 'package.json', 'package-lock.json', 'lib']) {
+    copyPath(path.join(MCP_DIR, itemMcp), path.join(STAGING_MCP, itemMcp));
+  }
+  run('npm ci --omit=dev --ignore-scripts', STAGING_MCP);
 
   console.log('\n[prepare] ✅ Staging pronto em:', STAGING_DIR);
 }

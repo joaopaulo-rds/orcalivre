@@ -97,6 +97,20 @@ function resolverUploadTempDir() {
   return path.join(os.tmpdir(), 'orcalivre-uploads');
 }
 
+/**
+ * Resolve o caminho do arquivo-sinal usado pelo MCP Server para notificar
+ * o backend Desktop sobre escritas externas no SQLite (Live Sync via SSE).
+ */
+function resolverMcpSyncPath() {
+  if (process.env.ORCALIVRE_SYNC_SIGNAL_PATH && process.env.ORCALIVRE_SYNC_SIGNAL_PATH.trim() !== '') {
+    return path.resolve(process.env.ORCALIVRE_SYNC_SIGNAL_PATH.trim());
+  }
+  if (isSqlite()) {
+    return path.join(path.dirname(resolverSqliteDbPath()), '.mcp-sync.json');
+  }
+  return null;
+}
+
 // Executa ao carregar o módulo para garantir DATABASE_URL antes do PrismaClient
 configurarAmbienteBanco();
 
@@ -113,6 +127,7 @@ module.exports = {
   resolverSqliteDbPath,
   resolverCubDataDir,
   resolverUploadTempDir,
+  resolverMcpSyncPath,
   configurarAmbienteBanco,
   getBatchSize,
 };

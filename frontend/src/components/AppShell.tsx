@@ -10,6 +10,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { removerToken, obterToken, decodificarJwt } from '../lib/auth';
 import { useAppConfig } from '../lib/appConfig';
 import { useAppUpdate } from '../hooks/useAppUpdate';
+import { useMcpLiveSync } from '../hooks/useMcpLiveSync';
 import { useTheme } from '../lib/theme';
 import { Moon, Sun } from 'lucide-react';
 import OrcaLivreLogo from './OrcaLivreLogo';
@@ -56,6 +57,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const { config } = useAppConfig();
   const { atualizacao } = useAppUpdate();
+  const { toastSync } = useMcpLiveSync();
   const { isDark, toggleLightDark } = useTheme();
   const [empresa, setEmpresa] = useState<EmpresaLogada | null>(null);
 
@@ -218,6 +220,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </div>
+
+      {toastSync && (
+        <div className="toast-container" role="status" aria-live="polite">
+          <div className="toast toast-info">
+            <span className="toast-icon">🤖</span>
+            <span>{toastSync}</span>
+          </div>
+        </div>
+      )}
     </>
   );
 }

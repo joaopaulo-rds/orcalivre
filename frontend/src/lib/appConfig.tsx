@@ -14,6 +14,7 @@ export interface AppConfig {
   dbProvider: 'sqlite' | 'postgresql';
   authEnabled: boolean;
   backupEnabled: boolean;
+  mcpSyncEnabled?: boolean;
   empresa: EmpresaLocal | null;
 }
 
@@ -22,6 +23,7 @@ const DEFAULT_CONFIG: AppConfig = {
   dbProvider: 'postgresql',
   authEnabled: true,
   backupEnabled: false,
+  mcpSyncEnabled: false,
   empresa: null,
 };
 

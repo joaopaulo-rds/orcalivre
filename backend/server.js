@@ -11,6 +11,7 @@ const morgan = require('morgan');
 const { version: APP_VERSION } = require('./package.json');
 const config              = require('./lib/config');
 const prisma              = require('./lib/prisma');
+const mcpSyncWatcher      = require('./lib/mcpSyncWatcher');
 const { buscarUltimaReleaseApp } = require('./lib/githubReleases');
 const { seedProjetosPadrao } = require('./src/scripts/seedProjetosPadrao');
 const { seedCubInsumos }     = require('./src/scripts/seedCubInsumos');
@@ -83,6 +84,7 @@ app.get('/api/config', async (req, res) => {
       dbProvider: config.getDbProvider(),
       authEnabled: !desktop,
       backupEnabled: desktop && config.isSqlite(),
+      mcpSyncEnabled: desktop && config.isSqlite(),
       empresa: empresa
         ? { id: empresa.id, nome: empresa.nome, email: empresa.email, isAdmin: true }
         : null,
@@ -91,6 +93,21 @@ app.get('/api/config', async (req, res) => {
     console.error('[config GET /api/config]', err);
     res.status(500).json({ error: 'Erro ao carregar configurações do aplicativo' });
   }
+});
+
+// ─── Live Sync MCP → Frontend (SSE, modo Desktop/SQLite) ──
+app.get('/api/config/eventos-sync', (req, res) => {
+  if (!config.isDesktopMode() || !config.isSqlite()) {
+    return res.status(204).end();
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+  mcpSyncWatcher.adicionarClienteSse(res);
 });
 
 // ─── Verificação silenciosa de nova versão (GitHub Releases) ─
@@ -203,6 +220,7 @@ async function iniciarServidor(opcoes = {}) {
   async function close() {
     if (fechando) return;
     fechando = true;
+    mcpSyncWatcher.encerrarWatcher();
     await new Promise((resolve) => server.close(() => resolve()));
     await prisma.disconnectPrisma().catch(() => null);
   }

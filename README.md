@@ -136,6 +136,7 @@ Para evitar que mudanças nos layouts da Caixa Econômica Federal ou dos Sindusc
 
 ## Funcionalidades Principais
 
+- **Integração com IAs via MCP Local (1-Clique):** conecte **Claude Desktop**, **Antigravity**, **Cursor** ou **VS Code** diretamente ao OrçaLivre (100% local, gratuito e sem instalar Node.js no modo Desktop) para criar orçamentos, pesquisar SINAPI/Base Própria, gerar cronogramas e analisar Curva ABC e Histórico CUB — vendo tudo atualizar **ao vivo na tela** via Live Sync.
 - **Orçamentos Hierárquicos (3 níveis):** Capítulo → Grupo (oculto na UI) → Item, numeração anual sequencial (`AAAA-NNNN`), estrutura **PCI Caixa** (20 capítulos) ou **Livre**, duplicação transacional, atualização de preços SINAPI com preview e cálculo de BDI (fórmula TCU).
 - **Base SINAPI:** busca multi-palavra com filtro de exclusão ("não contém"), 27 UFs, desonerado / não desonerado, detalhamento analítico recursivo com fallback SP e importação rápida em lote.
 - **Base Própria (`BP-XXXX`):** composições customizadas por empresa com cálculo automático pela soma dos insumos e conversão transparente de itens SINAPI editados.
@@ -148,16 +149,57 @@ Para evitar que mudanças nos layouts da Caixa Econômica Federal ou dos Sindusc
 
 ---
 
+## 🤖 Integração com IAs via MCP (Crie Orçamentos por Conversa)
+
+O **OrçaLivre v1.3.0** inclui um **servidor MCP oficial (`stdio`)** 100% local e gratuito. Você pode conectar a IA que já usa (**Claude Desktop**, **Antigravity**, **Cursor** ou **VS Code**) diretamente ao seu banco SQLite local — **sem custo de servidor, sem enviar seus dados para terceiros e sem precisar instalar Node.js no Windows**.
+
+### Configuração em 1 Clique (Windows Desktop)
+
+1. Abra o **OrçaLivre** e acesse **Minha Conta → Integração com IAs (MCP)**.
+2. Escolha a permissão desejada:
+   - **Permitir que a IA crie e edite orçamentos** (19 ferramentas: leitura + escrita validada).
+   - **Modo somente leitura** (10 ferramentas: apenas consultas e análises).
+3. Para o **Claude Desktop**, clique em **`Configurar automaticamente no Claude Desktop`** (o app preserva seus outros servidores MCP e cria um backup `.bak` do arquivo anterior) e reinicie o Claude Desktop.
+4. Para **Antigravity**, **Cursor** ou **VS Code**, clique em **`Copiar configuração MCP`** e cole no arquivo de servidores MCP do seu editor.
+5. Clique em **`Testar conexão MCP`** para validar o handshake local.
+
+### Atualização em Tempo Real (Live Sync)
+
+Com o OrçaLivre aberto ao lado da sua IA, qualquer alteração feita via MCP (criar orçamento, inserir itens em lote, atualizar BDI ou gerar cronograma) é refletida **ao vivo na tela** automaticamente via **SQLite WAL + SSE**, sem precisar apertar F5.
+
+### Travas de Segurança
+
+- **Zero SQL cru:** a IA só acessa ferramentas de alto nível validadas pelo backend.
+- **Proibição de exclusões destrutivas:** não existem ferramentas para excluir orçamentos, clientes, medições ou restaurar backups.
+- **Preços e códigos confiáveis:** as ferramentas orientam e validam que a IA pesquise códigos reais via `buscar_sinapi` ou `listar_base_propria` antes de inserir itens (ou use explicitamente `origem: "MANUAL"` avisando o usuário).
+- **Modo somente leitura opcional:** ativável em 1 clique em **Minha Conta** (`ORCALIVRE_MCP_READONLY=true`).
+
+### Exemplos Prontos para Testar
+
+Copie e cole qualquer um dos comandos abaixo na sua IA conectada:
+
+- *"Crie um orçamento para o cliente João Silva, casa térrea de 120 m² em GO, estrutura PCI Caixa, sem desoneração e BDI TCU padrão."*
+- *"Pesquise na base SINAPI serviços de fundação em estaca escavada e alvenaria de bloco cerâmico 9×19×19, e adicione com as quantidades X e Y nos capítulos certos."*
+- *"Monte uma composição própria na minha Base Própria para muro de arrimo usando esses insumos do SINAPI e insira no orçamento."*
+- *"Gere o cronograma automático começando em 01/03/2027 e me diga qual é o mês de maior desembolso."*
+- *"Analise a Curva ABC de Materiais deste orçamento e me diga os 5 insumos que mais pesam no custo, comparando com a inflação deles no Histórico CUB."*
+
+> **Modo Servidor (Docker/PostgreSQL):** também é possível usar o `mcp-server/index.js` apontando para uma instância remota com `ORCALIVRE_API_URL` e `ORCALIVRE_API_TOKEN`.
+
+---
+
 ## Estrutura do Projeto
 
 ```text
 orcalivre/
 ├── .github/workflows/       # CI (typecheck, testes, docker compose build) e Release Windows (.exe)
 ├── backend/                 # API Node.js + Express 4 + Prisma 5 (SQLite + PostgreSQL)
-│   ├── lib/                 # config (APP_MODE), prisma dual, busca, importadores em lote
+│   ├── lib/                 # config (APP_MODE), prisma dual (WAL), busca, mcpSyncWatcher
+│   ├── services/            # regras de negócio compartilhadas entre Express e MCP Server
 │   ├── prisma/              # schema.prisma (fonte única) + migrations
 │   ├── routes/              # 14 módulos de rotas REST
 │   ├── scripts/             # prismaDual.js, criarAdmin.js e utilitários
+├── mcp-server/              # Servidor MCP local (stdio) com 19 tools + Live Sync
 │   ├── tests/               # Testes de integração (Jest + SQLite isolado)
 │   └── Dockerfile           # Imagem de produção (APP_MODE=server)
 ├── frontend/                # SPA React 18 + TypeScript + Vite 5 + Tailwind CSS

@@ -43,21 +43,23 @@ function criarInstancia() {
     log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
   });
 
-  // Extensão de query: retenta até 3 vezes em caso de falha transitória de conexão / lock
+  // Extensão de query: retenta em caso de falha transitória de conexão / lock SQLite
+  const BACKOFF_MS = [150, 300, 600, 1000];
   const extendedClient = baseClient.$extends({
     query: {
       async $allOperations({ operation, model, args, query }) {
-        const MAX_TENTATIVAS = 3;
+        const MAX_TENTATIVAS = 5;
         for (let tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
           try {
             return await query(args);
           } catch (err) {
             if (ehRetentavel(err) && tentativa < MAX_TENTATIVAS) {
+              const espera = BACKOFF_MS[Math.min(tentativa - 1, BACKOFF_MS.length - 1)];
               console.warn(
                 `[prisma] ${model ?? '?'}.${operation} → tentativa ${tentativa}/${MAX_TENTATIVAS} falhou ` +
-                `(${err.code ?? err.message?.slice(0, 60)}). Retentando em 500ms...`
+                `(${err.code ?? err.message?.slice(0, 60)}). Retentando em ${espera}ms...`
               );
-              await sleep(500);
+              await sleep(espera);
               continue;
             }
             throw err;
@@ -83,6 +85,7 @@ async function aplicarPragmasSqlite(baseClient) {
   try {
     await baseClient.$queryRawUnsafe('PRAGMA journal_mode = WAL;');
     await baseClient.$queryRawUnsafe('PRAGMA busy_timeout = 5000;');
+    await baseClient.$queryRawUnsafe('PRAGMA synchronous = NORMAL;');
     await baseClient.$queryRawUnsafe('PRAGMA foreign_keys = ON;');
   } catch (err) {
     console.warn('[prisma] Aviso ao aplicar PRAGMAs SQLite:', err.message);
@@ -156,6 +159,7 @@ async function reconnectPrisma() {
 
 const helpers = {
   inicializarBanco,
+  aplicarPragmasSqlite: () => (config.isSqlite() ? aplicarPragmasSqlite(state.baseClient) : Promise.resolve()),
   aplicarMigracoesSqlite: () => (config.isSqlite() ? aplicarMigracoesSqlite(state.baseClient) : Promise.resolve({ adicionadas: [] })),
   disconnectPrisma,
   reconnectPrisma,

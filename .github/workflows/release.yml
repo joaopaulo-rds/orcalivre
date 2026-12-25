@@ -24,12 +24,13 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Instalar dependências (frontend, backend, desktop)
+      - name: Instalar dependências (frontend, backend, desktop, mcp-server)
         shell: pwsh
         run: |
           Push-Location frontend; npm ci; Pop-Location
           Push-Location backend; npm ci; Pop-Location
           Push-Location desktop; npm ci; Pop-Location
+          Push-Location mcp-server; npm ci; Pop-Location
 
       - name: Gerar Prisma Client SQLite
         working-directory: backend

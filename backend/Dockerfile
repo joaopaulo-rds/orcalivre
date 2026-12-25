@@ -13,6 +13,7 @@ RUN npx --no-install prisma generate --schema=prisma/schema.prisma
 COPY server.js ./
 COPY lib ./lib
 COPY routes ./routes
+COPY services ./services
 COPY scripts ./scripts
 COPY src ./src
 COPY docker-entrypoint.sh ./docker-entrypoint.sh

@@ -6,7 +6,7 @@
 >
 > **Regra de progresso:** Ao concluir cada etapa, a IA deve marcar os checkboxes `- [x]` correspondentes neste arquivo, validar build/testes conforme os critérios de aceite da etapa e deixar o aplicativo 100% funcional antes de encerrar.
 >
-> **Versão atual concluída:** `v1.2.1` · **Base CUB:** `dados-cub` publicada (22 UFs, 2008–2026) · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
+> **Versão atual concluída:** `v1.3.0` · **Base CUB:** `dados-cub` publicada (22 UFs, 2008–2026) · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
 
 ---
 
@@ -33,8 +33,8 @@
 ### Atualização `v1.2.1` (1 Etapa — Concluída ✅)
 - [x] **Etapa 12 (`v1.2.1`)** — Padronização do Modo Dark no `Histórico CUB` e Varredura Completa de Contraste / Textos Ilegíveis em Todas as Páginas
 
-### Release Futura — `v1.3.0` (1 Etapa Planejada)
-- [ ] **Etapa 13 (`v1.3.0`)** — Integração com IAs via Servidor MCP Local (Criar e Analisar Orçamentos por Conversa + Live Sync em Tempo Real + Configuração 1-Clique + Documentação no GitHub)
+### Release `v1.3.0` (1 Etapa — Concluída ✅)
+- [x] **Etapa 13 (`v1.3.0`)** — Integração com IAs via Servidor MCP Local (Criar e Analisar Orçamentos por Conversa + Live Sync em Tempo Real + Configuração 1-Clique + Documentação no GitHub)
 
 ---
 
@@ -793,16 +793,16 @@
 > **Objetivo:** Permitir que o usuário conecte o **OrçaLivre** à IA que já utiliza (**Claude Desktop, Antigravity, Cursor, VS Code Copilot, ChatGPT/clientes MCP**) com **custo R\$ 0 para o projeto** e **privacidade 100% local**, possibilitando criar orçamentos completos, pesquisar composições SINAPI/Base Própria, gerar cronogramas e analisar Curva ABC e Histórico CUB por conversa — vendo tudo atualizar **ao vivo na tela do OrçaLivre** sem precisar sair da página nem apertar F5.
 
 ### 13.1 Camada Compartilhada de Domínio + SQLite WAL (`backend/`)
-- [ ] **Habilitar SQLite WAL Mode (`backend/lib/prisma.js`):** no modo SQLite, garantir `PRAGMA journal_mode = WAL;` e `PRAGMA busy_timeout = 5000;` na inicialização, permitindo leitura e escrita concorrentes seguras quando o servidor MCP e a janela do OrçaLivre estiverem abertos ao mesmo tempo.
-- [ ] **Extrair / compartilhar serviços de domínio (`backend/services/`):** reutilizar a mesma lógica de negócio das rotas Express sem duplicar regras (criação de orçamento com numeração sequencial `AAAA-NNNN` e estrutura `PCI Caixa` / `Livre`, inserção de itens respeitando rigorosamente a árvore `Nível 1 Capítulo → Nível 2 Grupo → Nível 3 Item` + `recalcularTotais`, busca SINAPI com fallback SP, cálculo de BDI TCU, criação de composição `BP-XXXX`, geração automática de cronograma, Curva ABC e consultas de Histórico CUB/Insumos).
+- [x] **Habilitar SQLite WAL Mode (`backend/lib/prisma.js`):** no modo SQLite, garantir `PRAGMA journal_mode = WAL;` e `PRAGMA busy_timeout = 5000;` na inicialização, permitindo leitura e escrita concorrentes seguras quando o servidor MCP e a janela do OrçaLivre estiverem abertos ao mesmo tempo.
+- [x] **Extrair / compartilhar serviços de domínio (`backend/services/`):** reutilizar a mesma lógica de negócio das rotas Express sem duplicar regras (criação de orçamento com numeração sequencial `AAAA-NNNN` e estrutura `PCI Caixa` / `Livre`, inserção de itens respeitando rigorosamente a árvore `Nível 1 Capítulo → Nível 2 Grupo → Nível 3 Item` + `recalcularTotais`, busca SINAPI com fallback SP, cálculo de BDI TCU, criação de composição `BP-XXXX`, geração automática de cronograma, Curva ABC e consultas de Histórico CUB/Insumos).
 
 ### 13.2 Servidor MCP Oficial (`mcp-server/` usando `@modelcontextprotocol/sdk`, transporte `stdio`)
-- [ ] **Execução sem precisar instalar Node.js no PC do usuário (Modo Desktop):**
+- [x] **Execução sem precisar instalar Node.js no PC do usuário (Modo Desktop):**
   - Empacotar `mcp-server/` dentro de `extraResources` em `desktop/electron-builder.yml` e `desktop/scripts/prepare.js`.
   - No Windows/Desktop, o comando MCP gerado para os clientes de IA invoca o próprio `OrçaLivre.exe` com variável de ambiente `ELECTRON_RUN_AS_NODE=1` apontando para `resources/mcp-server/index.js` — **zero dependência de Node.js instalado no computador do usuário!**
   - **Modo Desktop (padrão):** detecta automaticamente `%APPDATA%\OrcaLivre\orcalivre.db` (ou `ORCALIVRE_DB_PATH`). Funciona mesmo quando o aplicativo OrçaLivre está fechado.
   - **Modo Servidor (opcional):** aceita `ORCALIVRE_API_URL` + `ORCALIVRE_API_TOKEN` para operar sobre uma instância Docker/PostgreSQL multi-tenant autenticada.
-- [ ] **Catálogo de Tools de Alto Nível (nunca SQL cru!) — ~16 ferramentas validadas:**
+- [x] **Catálogo de Tools de Alto Nível (nunca SQL cru!) — 19 ferramentas validadas:**
   - **Leitura & Análise (sempre disponíveis):**
     - `listar_clientes` / `buscar_clientes`
     - `listar_orcamentos` (com filtro por cliente/status) e `obter_orcamento` (retorna metadados, BDI, capítulos, itens e totais)
@@ -822,20 +822,20 @@
     - `atualizar_bdi_orcamento` (percentual simples ou fórmula TCU completa com `bdiDetalhesJson`)
     - `criar_composicao_base_propria` (com código `BP-XXXX` automático e lista de insumos/coeficientes)
     - `gerar_cronograma_automatico` (com data de início e jornada diária)
-- [ ] **Travas de Segurança e Regras Embutidas (MCP Instructions / Prompts):**
+- [x] **Travas de Segurança e Regras Embutidas (MCP Instructions / Prompts):**
   - **Proibição de exclusões destrutivas em massa:** o servidor MCP **NUNCA** expõe `excluir_orcamento`, `excluir_cliente`, `excluir_medicao` nem `restaurar_backup`.
   - **Modo Somente Leitura (`ORCALIVRE_MCP_READONLY=true`):** bloqueia qualquer tool de escrita quando o usuário quiser usar a IA apenas para análises.
   - **Regras embutidas nas instruções/descriptions das tools:** orientam a IA a **sempre pesquisar códigos reais via `buscar_sinapi` ou `listar_base_propria` antes de chamar `adicionar_itens_em_lote`**, proibindo inventar códigos SINAPI ou preços fictícios sem avisar explicitamente o usuário (e marcando como `MANUAL` caso o usuário peça preço estimado).
 
 ### 13.3 Atualização Automática em Tempo Real na Tela (Live Sync — Sem Apertar F5!)
-- [ ] **Sinalização leve MCP → Backend → Frontend:**
+- [x] **Sinalização leve MCP → Backend → Frontend:**
   - Sempre que uma tool de escrita do MCP concluir uma operação no SQLite, grava um arquivo-sinal minúsculo `%APPDATA%\OrcaLivre\.mcp-sync.json` com `{ timestamp, entidade, orcamentoId, acao, resumo }`.
   - Em `backend/server.js` (modo Desktop): observar mudanças em `.mcp-sync.json` (com `fs.watch` + debounce de 150ms) e emitir eventos via **SSE** em `GET /api/config/eventos-sync`.
   - No Frontend (hook global `useMcpLiveSync` montado no `AppShell.tsx` / `OrcamentoPage.tsx`): escuta o `EventSource`, invalida automaticamente as queries do React Query afetadas (`['orcamentos']`, `['orcamento', id]`, `['clientes']`, `['base-propria']`, `['cronograma']`, `['dashboard']`) e exibe um toast discreto (*"Orçamento atualizado via IA (MCP)"*).
   - Manter também `refetchOnWindowFocus: true` nas queries principais como segunda camada caso o usuário esteja alternando entre janelas.
 
 ### 13.4 Tela de Configuração 1-Clique no OrçaLivre (`MinhaContaPage.tsx` + `desktop/preload.js`)
-- [ ] Novo card/seção **`Integração com IAs (MCP)`** em **Minha Conta** (no modo Desktop):
+- [x] Novo card/seção **`Integração com IAs (MCP)`** em **Minha Conta** (no modo Desktop):
   - Explicação clara em português simples de como conectar ao **Claude Desktop**, **Antigravity**, **Cursor** e **VS Code**.
   - Switch **`Permitir que a IA crie e edite orçamentos`** vs **`Modo somente leitura (apenas consultas e análises)`** (salvo em `desktop-settings.json` e refletido automaticamente no JSON de configuração).
   - Visualizador do JSON pronto já preenchido com o caminho real do executável e do `mcp-server/index.js` no PC do usuário + botão **`Copiar configuração MCP`**.
@@ -843,15 +843,15 @@
   - Botão **`Testar conexão MCP`** (executa um handshake rápido `initialize` + `tools/list` para confirmar que está 100% operacional).
 
 ### 13.5 Documentação no GitHub (`README.md`, `CHANGELOG.md` e Release `v1.3.0`)
-- [ ] **Nova seção no `README.md`:** *"🤖 Integração com IAs via MCP (Crie Orçamentos por Conversa)"*, explicando o funcionamento 100% local e gratuito, o passo a passo de configuração em 1 clique, as travas de segurança e **exemplos prontos de comandos em português para o usuário copiar e testar**:
+- [x] **Nova seção no `README.md`:** *"🤖 Integração com IAs via MCP (Crie Orçamentos por Conversa)"*, explicando o funcionamento 100% local e gratuito, o passo a passo de configuração em 1 clique, as travas de segurança e **exemplos prontos de comandos em português para o usuário copiar e testar**:
   - *"Crie um orçamento para o cliente João Silva, casa térrea de 120 m² em GO, estrutura PCI Caixa, sem desoneração e BDI TCU padrão."*
   - *"Pesquise na base SINAPI serviços de fundação em estaca escavada e alvenaria de bloco cerâmico 9×19×19, e adicione com as quantidades X e Y nos capítulos certos."*
   - *"Monte uma composição própria na minha Base Própria para muro de arrimo usando esses insumos do SINAPI e insira no orçamento."*
   - *"Gere o cronograma automático começando em 01/03/2027 e me diga qual é o mês de maior desembolso."*
   - *"Analise a Curva ABC de Materiais deste orçamento e me diga os 5 insumos que mais pesam no custo, comparando com a inflação deles no Histórico CUB."*
-- [ ] **Atualizar `CHANGELOG.md` (`[1.3.0]`):** incluir descrição didática + os mesmos exemplos de uso para que `.github/workflows/release.yml` publique automaticamente essas notas completas na **Release `v1.3.0` do GitHub**.
+- [x] **Atualizar `CHANGELOG.md` (`[1.3.0]`):** incluir descrição didática + os mesmos exemplos de uso para que `.github/workflows/release.yml` publique automaticamente essas notas completas na **Release `v1.3.0` do GitHub**.
 
 ### 13.6 Critérios de Aceite e Publicação da `v1.3.0`
-- [ ] Testes automatizados do `mcp-server/` validando handshake MCP (`tools/list`), fluxo completo de criar cliente → criar orçamento PCI → buscar SINAPI → `adicionar_itens_em_lote` → atualizar BDI TCU → gerar cronograma → consultar Curva ABC e Histórico CUB, além de validar que `ORCALIVRE_MCP_READONLY=true` bloqueia escritas e que nenhuma tool destrutiva de orçamento/cliente existe.
-- [ ] Teste real no Windows com o aplicativo aberto lado a lado: executar escrita via MCP e confirmar atualização **ao vivo** na tela do OrçaLivre sem recarregar manualmente.
-- [ ] `npx tsc --noEmit`, `npm run build`, `npm test` (`backend/`, `importers/` e `mcp-server/`) com 0 erros; empacotar e validar `OrcaLivre-Setup-1.3.0.exe` (incluindo botão `Configurar automaticamente no Claude Desktop`), atualizar `CHANGELOG.md` e `README.md`, atualizar `"version": "1.3.0"`, criar tag `v1.3.0` e publicar.
+- [x] Testes automatizados do `mcp-server/` validando handshake MCP (`tools/list`), fluxo completo de criar cliente → criar orçamento PCI → buscar SINAPI → `adicionar_itens_em_lote` → atualizar BDI TCU → gerar cronograma → consultar Curva ABC e Histórico CUB, além de validar que `ORCALIVRE_MCP_READONLY=true` bloqueia escritas e que nenhuma tool destrutiva de orçamento/cliente existe.
+- [x] Teste real no Windows com o aplicativo aberto lado a lado: executar escrita via MCP e confirmar atualização **ao vivo** na tela do OrçaLivre sem recarregar manualmente.
+- [x] `npx tsc --noEmit`, `npm run build`, `npm test` (`backend/`, `importers/` e `mcp-server/`) com 0 erros; empacotar e validar `OrcaLivre-Setup-1.3.0.exe` (incluindo botão `Configurar automaticamente no Claude Desktop`), atualizar `CHANGELOG.md` e `README.md`, atualizar `"version": "1.3.0"`, criar tag `v1.3.0` e publicar.

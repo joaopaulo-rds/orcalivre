@@ -22,6 +22,7 @@ function getDefaultSettings(userDataDir) {
     autoBackupRetention: 5,
     autoBackupDir: path.join(userDataDir, 'backups-auto'),
     theme: 'system',
+    mcpReadOnly: false,
   };
 }
 
@@ -59,12 +60,17 @@ function lerSettings(userDataDir) {
 
     const autoBackupDir = sanitizarDir(raw.autoBackupDir, defaults.autoBackupDir);
     const theme = THEMES_PERMITIDOS.includes(raw.theme) ? raw.theme : defaults.theme;
+    const mcpReadOnly =
+      typeof raw.mcpReadOnly === 'boolean'
+        ? raw.mcpReadOnly
+        : defaults.mcpReadOnly;
 
     return {
       autoBackupEnabled,
       autoBackupRetention,
       autoBackupDir,
       theme,
+      mcpReadOnly,
     };
   } catch {
     return defaults;
@@ -122,6 +128,11 @@ function salvarSettings(userDataDir, partial = {}) {
     theme = partial.theme;
   }
 
+  const mcpReadOnly =
+    partial.mcpReadOnly !== undefined
+      ? Boolean(partial.mcpReadOnly)
+      : atual.mcpReadOnly;
+
   fs.mkdirSync(autoBackupDir, { recursive: true });
 
   const novo = {
@@ -129,6 +140,7 @@ function salvarSettings(userDataDir, partial = {}) {
     autoBackupRetention,
     autoBackupDir,
     theme,
+    mcpReadOnly,
   };
   gravarJsonAtomico(getSettingsPath(userDataDir), novo);
   return novo;
