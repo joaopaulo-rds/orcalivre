@@ -6,6 +6,26 @@ Todas as novidades, melhorias e correções de cada versão do **OrçaLivre** s�
 
 ---
 
+## [1.2.1] - 2026-12-25
+
+### 🛠️ Melhorias e Correções
+- **Modo Dark padronizado no `Histórico CUB & Materiais`:** fundo raiz corrigido para seguir o tema (`--bg-app`), todas as 6 abas (Evolução Histórica, Inflação & Mês×Ano, Material × Mão de Obra, Materiais & Insumos, Ranking Estadual e Reajuste pelo CUB), barra de filtros, dropdowns, KPIs, tabelas, tooltips e modais migrados para os tokens semânticos oficiais do OrçaLivre (`--bg-surface`, `--bg-subtle`, `--bg-elevated`, `--border-color`, `--text-*`).
+- **Série e textos de gráficos mais legíveis no Modo Dark:** paleta dinâmica `getCoresSeries(isDark)` evitando tons escuros sobre fundo dark (4ª cor ajustada para `#36adc6`), rótulos de Material/Mão de Obra mais luminosos e traços vazios em heatmaps mais nítidos.
+- **Reforço global de contraste em alertas e erros:** tokens `--red-bg` (`#3b1116`), `--red-text` (`#fecaca`) e `--red-border` (`#991b1b`), além de `--green-*`, `--amber-*` e `--info-*` calibrados no Modo Dark para leitura confortável em todas as mensagens de erro, validação e aviso.
+- **Varredura geral de textos ilegíveis e cores fixas em todas as páginas:**
+  - **Medições (`MedicoesPage`):** estados vazios, carregando, botão Excluir e modal de confirmação migrados para tokens de tema.
+  - **Orçamentos e Editor (`OrcamentosPage` / `OrcamentoPage`):** alertas de erro, separador de menu, modal de exclusão CUB, rodapé de edição de item, estado vazio, botão *Atualizar preços SINAPI* e badge `PRÓPRIA` padronizados.
+  - **Cronograma (`Cronograma`):** modais de *Reagendar Obra* e *Predecessoras* (caixas informativas, labels, inputs, resultados de busca e chips) adaptados ao Modo Dark.
+  - **Dashboard (`Dashboard`):** cor de descrição das subcomposições abertas corrigida para `var(--text-primary)` (evitando texto escuro sobre fundo dark).
+  - **Demais telas:** correções de contraste em `BasePropria`, `ModalImportarOrcamento`, `AdminConvitesPage`, `AdminCub`, `CalculadoraCubPage`, etapas da Calculadora CUB, `Sinapi` e `Clientes`.
+- **Folha A4 dos relatórios intacta:** pré-visualização e impressão/PDF continuam 100% em fundo branco e texto escuro.
+
+### 📥 Como instalar ou atualizar
+- Baixe e execute **`OrcaLivre-Setup-1.2.1.exe`** abaixo (ou clique em **Baixar e instalar nova versão** em **Minha Conta** no aplicativo Desktop).
+- Seus dados locais em `%APPDATA%\OrcaLivre\` são preservados automaticamente durante a atualização.
+
+---
+
 ## [1.2.0] - 2026-12-23
 
 ### ✨ Novidades

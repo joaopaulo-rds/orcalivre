@@ -157,11 +157,11 @@ function ClienteModal({
             <input
               {...register('nome')}
               className={`w-full px-3 py-2.5 rounded-lg border text-sm transition-colors bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100
-                ${errors.nome ? 'border-red-400 bg-red-50 dark:bg-red-950/40 dark:border-red-700' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 focus:border-brand-500'}
+                ${errors.nome ? 'border-red-400 bg-red-50 dark:bg-[#3b1116] dark:border-red-700' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 focus:border-brand-500'}
                 focus:outline-none focus:ring-2 focus:ring-brand-500/20`}
               placeholder="Nome completo ou razão social"
             />
-            {errors.nome && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.nome.message}</p>}
+            {errors.nome && <p className="mt-1 text-xs text-red-600 dark:text-red-300">{errors.nome.message}</p>}
           </div>
 
           {/* Grid 2 colunas */}
@@ -171,7 +171,7 @@ function ClienteModal({
               <input {...register('email')} type="email"
                 className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-600 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 text-sm transition-colors"
                 placeholder="email@exemplo.com" />
-              {errors.email && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.email.message}</p>}
+              {errors.email && <p className="mt-1 text-xs text-red-600 dark:text-red-300">{errors.email.message}</p>}
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wide">CPF / CNPJ</label>
@@ -250,8 +250,8 @@ function ConfirmacaoExclusao({
       <div className="absolute inset-0 bg-black/60" onClick={onCancelar} />
       <div className="relative bg-white dark:bg-slate-900 border border-transparent dark:border-slate-700 rounded-xl shadow-2xl w-full max-w-sm mx-4 p-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 bg-red-100 dark:bg-red-950/60 rounded-full flex items-center justify-center flex-shrink-0">
-            <AlertTriangle size={20} className="text-red-600 dark:text-red-400" />
+          <div className="w-10 h-10 bg-red-100 dark:bg-[#3b1116] rounded-full flex items-center justify-center flex-shrink-0">
+            <AlertTriangle size={20} className="text-red-600 dark:text-red-300" />
           </div>
           <div>
             <h3 className="font-bold text-slate-900 dark:text-slate-100">Excluir Cliente</h3>
@@ -685,7 +685,7 @@ export default function PaginaClientes() {
             <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
             <button
               onClick={() => { setClienteExcluindo(menuPortal.cliente); setMenuPortal(null); }}
-              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-[#3b1116] transition-colors">
               <Trash2 size={14} />
               Excluir
             </button>

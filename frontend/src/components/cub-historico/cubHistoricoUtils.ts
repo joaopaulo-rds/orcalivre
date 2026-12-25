@@ -33,6 +33,19 @@ export const CORES_SERIES = [
   '#64748b',
 ];
 
+export const CORES_SERIES_DARK = [
+  '#0598b8',
+  '#f59e0b',
+  '#22c55e',
+  '#36adc6',
+  '#f87171',
+  '#94a3b8',
+];
+
+export function getCoresSeries(isDark: boolean): string[] {
+  return isDark ? CORES_SERIES_DARK : CORES_SERIES;
+}
+
 export const COR_MATERIAL = '#0588A6';
 export const COR_MAO_OBRA = '#d97706';
 export const COR_DESP_ADM = '#64748b';
@@ -133,7 +146,7 @@ export function getChartTheme(isDark: boolean): ChartTheme {
 /** Cor suave de fundo e texto para células de variação percentual em heatmaps. */
 export function estiloHeatmapPct(pct: number | null | undefined, isDark = false): { bg: string; fg: string } {
   if (pct === null || pct === undefined || !Number.isFinite(pct)) {
-    return { bg: 'transparent', fg: isDark ? '#475569' : '#94a3b8' };
+    return { bg: 'transparent', fg: isDark ? '#64748b' : '#94a3b8' };
   }
   if (isDark) {
     if (pct < -0.5) return { bg: 'rgba(22, 163, 74, 0.30)', fg: '#86efac' };
@@ -158,7 +171,7 @@ export function estiloHeatmapPct(pct: number | null | undefined, isDark = false)
 /** Cor suave proporcional para células de valor R$ em heatmaps. */
 export function estiloHeatmapValor(valor: number | null | undefined, min: number, max: number, isDark = false): { bg: string; fg: string } {
   if (valor === null || valor === undefined || !Number.isFinite(valor)) {
-    return { bg: 'transparent', fg: isDark ? '#475569' : '#94a3b8' };
+    return { bg: 'transparent', fg: isDark ? '#64748b' : '#94a3b8' };
   }
   if (max <= min) return { bg: isDark ? '#162032' : '#f8fafc', fg: isDark ? '#e2e8f0' : '#0f172a' };
   const t = Math.max(0, Math.min(1, (valor - min) / (max - min)));

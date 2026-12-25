@@ -742,8 +742,8 @@ function ModalDetalhamento({
                           <span className="text-slate-500 dark:text-slate-400 font-medium">
                             R$ {Number(precosItens[item.itemCodigo].preco).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
-                        ) : <span className="text-slate-300 dark:text-slate-600">—</span>
-                      ) : <span className="text-slate-300 dark:text-slate-600 text-xs">...</span>}
+                        ) : <span className="text-slate-400 dark:text-slate-400">—</span>
+                      ) : <span className="text-slate-400 dark:text-slate-400 text-xs">...</span>}
                     </td>
                     <td className="px-4 py-2.5 text-right text-xs" style={{ minWidth: 110 }}>
                       {precosItens[item.itemCodigo]?.preco && item.coeficiente ? (
@@ -757,7 +757,7 @@ function ModalDetalhamento({
                             </span>
                           )}
                         </div>
-                      ) : <span className="text-slate-300">—</span>}
+                      ) : <span className="text-slate-400 dark:text-slate-400">—</span>}
                     </td>
                   </tr>
                 ))}
@@ -1297,12 +1297,12 @@ function ModalEditarItem({ item, orcamentoId, uf, desonerado, onClose, onSalvo }
         </div>
 
         {/* Rodapé */}
-        <div style={{ padding: '16px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-          <div style={{ fontSize: 14, color: '#475569' }}>
-            Total: <strong style={{ color: '#059669', fontSize: 16 }}>{fmtMoeda(totalInsumos)}</strong>
+        <div style={{ padding: '16px 24px', borderTop: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+          <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+            Total: <strong style={{ color: 'var(--green-text)', fontSize: 16 }}>{fmtMoeda(totalInsumos)}</strong>
           </div>
           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            {error && <span style={{ fontSize: 13, color: '#dc2626' }}>{error}</span>}
+            {error && <span style={{ fontSize: 13, color: 'var(--red-text)' }}>{error}</span>}
             <button className="btn btn-ghost" onClick={onClose} disabled={loading}>Cancelar</button>
             <button className="btn btn-primary" onClick={handleSalvar} disabled={loading || !descricao.trim()}>
               {loading ? 'Salvando...' : isSinapi ? '✓ Converter para Base Própria' : '✓ Salvar alterações'}
@@ -2180,9 +2180,9 @@ export default function OrcamentoPage() {
                   flexShrink: 0,
                   padding: '7px 14px',
                   borderRadius: 8,
-                  border: '1.5px solid #bfdbfe',
-                  background: carregandoPreview ? '#eff6ff' : '#eff6ff',
-                  color: '#1d4ed8',
+                  border: '1.5px solid var(--info-border)',
+                  background: 'var(--bg-brand-soft)',
+                  color: 'var(--text-brand-strong)',
                   fontSize: 12,
                   fontWeight: 700,
                   cursor: carregandoPreview ? 'not-allowed' : 'pointer',
@@ -2190,8 +2190,8 @@ export default function OrcamentoPage() {
                   transition: 'background 0.15s',
                   fontFamily: "'DM Sans', sans-serif",
                 }}
-                onMouseEnter={e => { if (!carregandoPreview) (e.target as HTMLButtonElement).style.background = '#dbeafe'; }}
-                onMouseLeave={e => { (e.target as HTMLButtonElement).style.background = '#eff6ff'; }}
+                onMouseEnter={e => { if (!carregandoPreview) (e.target as HTMLButtonElement).style.background = 'var(--bg-brand-soft-hover)'; }}
+                onMouseLeave={e => { (e.target as HTMLButtonElement).style.background = 'var(--bg-brand-soft)'; }}
               >
                 {carregandoPreview ? '⏳ Carregando...' : '🔄 Atualizar preços SINAPI'}
               </button>
@@ -2219,9 +2219,9 @@ export default function OrcamentoPage() {
                   {visibleRows.length === 0 && (
                     <tr>
                       <td colSpan={9}>
-                        <div style={{ padding: '60px 24px', textAlign: 'center', color: '#94a3b8' }}>
+                        <div style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
                           <div style={{ fontSize: 32, marginBottom: 12 }}>📋</div>
-                          <div style={{ fontWeight: 600, marginBottom: 8, color: '#475569' }}>Orçamento vazio</div>
+                          <div style={{ fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>Orçamento vazio</div>
                           <div style={{ fontSize: 13 }}>Adicione capítulos e importe insumos da base SINAPI</div>
                         </div>
                       </td>
@@ -2262,7 +2262,7 @@ export default function OrcamentoPage() {
                             {row.nivel === 3 && row.codigo?.startsWith('BP-') && (
                               <span style={{
                                 fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 4,
-                                background: '#dcfce7', color: '#166534', border: '1px solid #bbf7d0'
+                                background: 'var(--green-bg)', color: 'var(--green-text)', border: '1px solid var(--green-border)'
                               }}>PRÓPRIA</span>
                             )}
                             {row.nivel === 3 && !row.codigo?.startsWith('BP-') && (() => {

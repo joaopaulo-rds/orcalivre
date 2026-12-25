@@ -36,13 +36,13 @@ function TooltipInflacao({ active, payload }: RechartsTooltipProps<VariacaoAnual
   const item = payload[0].payload;
   if (!item) return null;
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 shadow-lg text-xs">
-      <div className="font-bold text-slate-900 dark:text-slate-100 mb-1">
+    <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2.5 shadow-lg text-xs">
+      <div className="font-bold text-[var(--text-primary)] mb-1">
         {item.ano} {item.parcial ? `(até ${MESES_CURTOS[item.mesFinal - 1]})` : ''}
       </div>
-      <div className="space-y-0.5 text-slate-600 dark:text-slate-300">
-        <div>Variação: <strong className="font-mono text-slate-900 dark:text-slate-100">{fmtPct(item.variacaoPct, true)}</strong></div>
-        <div>Valor final: <strong className="font-mono text-slate-900 dark:text-slate-100">{fmtBRL(item.valorFinal)}</strong></div>
+      <div className="space-y-0.5 text-[var(--text-secondary)]">
+        <div>Variação: <strong className="font-mono text-[var(--text-primary)]">{fmtPct(item.variacaoPct, true)}</strong></div>
+        <div>Valor final: <strong className="font-mono text-[var(--text-primary)]">{fmtBRL(item.valorFinal)}</strong></div>
       </div>
     </div>
   );
@@ -83,7 +83,7 @@ export default function AbaInflacaoMatriz({ dados, carregando }: AbaInflacaoMatr
 
   if (carregando && !dados) {
     return (
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
         Carregando inflação anual e matriz mês × ano…
       </div>
     );
@@ -91,7 +91,7 @@ export default function AbaInflacaoMatriz({ dados, carregando }: AbaInflacaoMatr
 
   if (!dados || dados.variacaoAnual.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
         Nenhum dado disponível para montar a matriz de inflação neste período.
       </div>
     );
@@ -102,18 +102,18 @@ export default function AbaInflacaoMatriz({ dados, carregando }: AbaInflacaoMatr
   return (
     <div className="space-y-4">
       {/* Gráfico de barras: Variação % anual acumulada */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm">
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">
               Variação Acumulada por Ano (%) — {seriePrincipal?.label ?? ''}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--text-muted)]">
               Calculado entre dezembro do ano anterior e dezembro do ano (ou último mês disponível nos anos parciais).
             </p>
           </div>
           {anoPico && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-3 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--amber-bg)] border border-[var(--amber-border)] px-3 py-1 text-xs font-semibold text-[var(--amber-text)]">
               Pico histórico: {anoPico}
             </span>
           )}
@@ -130,9 +130,9 @@ export default function AbaInflacaoMatriz({ dados, carregando }: AbaInflacaoMatr
               <Bar dataKey="variacaoPct" name="Variação anual (%)" radius={[4, 4, 0, 0]}>
                 {dados.variacaoAnual.map((item) => {
                   const val = item.variacaoPct ?? 0;
-                  let cor = '#0588A6';
+                  let cor = isDark ? '#0598b8' : '#0588A6';
                   if (val < 0) cor = '#16a34a';
-                  else if (item.ano === anoPico) cor = '#d97706';
+                  else if (item.ano === anoPico) cor = isDark ? '#f59e0b' : '#d97706';
                   else if (item.parcial) cor = '#6cc4d6';
                   return <Cell key={item.ano} fill={cor} />;
                 })}
@@ -143,23 +143,23 @@ export default function AbaInflacaoMatriz({ dados, carregando }: AbaInflacaoMatr
       </div>
 
       {/* Tabela Matriz Mês × Ano (Heatmap) */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] overflow-hidden shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border-subtle)]">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Tabela Matriz Mês × Ano (Heatmap)</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">Tabela Matriz Mês × Ano (Heatmap)</h3>
+            <p className="text-xs text-[var(--text-muted)]">
               {modoMatriz === 'pct'
                 ? 'Variação percentual em relação ao mês imediatamente anterior.'
                 : 'Valor nominal do CUB em R$/m² publicado em cada mês.'}
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-0.5 text-xs no-print">
+          <div className="inline-flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5 text-xs no-print">
             <button
               type="button"
               onClick={() => setModoMatriz('pct')}
               className={[
                 'px-3 py-1 rounded-md font-semibold transition-colors',
-                modoMatriz === 'pct' ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white',
+                modoMatriz === 'pct' ? 'bg-brand-600 text-white shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
               ].join(' ')}
             >
               Variação Mensal (%)
@@ -169,7 +169,7 @@ export default function AbaInflacaoMatriz({ dados, carregando }: AbaInflacaoMatr
               onClick={() => setModoMatriz('valor')}
               className={[
                 'px-3 py-1 rounded-md font-semibold transition-colors',
-                modoMatriz === 'valor' ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white',
+                modoMatriz === 'valor' ? 'bg-brand-600 text-white shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
               ].join(' ')}
             >
               Valor (R$/m²)
@@ -179,22 +179,22 @@ export default function AbaInflacaoMatriz({ dados, carregando }: AbaInflacaoMatr
 
         <div className="overflow-x-auto">
           <table className="w-full text-[11px] border-collapse">
-            <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 uppercase">
+            <thead className="bg-[var(--bg-subtle)] text-[var(--text-secondary)] uppercase">
               <tr>
-                <th className="px-2.5 py-2 text-left font-bold border-b border-slate-200 dark:border-slate-700 sticky left-0 bg-slate-50 dark:bg-slate-800">Ano</th>
+                <th className="px-2.5 py-2 text-left font-bold border-b border-[var(--border-color)] sticky left-0 bg-[var(--bg-subtle)]">Ano</th>
                 {MESES_CURTOS.map((m) => (
-                  <th key={m} className="px-1.5 py-2 text-center font-semibold border-b border-slate-200 dark:border-slate-700 min-w-[54px]">{m}</th>
+                  <th key={m} className="px-1.5 py-2 text-center font-semibold border-b border-[var(--border-color)] min-w-[54px]">{m}</th>
                 ))}
-                <th className="px-2.5 py-2 text-right font-bold border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">Acum. Ano</th>
-                <th className="px-2.5 py-2 text-right font-bold border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">Dez (R$/m²)</th>
+                <th className="px-2.5 py-2 text-right font-bold border-b border-[var(--border-color)] bg-[var(--bg-elevated)]">Acum. Ano</th>
+                <th className="px-2.5 py-2 text-right font-bold border-b border-[var(--border-color)] bg-[var(--bg-elevated)]">Dez (R$/m²)</th>
               </tr>
             </thead>
             <tbody>
               {[...dados.matrizMesAno].reverse().map((linha) => (
-                <tr key={linha.ano} className="border-b border-slate-100 dark:border-slate-800">
-                  <td className="px-2.5 py-1.5 font-bold text-slate-900 dark:text-slate-100 sticky left-0 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800">
+                <tr key={linha.ano} className="border-b border-[var(--border-subtle)]">
+                  <td className="px-2.5 py-1.5 font-bold text-[var(--text-primary)] sticky left-0 bg-[var(--bg-surface)] border-r border-[var(--border-subtle)]">
                     {linha.ano}
-                    {linha.parcial && <span className="ml-1 text-[9px] text-slate-400 font-normal">*</span>}
+                    {linha.parcial && <span className="ml-1 text-[9px] text-[var(--text-muted)] font-normal">*</span>}
                   </td>
                   {MESES_CURTOS.map((_, idx) => {
                     const cel = linha.meses[idx + 1];
@@ -204,7 +204,7 @@ export default function AbaInflacaoMatriz({ dados, carregando }: AbaInflacaoMatr
                     return (
                       <td
                         key={idx}
-                        className="px-1 py-1.5 text-center font-mono border-r border-white dark:border-slate-900"
+                        className="px-1 py-1.5 text-center font-mono border-r border-[var(--bg-surface)]"
                         style={{ backgroundColor: st.bg, color: st.fg }}
                         title={cel ? `${MESES_CURTOS[idx]}/${linha.ano}: ${fmtBRL(cel.valor)} (${fmtPct(cel.varMensalPct, true)})` : 'Sem registro'}
                       >
@@ -216,10 +216,10 @@ export default function AbaInflacaoMatriz({ dados, carregando }: AbaInflacaoMatr
                       </td>
                     );
                   })}
-                  <td className="px-2.5 py-1.5 text-right font-mono font-bold bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-slate-100">
+                  <td className="px-2.5 py-1.5 text-right font-mono font-bold bg-[var(--bg-subtle)] text-[var(--text-primary)]">
                     {fmtPct(linha.acumuladoAnoPct, true)}
                   </td>
-                  <td className="px-2.5 py-1.5 text-right font-mono font-semibold bg-slate-50 dark:bg-slate-800/70 text-slate-800 dark:text-slate-200">
+                  <td className="px-2.5 py-1.5 text-right font-mono font-semibold bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
                     {fmtBRL(linha.valorDezembro)}
                   </td>
                 </tr>
@@ -228,7 +228,7 @@ export default function AbaInflacaoMatriz({ dados, carregando }: AbaInflacaoMatr
           </table>
         </div>
 
-        <div className="px-5 py-2.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="px-5 py-2.5 bg-[var(--bg-subtle)] border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
           <span>* Ano parcial (sem dados até dezembro).</span>
           {modoMatriz === 'pct' && (
             <div className="flex items-center gap-2">

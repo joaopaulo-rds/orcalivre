@@ -295,7 +295,7 @@ function NovoOrcamentoModal({
 
           {/* Erro */}
           {error && (
-            <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-lg px-3 py-2.5 text-sm text-red-600 dark:text-red-400">
+            <div className="bg-[var(--red-bg)] border border-[var(--red-border)] rounded-lg px-3 py-2.5 text-sm text-[var(--red-text)]">
               ⚠ {error}
             </div>
           )}
@@ -567,7 +567,7 @@ function EditarOrcamentoModal({ orcamento, clientes, onClose, onSalvo }: EditarO
 
           {/* Erro */}
           {error && (
-            <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '10px 14px', color: '#dc2626', fontSize: 13 }}>
+            <div style={{ background: 'var(--red-bg)', border: '1px solid var(--red-border)', borderRadius: 8, padding: '10px 14px', color: 'var(--red-text)', fontSize: 13 }}>
               {error}
             </div>
           )}
@@ -822,7 +822,7 @@ function SecaoEstimativasCub({ clienteId, addToast }: SecaoEstimativasProps) {
               <button className="modal-close-btn" onClick={() => setConfirmId(null)}>✕</button>
             </div>
             <div className="modal-body">
-              <p style={{ fontSize: 14, color: '#334155' }}>
+              <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
                 Esta estimativa será excluída permanentemente. Esta ação não pode ser desfeita.
               </p>
             </div>
@@ -921,7 +921,7 @@ function MenuAcoesOrcamento({
           <button className="orc-menu-item" onClick={e => { e.stopPropagation(); setAberto(false); onExportar(); }}>
             <span>↓</span> Exportar (.orcalivre)
           </button>
-          <div style={{ height: 1, background: '#e2e8f0', margin: '4px 0' }} />
+          <div style={{ height: 1, background: 'var(--border-color)', margin: '4px 0' }} />
           <button className="orc-menu-item orc-menu-danger" onClick={e => { e.stopPropagation(); setAberto(false); onExcluir(); }}>
             <span>✕</span> Excluir
           </button>
