@@ -67,15 +67,15 @@ jobs:
         working-directory: backend
         run: npm test -- --runInBand
 
-      - name: Executar testes unitários do desktop (helpers)
-        working-directory: desktop
-        run: npm test
-
       - name: Instalar dependências e testar mcp-server
         working-directory: mcp-server
         run: |
           npm ci --no-audit --no-fund
           npm test
+
+      - name: Executar testes unitários do desktop (helpers)
+        working-directory: desktop
+        run: npm test
 
       - name: Instalar dependências e testar importers
         working-directory: importers
