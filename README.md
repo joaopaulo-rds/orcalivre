@@ -118,7 +118,7 @@ npm run build
 cd desktop
 npm ci
 npm run dist:win
-# O instalador será gerado em desktop/release/OrcaLivre-Setup-1.0.0.exe
+# O instalador será gerado em desktop/release/OrcaLivre-Setup-x.y.z.exe
 ```
 
 ---
