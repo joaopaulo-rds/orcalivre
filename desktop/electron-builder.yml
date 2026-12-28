@@ -1,0 +1,40 @@
+appId: com.orcalivre.desktop
+productName: OrçaLivre
+copyright: "OrçaLivre Open Source"
+forceCodeSigning: false
+directories:
+  output: release
+files:
+  - main.js
+  - preload.js
+  - lib/**
+  - assets/**
+  - package.json
+extraResources:
+  - from: resources-staging/backend
+    to: backend
+    filter:
+      - "**/*"
+  - from: resources-staging/frontend-dist
+    to: frontend-dist
+    filter:
+      - "**/*"
+  - from: resources-staging/mcp-server
+    to: mcp-server
+    filter:
+      - "**/*"
+win:
+  target:
+    - nsis
+  icon: assets/icon.ico
+  artifactName: "OrcaLivre-Setup-${version}.${ext}"
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: OrçaLivre
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  installerHeaderIcon: assets/icon.ico
+  deleteAppDataOnUninstall: false
