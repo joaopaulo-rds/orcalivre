@@ -16,12 +16,16 @@ Integrado às referências oficiais brasileiras — **SINAPI** (Caixa), **GOINFR
 
 Não precisa instalar Node.js, Docker ou PostgreSQL.
 
-1. Acesse a página de [Releases](https://github.com/joaopaulo-rds/orcalivre/releases).
+1. Acesse a página de [Releases](https://github.com/joaopaulo-rds/orcalivre/releases/latest).
 2. Baixe o instalador `OrcaLivre-Setup-x.y.z.exe` mais recente.
 3. Execute o instalador e abra o **OrçaLivre**.
-4. Pronto! O aplicativo roda **100% offline**, com banco SQLite local em `%APPDATA%\OrcaLivre\orcalivre.db` (sem necessidade de login) e tela integrada de **Backup e Restauração** em 1 clique.
+4. **Baixe as bases oficiais em 1 clique pelo próprio aplicativo** *(não precisa baixar nada manualmente na página de Releases)*:
+   - **SINAPI (Caixa):** no menu lateral, abra **Administração → Importar SINAPI** e clique em **Baixar SINAPI mais recente**.
+   - **GOINFRA (Obras Civis — Goiás):** abra **Administração → Importar GOINFRA** e clique em **Baixar GOINFRA mais recente**.
+   - **CUB / Sinduscon (CBIC — Histórico 2008–Atual + 29 Insumos):** abra **Administração → Admin CUB** e clique em **Baixar Base Histórica Completa** *(ou abra **Dados → Histórico CUB** e clique em **Baixar Histórico CUB & Materiais (2008–Atual)**)*.
+5. Pronto! Depois de baixar as bases, o aplicativo roda **100% offline**, com banco SQLite local em `%APPDATA%\OrcaLivre\orcalivre.db` (sem necessidade de login) e backup em 1 clique em **Administração → Backup Local**.
 
-> **Dica:** desinstalar ou atualizar o app **não apaga** seus dados locais (`deleteAppDataOnUninstall: false`). Mesmo assim, faça backups periódicos pela tela **Backup**.
+> **Dica:** desinstalar ou atualizar o app **não apaga** seus dados locais (`deleteAppDataOnUninstall: false`). Mesmo assim, mantenha o backup automático ativo ou faça cópias periódicas em **Administração → Backup Local**.
 
 ---
 
@@ -123,14 +127,18 @@ npm run dist:win
 
 ---
 
-## Atualização das Bases SINAPI, GOINFRA e CUB
+## Atualização das Bases SINAPI, GOINFRA e CUB (Sinduscon)
 
-Para evitar que mudanças nos layouts da Caixa Econômica Federal, da GOINFRA ou dos Sinduscons quebrem o app, o **OrçaLivre** adota **formatos abertos intermediários v1** (`orcalivre-sinapi`, `orcalivre-goinfra` e `orcalivre-cub`):
+Você **não precisa** baixar pacotes manualmente pela página de Releases do GitHub — o próprio **OrçaLivre** baixa e importa tudo automaticamente pela interface:
 
-- **Importação 1-clique das Releases do GitHub:** na interface, acesse **Administração → Importar SINAPI**, **Administração → Importar GOINFRA** (inclui o pacote oficial `orcalivre-goinfra-2026-08.json.gz`, tabelas `T349`/`T348`) ou **Administração → Admin CUB** (`dados-cub`).
-- **Importação direta (fallback):** também é possível enviar o `.zip`/XLSX oficial da Caixa (via SSE), arrastar em lote os arquivos `.xls` oficiais de Obras Civis da GOINFRA (com 5 travas de integridade Fail-Closed) ou enviar PDF/TXT do Relatório 5 da CBIC.
-- **Cadastro manual de CUB:** edite ou cadastre valores por UF/mês diretamente na interface caso algum Sinduscon mude o PDF.
-- **Conversores isolados:** consulte [importers/README.md](importers/README.md) para gerar novos pacotes a partir de planilhas SINAPI, `.xls` da GOINFRA (`goinfra-to-package.js`) e relatórios CUB.
+- **SINAPI (Caixa):** acesse **Administração → Importar SINAPI** e clique em **Baixar SINAPI mais recente**.
+- **GOINFRA (Obras Civis — Goiás):** acesse **Administração → Importar GOINFRA** e clique em **Baixar GOINFRA mais recente**.
+- **CUB / Sinduscon (CBIC — 2008–Atual):** acesse **Administração → Admin CUB** e clique em **Baixar Base Histórica Completa** / **Atualizar Base Histórica** *(ou direto em **Dados → Histórico CUB**)*.
+
+**Opções manuais (fallback/offline):** para evitar que mudanças nos layouts da Caixa, da GOINFRA ou dos Sinduscons quebrem o app, o OrçaLivre também aceita formatos abertos v1 (`orcalivre-sinapi`, `orcalivre-goinfra` e `orcalivre-cub`) e importação direta:
+- Upload do `.zip`/`.xlsx` oficial da Caixa (SINAPI), lote de `.xls` oficiais de Obras Civis da GOINFRA (com 5 travas de integridade Fail-Closed) ou PDF/TXT do Relatório 5 da CBIC.
+- Cadastro e edição manual de valores do **CUB** por UF/mês diretamente em **Administração → Admin CUB**.
+- Conversores isolados em [importers/README.md](importers/README.md) para gerar novos pacotes localmente.
 
 ---
 
