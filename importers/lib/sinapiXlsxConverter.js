@@ -5,6 +5,7 @@ const zlib = require('zlib');
 const { requireDep } = require('./deps');
 const { SINAPI_FORMAT, SCHEMA_VERSION, UFS, validarPacoteSinapi } = require('./schema');
 const {
+  parsePctAtribuidoSp,
   localizarCabecalhoAbaSinapi,
   validarVolumeMinimoSinapi,
   validarConsistenciaPrecosSinapi,
@@ -172,6 +173,10 @@ function extrairWorkbookSinapi(
             naoDesonerado: {},
             desonerado: {},
           },
+          pctAtribuidoSp: {
+            naoDesonerado: {},
+            desonerado: {},
+          },
           itens: [],
         };
         composicoesMap.set(codigoSinapi, comp);
@@ -181,6 +186,12 @@ function extrairWorkbookSinapi(
         const preco = toFloat(row[cab.colsUf[uf]]);
         if (preco === null || preco <= 0) continue;
         comp.precos[cfg.chave][uf] = preco;
+        if (cab.colsPctAs && cab.colsPctAs[uf] !== undefined) {
+          const pctAs = parsePctAtribuidoSp(row[cab.colsPctAs[uf]]);
+          if (pctAs !== null) {
+            comp.pctAtribuidoSp[cfg.chave][uf] = pctAs;
+          }
+        }
       }
     }
   }

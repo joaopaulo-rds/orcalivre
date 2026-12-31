@@ -14,6 +14,7 @@ import OrcamentoPage     from './pages/OrcamentoPage';
 import NovoOrcamentoPage from './pages/NovoOrcamentoPage';
 import CalculadoraCubPage  from './pages/CalculadoraCubPage';
 import HistoricoCubPage    from './pages/HistoricoCubPage';
+import IndicesEconomicosPage from './pages/IndicesEconomicosPage';
 import SinapiPage        from './pages/Sinapi';
 import GoinfraPage       from './pages/Goinfra';
 import RelatoriosPage    from './pages/Relatorios';
@@ -78,6 +79,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 <Route path="/clientes"           element={<PaginaClientes />} />
                 <Route path="/calculadora"        element={<CalculadoraCubPage />} />
                 <Route path="/cub-historico"      element={<HistoricoCubPage />} />
+                <Route path="/indices"            element={<IndicesEconomicosPage />} />
                 <Route path="/dashboard"          element={<DashboardPage />} />
                 <Route path="/cronograma"         element={<CronogramaPage />} />
                 <Route path="/medicoes"           element={<MedicoesPage />} />

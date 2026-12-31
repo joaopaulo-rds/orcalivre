@@ -144,12 +144,13 @@ Você **não precisa** baixar pacotes manualmente pela página de Releases do Gi
 
 ## Funcionalidades Principais
 
-- **Integração com IAs via MCP Local (1-Clique):** conecte **Claude Desktop**, **Antigravity**, **Cursor** ou **VS Code** diretamente ao OrçaLivre (100% local, gratuito e sem instalar Node.js no modo Desktop) para criar orçamentos multi-base, pesquisar **SINAPI**, **GOINFRA** e **Base Própria**, gerar cronogramas e analisar Curva ABC e Histórico CUB — vendo tudo atualizar **ao vivo na tela** via Live Sync.
+- **Integração com IAs via MCP Local (1-Clique):** conecte **Claude Desktop**, **Antigravity**, **Cursor** ou **VS Code** diretamente ao OrçaLivre (100% local, gratuito e sem instalar Node.js no modo Desktop) para criar orçamentos multi-base, pesquisar **SINAPI**, **GOINFRA**, **Base Própria**, consultar **Índices Econômicos (`INCC-M`/`INCC-DI`/`IPCA`/`IGP-M`)**, gerar cronogramas e analisar Curva ABC e Histórico CUB — vendo tudo atualizar **ao vivo na tela** via Live Sync.
 - **Orçamentos Hierárquicos Multi-Base (`SINAPI + GOINFRA + Base Própria`):** 3 níveis (Capítulo → Grupo oculto → Item), numeração anual sequencial (`AAAA-NNNN`), estrutura **PCI Caixa** (20 capítulos) ou **Livre**, badge dedicada `GOINFRA`, duplicação transacional, atualização independente de preços SINAPI e GOINFRA com preview e cálculo de BDI (fórmula TCU + perfil **GOINFRA Obras Civis**).
-- **Base SINAPI:** busca multi-palavra com filtro de exclusão ("não contém"), 27 UFs, desonerado / não desonerado, detalhamento analítico recursivo com fallback SP e importação rápida em lote.
+- **Base SINAPI:** busca multi-palavra com filtro de exclusão ("não contém"), 27 UFs, desonerado / não desonerado, selo **`%AS` (Percentual Atribuído de SP)** com tooltip explicativo, **comparativo rápido entre as 27 UFs** (cards resumo, gráfico Recharts e tabela ordenada para composições e insumos), detalhamento analítico recursivo com fallback SP, importação rápida em lote e downloader CLI (`importers/sinapi-downloader.js`).
 - **Base GOINFRA (Obras Civis — Goiás):** 4 tabelas isoladas (`goinfra_*`) preservando zeros à esquerda (ex.: `020135`), busca multi-palavra com `"Não contém"` e filtro de grupo, modal analítico com seções `(B) Mão de Obra` (horas de consumo, salário-base e encargos) e `(C) Materiais`, motor unificado de explosão no Dashboard, Relatórios/PDFs/Excel e Cronograma Automático, e compartilhamento `.orcalivre` multi-base.
+- **Índices Econômicos (`INCC-M`, `INCC-DI`, `IPCA`, `IGP-M`):** coleta oficial direto da API pública do **Banco Central (SGS)** desde 2008, dashboard com 4 abas (*Panorama & Evolução*, *Comparativo com CUB Estadual*, *Matriz Mês×Ano & Sazonalidade* e *Calculadora de Reajuste de Orçamentos/Contratos*), exportação Excel e PDF clean/white-label.
 - **Base Própria (`BP-XXXX`):** composições customizadas por empresa com cálculo automático pela soma dos insumos e conversão transparente de itens SINAPI editados.
-- **Calculadora Paramétrica CUB (ABNT NBR 12721):** wizard em 5 etapas com 19 projetos-padrão, áreas equivalentes, decomposição em 4 parcelas + BDI, histórico por cliente e exportação em PDF (`@react-pdf/renderer`).
+- **Calculadora Paramétrica CUB (ABNT NBR 12721):** wizard em 5 etapas com 19 projetos-padrão, áreas equivalentes, decomposição em 4 parcelas + BDI, aviso oficial dos **8 itens excluídos do CUB (Item 8.3.5 da NBR 12.721:2006)** na tela e no PDF, histórico por cliente e exportação em PDF (`@react-pdf/renderer`).
 - **Dashboard Executivo:** KPIs financeiros, Curva ABC dos materiais, tabela Material × Mão de Obra por capítulo e accordion de Composições Abertas.
 - **Cronograma Gantt e Curva S:** geração automática por horas de mão de obra (filtrando EPIs/ferramentas), edição inline, gestão de equipe com recálculo, predecessoras **TI/II/TT/IT** em cascata, reagendamento global e Curva S semanal.
 - **Central de Relatórios (6 blocos + PDF + Excel):** Orçamento Analítico, Resumo por Capítulo, Curva ABC do Orçamento, Curva ABC dos Materiais, Material vs Mão de Obra e Composições Abertas, com cache inteligente e exportação `.xlsx` / impressão A4.
@@ -166,8 +167,8 @@ O **OrçaLivre** inclui um **servidor MCP oficial (`stdio`)** 100% local e gratu
 
 1. Abra o **OrçaLivre** e acesse **Minha Conta → Integração com IAs (MCP)**.
 2. Escolha a permissão desejada:
-   - **Permitir que a IA crie e edite orçamentos** (**21 ferramentas**: leitura + escrita validada).
-   - **Modo somente leitura** (**12 ferramentas**: apenas consultas e análises).
+   - **Permitir que a IA crie e edite orçamentos** (**23 ferramentas**: leitura + escrita validada).
+   - **Modo somente leitura** (**14 ferramentas**: apenas consultas e análises).
 3. Para o **Claude Desktop**, clique em **`Configurar automaticamente no Claude Desktop`** (o app preserva seus outros servidores MCP e cria um backup `.bak` do arquivo anterior) e reinicie o Claude Desktop.
 4. Para **Antigravity**, **Cursor** ou **VS Code**, clique em **`Copiar configuração MCP`** e cole no arquivo de servidores MCP do seu editor.
 5. Clique em **`Testar conexão MCP`** para validar o handshake local.
@@ -193,6 +194,7 @@ Copie e cole qualquer um dos comandos abaixo na sua IA conectada:
 - *"Monte uma composição própria na minha Base Própria para muro de arrimo usando insumos da GOINFRA e do SINAPI e insira no orçamento."*
 - *"Gere o cronograma automático começando em 01/03/2027 e me diga qual é o mês de maior desembolso."*
 - *"Analise a Curva ABC de Materiais deste orçamento e me diga os 5 insumos que mais pesam no custo, comparando com a inflação deles no Histórico CUB."*
+- *"Consulte o acumulado de 12 meses do INCC-M, INCC-DI, IPCA e IGP-M e calcule o reajuste do orçamento 2026-0001 comparando os 4 índices."*
 
 > **Modo Servidor (Docker/PostgreSQL):** também é possível usar o `mcp-server/index.js` apontando para uma instância remota com `ORCALIVRE_API_URL` e `ORCALIVRE_API_TOKEN`.
 
@@ -209,7 +211,7 @@ orcalivre/
 │   ├── prisma/              # schema.prisma (fonte única) + migrations
 │   ├── routes/              # 14 módulos de rotas REST
 │   ├── scripts/             # prismaDual.js, criarAdmin.js e utilitários
-├── mcp-server/              # Servidor MCP local (stdio) com 21 tools + Live Sync
+├── mcp-server/              # Servidor MCP local (stdio) com 23 tools + Live Sync
 │   ├── tests/               # Testes de integração (Jest + SQLite isolado)
 │   └── Dockerfile           # Imagem de produção (APP_MODE=server)
 ├── frontend/                # SPA React 18 + TypeScript + Vite 5 + Tailwind CSS

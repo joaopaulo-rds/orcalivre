@@ -6,6 +6,32 @@ Todas as novidades, melhorias e correções de cada versão do **OrçaLivre** s�
 
 ---
 
+## [1.5.0] - 2026-12-31
+
+### ✨ Novidades
+- **Base e Dashboard de Índices Econômicos (`INCC-M`, `INCC-DI`, `IPCA`, `IGP-M`) (Etapas 19–20):**
+  - Nova tabela dual `indices_economicos` (com auto-migração SQLite idempotente) e coletor oficial direto da API pública do **Banco Central (SGS)** — códigos verificados `7456` (`INCC-M`), `192` (`INCC-DI`), `433` (`IPCA`) e `189` (`IGP-M`), com janelamento desde `2008`, retentativa e proteção offline.
+  - Nova tela **Dados → Índices Econômicos** (`/indices`) com **4 abas**: *Panorama & Evolução* (Base 100 / 12 meses), *Comparativo com o CUB Estadual*, *Matriz Mês × Ano & Sazonalidade* e *Calculadora de Reajuste de Orçamentos/Contratos* (valor livre ou puxando direto de um orçamento salvo, com memória de cálculo copiável), além de exportação **Excel (`.xlsx`)**, impressão **PDF clean/white-label** e suporte completo ao **Modo Dark**.
+  - Resumo de registros de índices incluído no **Backup Local** (`/api/backup/info`).
+- **Servidor MCP Atualizado para 23 Ferramentas (14 de Leitura):** novas tools `consultar_indices_economicos` e `calcular_reajuste_indice` para consultar séries históricas e reajustar orçamentos/contratos diretamente via conversa com IA.
+- **Automação Mensal do SINAPI (Etapa 21):**
+  - Novo downloader oficial em Node.js (`importers/sinapi-downloader.js`) com suporte a `--mes`/`--ano` e `--mais-recente`, cache local, validação de integridade do ZIP e conversão com as **4 Travas Fail-Closed** (limite `maxPreco` da Trava 3 calibrado para equipamentos pesados acima de R$ 1 milhão).
+  - Novo workflow `.github/workflows/atualizar-sinapi-mensal.yml` (agendamento nos dias 12 e 22 + `workflow_dispatch`) com aborto seguro e alerta automático via Issue (`alerta-sinapi`) quando a Caixa bloqueia IPs de nuvem (`HTTP 403`), mantendo o plano B local/CLI e o upload manual na interface sempre disponíveis.
+- **Percentual Atribuído de SP (`%AS`) nas Composições SINAPI (Etapa 22):**
+  - Leitura dinâmica da subcoluna `%AS` nas abas `CSD`/`CCD` (convertendo frações `0..1` da Caixa para `0..100%`) e coluna opcional `pctAtribuidoSp` em `ComposicaoPreco` — **100% retrocompatível** com pacotes `.json.gz` antigos sem `%AS`.
+  - Selo discreto `% atrib. SP` com tooltip explicativo na consulta SINAPI e no modal de detalhamento.
+- **Comparativo Rápido entre Estados (27 UFs) no SINAPI (Etapa 22):**
+  - Novos endpoints `GET /api/composicoes/:codigo/comparativo-uf` e `GET /api/insumos/:codigo/comparativo-uf` com menor preço, maior preço, média nacional, amplitude e desvios percentuais.
+  - Aba **`Comparativo por Estado (27 UFs)`** no modal de composições (e abertura direta ao clicar em insumos), com 3 cards resumo, gráfico de barras Recharts destacando a UF selecionada e tabela ordenada com as 27 UFs.
+- **Aviso Oficial dos 8 Itens Excluídos do CUB — ABNT NBR 12.721:2006 (Item 8.3.5) (Etapa 22):**
+  - Quadro estruturado e compatível com Modo Dark na Etapa 5 da Calculadora CUB e nota técnica compacta/clean no PDF exportado (`EstimativaCubPDF`).
+
+### 📥 Como instalar ou atualizar
+- Baixe e execute **`OrcaLivre-Setup-1.5.0.exe`** abaixo (ou clique em **Baixar e instalar nova versão** em **Minha Conta** no aplicativo Desktop).
+- Seus dados locais em `%APPDATA%\OrcaLivre\` são preservados automaticamente durante a atualização, com auto-migração idempotente das novas tabelas e colunas no SQLite.
+
+---
+
 ## [1.4.1] - 2026-12-28
 
 ### 🔒 Licenciamento

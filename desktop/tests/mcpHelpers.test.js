@@ -90,7 +90,7 @@ describe('mcpHelpers & desktopHelpers.mcpReadOnly', () => {
       readOnly: true,
     });
     assert.equal(res.ok, true, res.error);
-    assert.equal(res.totalTools, 12);
+    assert.equal(res.totalTools, 14);
     assert.equal(res.readOnly, true);
     assert.ok(res.latenciaMs >= 0);
   });

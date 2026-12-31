@@ -1,7 +1,7 @@
 // routes/insumos.js — Busca na base SINAPI/TCPO
 const express = require('express')
 const prisma = require('../lib/prisma')
-const { buscarInsumos } = require('../services/sinapiService')
+const { buscarInsumos, compararPrecosPorUfInsumo } = require('../services/sinapiService')
 
 const router = express.Router()
 
@@ -65,6 +65,19 @@ router.get('/por-codigo/:codigo', async (req, res) => {
   } catch (err) {
     console.error('[insumos GET /por-codigo/:codigo]', err)
     res.status(500).json({ error: 'Erro ao buscar insumo por código' })
+  }
+})
+
+// ─── GET /api/insumos/:codigo/comparativo-uf ──────────────────────────────────
+// Comparativo rápido de preços entre as 27 UFs para um insumo SINAPI
+router.get('/:codigo/comparativo-uf', async (req, res) => {
+  try {
+    const comparativo = await compararPrecosPorUfInsumo(req.params.codigo, req.query)
+    if (!comparativo) return res.status(404).json({ error: 'Insumo não encontrado' })
+    res.json(comparativo)
+  } catch (err) {
+    console.error('[insumos GET /:codigo/comparativo-uf]', err)
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Erro ao comparar preços por estado' })
   }
 })
 

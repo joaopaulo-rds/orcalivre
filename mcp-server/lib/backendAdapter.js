@@ -114,6 +114,49 @@ function criarHttpAdapter(apiUrlRaw, apiToken) {
     obterCurvaAbcEResumo: (orcamentoId) => req('GET', `/dashboard/${orcamentoId}`),
     consultarHistoricoCub: (params) => req('GET', '/cub-historico/serie', { query: params }),
     consultarHistoricoInsumosCub: (params) => req('GET', '/cub-historico/insumos/serie', { query: params }),
+    consultarIndicesEconomicos: async (params = {}) => {
+      const resumo = await req('GET', '/indices/resumo');
+      if (!resumo?.possuiDados) {
+        return {
+          ...resumo,
+          mensagem: 'Nenhum índice econômico sincronizado no banco local. Solicite ao usuário clicar em "Atualizar Índices (Banco Central)" na tela Índices Econômicos.',
+        };
+      }
+      const siglasFiltradas = Array.isArray(params.siglas) && params.siglas.length > 0 ? params.siglas : null;
+      const indicesResumo = siglasFiltradas
+        ? (resumo.indices || []).filter((i) => siglasFiltradas.includes(i.sigla))
+        : resumo.indices;
+      const querSerie = Boolean(
+        params.incluirHistorico ||
+        params.periodo ||
+        params.anoInicio ||
+        params.incluirCubEstado
+      );
+      if (!querSerie) {
+        return {
+          ...resumo,
+          indices: indicesResumo,
+        };
+      }
+      const serie = await req('GET', '/indices/serie', {
+        query: {
+          siglas: siglasFiltradas || undefined,
+          periodo: params.periodo,
+          anoInicio: params.anoInicio,
+          anoFim: params.anoFim,
+          incluirCub: params.incluirCubEstado ? 'true' : undefined,
+          cubEstado: params.incluirCubEstado,
+          cubProjeto: params.cubProjeto,
+          cubDesonerado: params.cubDesonerado !== undefined ? String(params.cubDesonerado) : undefined,
+        },
+      });
+      return {
+        ...resumo,
+        indices: indicesResumo,
+        serie,
+      };
+    },
+    calcularReajusteIndice: (params) => req('POST', '/indices/reajuste', { body: params }),
 
     criarCliente: (params) => req('POST', '/clientes', { body: params }),
     criarOrcamento: (params) => req('POST', '/orcamentos', { body: params }),
@@ -257,6 +300,7 @@ function criarSqliteAdapter() {
   const cronogramaService = require(path.join(backendDir, 'services', 'cronogramaService'));
   const analiseOrcamentoService = require(path.join(backendDir, 'services', 'analiseOrcamentoService'));
   const cubHistoricoService = require(path.join(backendDir, 'services', 'cubHistoricoService'));
+  const indicesEconomicosService = require(path.join(backendDir, 'services', 'indicesEconomicosService'));
 
   let empresaId = null;
   let iniciado = false;
@@ -361,6 +405,54 @@ function criarSqliteAdapter() {
     consultarHistoricoInsumosCub: async (params) => {
       await ensureInit();
       return cubHistoricoService.consultarHistoricoInsumosCub(params);
+    },
+    consultarIndicesEconomicos: async (params = {}) => {
+      await ensureInit();
+      const resumo = await indicesEconomicosService.obterResumoIndices();
+      if (!resumo.possuiDados) {
+        return {
+          ...resumo,
+          mensagem: 'Nenhum índice econômico sincronizado no banco local. Solicite ao usuário clicar em "Atualizar Índices (Banco Central)" na tela Índices Econômicos.',
+        };
+      }
+      const siglasFiltradas = Array.isArray(params.siglas) && params.siglas.length > 0 ? params.siglas : null;
+      const indicesResumo = siglasFiltradas
+        ? resumo.indices.filter((i) => siglasFiltradas.includes(i.sigla))
+        : resumo.indices;
+      const querSerie = Boolean(
+        params.incluirHistorico ||
+        params.periodo ||
+        params.anoInicio ||
+        params.incluirCubEstado
+      );
+      if (!querSerie) {
+        return {
+          ...resumo,
+          indices: indicesResumo,
+        };
+      }
+      const serie = await indicesEconomicosService.obterSerieHistorica({
+        siglas: siglasFiltradas || undefined,
+        periodo: params.periodo,
+        anoInicio: params.anoInicio,
+        anoFim: params.anoFim,
+        incluirCub: Boolean(params.incluirCubEstado),
+        cubEstado: params.incluirCubEstado,
+        cubProjeto: params.cubProjeto || 'R1-N',
+        cubDesonerado: Boolean(params.cubDesonerado),
+      });
+      return {
+        ...resumo,
+        indices: indicesResumo,
+        serie,
+      };
+    },
+    calcularReajusteIndice: async (params = {}) => {
+      await ensureInit();
+      return indicesEconomicosService.calcularReajusteMonetario({
+        ...params,
+        empresaId,
+      });
     },
 
     // ── Escrita validada + Live Sync ──

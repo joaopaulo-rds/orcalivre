@@ -29,8 +29,9 @@ const goinfraRouter       = require('./routes/goinfra');
 const dashboardRouter     = require('./routes/dashboard');
 const basePropiaRouter    = require('./routes/basePropria');
 const backupRouter        = require('./routes/backup');
-const medicoesRouter      = require('./routes/medicoes');
-const cubHistoricoRouter  = require('./routes/cubHistorico');
+const medicoesRouter          = require('./routes/medicoes');
+const cubHistoricoRouter      = require('./routes/cubHistorico');
+const indicesEconomicosRouter = require('./routes/indicesEconomicos');
 
 const app = express();
 const frontendDistDir = process.env.SERVE_FRONTEND_DIR
@@ -143,6 +144,7 @@ app.use('/api/base-propria', basePropiaRouter);
 app.use('/api/backup',       backupRouter);
 app.use('/api/medicoes',     medicoesRouter);
 app.use('/api/cub-historico', cubHistoricoRouter);
+app.use('/api/indices',       indicesEconomicosRouter);
 
 // ─── Frontend estático (modo Electron / embarcado) ─────────
 if (servirFrontend) {

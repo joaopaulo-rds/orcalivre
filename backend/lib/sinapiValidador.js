@@ -18,6 +18,32 @@ function normCodigoSinapi(cod) {
   return String(cod ?? '').trim().replace(/^0+/, '') || '0';
 }
 
+/**
+ * Converte o valor bruto da coluna "%AS" (Atribuído São Paulo) para pontos percentuais [0, 100].
+ * Planilhas reais da Caixa armazenam frações [0, 1] (ex.: 0.0392 -> 3.92, 0.4207 -> 42.07).
+ * Também aceita strings percentuais ("35%", "3,92%") e números em [0, 100].
+ * Textos inválidos (ex.: 'C'), vazios ou '-' retornam null.
+ */
+function parsePctAtribuidoSp(val) {
+  if (val === null || val === undefined || val === '' || val === '-') return null;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed || trimmed === '-') return null;
+    if (trimmed.endsWith('%')) {
+      const semPct = trimmed.slice(0, -1).trim().replace(',', '.');
+      const num = parseFloat(semPct);
+      if (!Number.isFinite(num) || num < 0 || num > 100) return null;
+      return Math.round(num * 100) / 100;
+    }
+  }
+  const num = parseFloat(String(val).replace(',', '.'));
+  if (!Number.isFinite(num) || num < 0) return null;
+  if (num === 0) return 0;
+  if (num <= 1) return Math.round(num * 10000) / 100;
+  if (num <= 100) return Math.round(num * 100) / 100;
+  return null;
+}
+
 function erroLayoutCaixa(nomeAba, detalhe) {
   return new Error(
     `Layout da planilha da Caixa mudou (aba ${nomeAba}: ${detalhe}). Use o botão "Baixar SINAPI mais recente".`
@@ -135,10 +161,38 @@ function localizarCabecalhoAbaSinapi(rows, tipoAba, nomeAba = tipoAba) {
       const ufsFaltantes = UFS.filter((uf) => colsUf[uf] === undefined);
       if (ufsFaltantes.length === 0) {
         let linhaDadosInicio = r + 1 + offsetSubCabecalho;
+        let subHeaderRow = null;
         if (linhaDadosInicio < rows.length && Array.isArray(rows[linhaDadosInicio])) {
           const proxLinhaTxt = rows[linhaDadosInicio].map((x) => normTexto(x)).join(' ');
           if (proxLinhaTxt.includes('custo') || proxLinhaTxt.includes('%as') || proxLinhaTxt.includes('% as')) {
+            subHeaderRow = rows[linhaDadosInicio];
             linhaDadosInicio += 1;
+          }
+        }
+        // Layout real da Caixa: UFs estão em r-1 e "Custo (R$) | %AS" está na própria linha r
+        if (!subHeaderRow) {
+          const linhaAtualTxt = row.map((x) => normTexto(x)).join(' ');
+          if (linhaAtualTxt.includes('%as') || linhaAtualTxt.includes('% as') || linhaAtualTxt.includes('atribuido')) {
+            subHeaderRow = row;
+          }
+        }
+
+        const colsPctAs = {};
+        if (subHeaderRow) {
+          const ufsOrdenadas = [...UFS].sort((a, b) => colsUf[a] - colsUf[b]);
+          for (let i = 0; i < ufsOrdenadas.length; i++) {
+            const uf = ufsOrdenadas[i];
+            const startCol = colsUf[uf];
+            const endCol = i + 1 < ufsOrdenadas.length
+              ? colsUf[ufsOrdenadas[i + 1]]
+              : Math.min(subHeaderRow.length, startCol + 3);
+            for (let c = startCol; c < endCol; c++) {
+              const cellTxt = normTexto(subHeaderRow[c]);
+              if (cellTxt.includes('%as') || cellTxt.includes('% as') || cellTxt.includes('atribuido')) {
+                colsPctAs[uf] = c;
+                break;
+              }
+            }
           }
         }
 
@@ -150,6 +204,7 @@ function localizarCabecalhoAbaSinapi(rows, tipoAba, nomeAba = tipoAba) {
           colDescricao,
           colUnidade,
           colsUf,
+          colsPctAs,
         };
       }
 
@@ -400,6 +455,7 @@ async function validarSaltoAnomaloSinapiBanco(prisma, pacote, { maxMediana = 0.3
 module.exports = {
   CODIGOS_ANCORA_SINAPI,
   normTexto,
+  parsePctAtribuidoSp,
   localizarCabecalhoAbaSinapi,
   validarVolumeMinimoSinapi,
   validarConsistenciaPrecosSinapi,

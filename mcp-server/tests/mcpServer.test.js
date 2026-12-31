@@ -299,11 +299,54 @@ async function seedSinapiECub() {
     },
   });
 
+  // Seed Índices Econômicos (INCC-M, INCC-DI, IPCA, IGP-M) cobrindo 2025-01 a 2026-11
+  const defsIndices = [
+    { sigla: 'INCC-M', serieCodigo: 7456, fonte: 'BCB/FGV', varMes: 0.5 },
+    { sigla: 'INCC-DI', serieCodigo: 192, fonte: 'BCB/FGV', varMes: 0.45 },
+    { sigla: 'IPCA', serieCodigo: 433, fonte: 'BCB/IBGE', varMes: 0.35 },
+    { sigla: 'IGP-M', serieCodigo: 189, fonte: 'BCB/FGV', varMes: 0.25 },
+  ];
+  const linhasIndices = [];
+  for (const def of defsIndices) {
+    let idx = 100;
+    const mesesLista = [];
+    for (let ano = 2025; ano <= 2026; ano++) {
+      const mMax = ano === 2026 ? 11 : 12;
+      for (let mes = 1; mes <= mMax; mes++) {
+        mesesLista.push({ ano, mes, variacaoMensal: def.varMes });
+      }
+    }
+    let anoAtual = null;
+    let fatorAno = 1;
+    for (let i = 0; i < mesesLista.length; i++) {
+      const p = mesesLista[i];
+      const fator = 1 + p.variacaoMensal / 100;
+      idx *= fator;
+      if (p.ano !== anoAtual) {
+        anoAtual = p.ano;
+        fatorAno = 1;
+      }
+      fatorAno *= fator;
+      const variacao12m = i >= 11 ? Number(((Math.pow(fator, 12) - 1) * 100).toFixed(4)) : null;
+      linhasIndices.push({
+        sigla: def.sigla,
+        serieCodigo: def.serieCodigo,
+        mesReferencia: new Date(Date.UTC(p.ano, p.mes - 1, 1)),
+        variacaoMensal: p.variacaoMensal,
+        numeroIndice: Number(idx.toFixed(6)),
+        variacaoYtd: Number(((fatorAno - 1) * 100).toFixed(4)),
+        variacao12m,
+        fonte: def.fonte,
+      });
+    }
+  }
+  await prisma.indiceEconomico.createMany({ data: linhasIndices });
+
   await prisma.disconnectPrisma();
 }
 
 describe('OrçaLivre MCP Server (stdio)', () => {
-  it('executa handshake, fluxo completo de 21 tools (multi-base SINAPI + GOINFRA), emite .mcp-sync.json e bloqueia ações perigosas', async () => {
+  it('executa handshake, fluxo completo de 23 tools (multi-base SINAPI + GOINFRA + índices), emite .mcp-sync.json e bloqueia ações perigosas', async () => {
     await seedSinapiECub();
     const client = criarClienteMcpStdio({ ORCALIVRE_MCP_READONLY: 'false' });
 
@@ -318,7 +361,7 @@ describe('OrçaLivre MCP Server (stdio)', () => {
 
       const listaTools = await client.request('tools/list');
       const nomes = listaTools.tools.map((t) => t.name);
-      assert.equal(nomes.length, 21);
+      assert.equal(nomes.length, 23);
 
       // Nenhuma tool destrutiva pode existir
       for (const proibida of ['excluir_orcamento', 'excluir_cliente', 'excluir_medicao', 'restaurar_backup', 'sql']) {
@@ -494,6 +537,54 @@ describe('OrçaLivre MCP Server (stdio)', () => {
       });
       assert.equal(rIns.isError, false, rIns.text);
       assert.equal(rIns.json.series[0].resumo.precoFinal, 38.5);
+
+      // 12. Índices Econômicos (resumo, histórico + CUB estadual e reajuste)
+      const rIndResumo = await client.callTool('consultar_indices_economicos', {});
+      assert.equal(rIndResumo.isError, false, rIndResumo.text);
+      assert.equal(rIndResumo.json.possuiDados, true);
+      assert.equal(rIndResumo.json.indices.length, 4);
+      assert.equal(rIndResumo.json.indices[0].sigla, 'INCC-M');
+      assert.equal(rIndResumo.json.indices[0].serieCodigo, 7456);
+
+      const rIndHist = await client.callTool('consultar_indices_economicos', {
+        siglas: ['INCC-M', 'IPCA'],
+        anoInicio: 2025,
+        anoFim: 2026,
+        incluirHistorico: true,
+        incluirCubEstado: 'GO',
+        cubProjeto: 'R1-N',
+      });
+      assert.equal(rIndHist.isError, false, rIndHist.text);
+      assert.equal(rIndHist.json.serie.series.length, 2);
+      assert.equal(rIndHist.json.serie.cub.estado, 'GO');
+      assert.ok(Array.isArray(rIndHist.json.serie.spreads));
+
+      const rReajLivre = await client.callTool('calcular_reajuste_indice', {
+        valorOriginal: 100000,
+        mesInicio: 1,
+        anoInicio: 2025,
+        mesFim: 1,
+        anoFim: 2026,
+      });
+      assert.equal(rReajLivre.isError, false, rReajLivre.text);
+      assert.equal(rReajLivre.json.resultados.length, 4);
+      assert.equal(rReajLivre.json.mesesDecorridos, 12);
+      const inccMReaj = rReajLivre.json.resultados.find((r) => r.sigla === 'INCC-M');
+      assert.equal(inccMReaj.disponivel, true);
+      assert.ok(inccMReaj.valorCorrigido > 106000 && inccMReaj.valorCorrigido < 106300);
+      assert.ok(rReajLivre.json.memoriaCalculo.includes('INCC-M'));
+
+      const rReajOrc = await client.callTool('calcular_reajuste_indice', {
+        orcamentoId: orcId,
+        mesInicio: 1,
+        anoInicio: 2025,
+        mesFim: 11,
+        anoFim: 2026,
+      });
+      assert.equal(rReajOrc.isError, false, rReajOrc.text);
+      assert.equal(rReajOrc.json.orcamento.id, orcId);
+      assert.ok(rReajOrc.json.valorOriginal > 0);
+      assert.equal(rReajOrc.json.resultados.length, 4);
     } finally {
       await client.close();
     }
@@ -510,13 +601,15 @@ describe('OrçaLivre MCP Server (stdio)', () => {
       client.sendRaw({ jsonrpc: '2.0', method: 'notifications/initialized' });
       const lista = await client.request('tools/list');
       const nomes = lista.tools.map((t) => t.name);
-      assert.equal(nomes.length, 12);
+      assert.equal(nomes.length, 14);
       assert.equal(nomes.includes('criar_orcamento'), false);
       assert.equal(nomes.includes('adicionar_itens_em_lote'), false);
       assert.equal(nomes.includes('listar_orcamentos'), true);
       assert.equal(nomes.includes('buscar_sinapi'), true);
       assert.equal(nomes.includes('buscar_goinfra'), true);
       assert.equal(nomes.includes('detalhar_composicao_goinfra'), true);
+      assert.equal(nomes.includes('consultar_indices_economicos'), true);
+      assert.equal(nomes.includes('calcular_reajuste_indice'), true);
     } finally {
       await client.close();
     }

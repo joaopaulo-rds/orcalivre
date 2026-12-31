@@ -28,6 +28,9 @@ const MIGRACOES_COLUNAS_SQLITE = {
   cub_valores: [
     ['possuiComposicao', 'BOOLEAN NOT NULL DEFAULT 1'],
   ],
+  composicao_precos: [
+    ['pctAtribuidoSp', 'DECIMAL'],
+  ],
 };
 
 const MIGRACOES_INDICES_SQLITE = [
@@ -236,6 +239,28 @@ const MIGRACOES_TABELAS_SQLITE = [
     indexesSql: [
       'CREATE INDEX IF NOT EXISTS "goinfra_composicao_itens_composicaoId_idx" ON "goinfra_composicao_itens"("composicaoId");',
       'CREATE INDEX IF NOT EXISTS "goinfra_composicao_itens_itemCodigo_idx" ON "goinfra_composicao_itens"("itemCodigo");',
+    ],
+  },
+  {
+    nome: 'indices_economicos',
+    createTableSql: `
+      CREATE TABLE IF NOT EXISTS "indices_economicos" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "sigla" TEXT NOT NULL,
+        "serieCodigo" INTEGER NOT NULL,
+        "mesReferencia" DATETIME NOT NULL,
+        "variacaoMensal" DECIMAL NOT NULL,
+        "numeroIndice" DECIMAL NOT NULL,
+        "variacaoYtd" DECIMAL NOT NULL,
+        "variacao12m" DECIMAL,
+        "fonte" TEXT NOT NULL,
+        "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" DATETIME NOT NULL
+      );
+    `,
+    indexesSql: [
+      'CREATE UNIQUE INDEX IF NOT EXISTS "indices_economicos_sigla_mesReferencia_key" ON "indices_economicos"("sigla", "mesReferencia");',
+      'CREATE INDEX IF NOT EXISTS "indices_economicos_sigla_mesReferencia_idx" ON "indices_economicos"("sigla", "mesReferencia");',
     ],
   },
 ];
