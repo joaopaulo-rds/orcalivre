@@ -253,7 +253,7 @@ function validarVolumeMinimoSinapi(
 
 function validarConsistenciaPrecosSinapi(
   pacote,
-  { maxSemPrecoPct = 0.50, maxPreco = 1000000 } = {}
+  { maxSemPrecoPct = 0.50, maxPreco = 50000000 } = {}
 ) {
   const erros = [];
 

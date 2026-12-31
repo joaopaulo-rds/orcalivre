@@ -1,0 +1,250 @@
+name: Atualizar Base SINAPI Mensal
+
+on:
+  schedule:
+    # Dias 12 e 22 de cada mês às 12:00 UTC (09:00 BRT)
+    - cron: '0 12 12,22 * *'
+  workflow_dispatch:
+    inputs:
+      mes:
+        description: 'Mês específico (1-12, opcional)'
+        required: false
+        type: string
+      ano:
+        description: 'Ano específico (ex: 2026, opcional)'
+        required: false
+        type: string
+      forcar:
+        description: 'Reprocessar mesmo se a competência já estiver publicada'
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: 'Apenas testar download/conversão sem publicar Release nem abrir Issue'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: atualizar-sinapi-mensal
+  cancel-in-progress: false
+
+jobs:
+  atualizar-sinapi:
+    name: Baixar SINAPI oficial da Caixa, validar e publicar em dados-sinapi
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: dados-sinapi
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Instalar dependências dos importers
+        working-directory: importers
+        run: npm ci --no-audit --no-fund
+
+      - name: Verificar pacotes SINAPI já publicados e baixar base anterior (Trava 4)
+        id: verificar
+        run: |
+          mkdir -p importers/base importers/out
+          RELEASES_JSON=$(gh api "repos/${{ github.repository }}/releases" --paginate)
+          INFO=$(node -e "
+            const data = JSON.parse(process.argv[1] || '[]');
+            const releases = Array.isArray(data) ? data.flat() : [];
+            const re = /^(?:(?:orcalivre|obrasmais)-)?sinapi-(\d{4})-(\d{2})\.json(?:\.gz)?$/i;
+            const encontrados = [];
+            for (const r of releases) {
+              if (!r || r.draft || !Array.isArray(r.assets)) continue;
+              for (const a of r.assets) {
+                const m = String(a?.name || '').trim().match(re);
+                if (!m) continue;
+                encontrados.push({
+                  ref: m[1] + '-' + m[2],
+                  tag: r.tag_name,
+                  name: a.name,
+                });
+              }
+            }
+            encontrados.sort((a, b) => b.ref.localeCompare(a.ref));
+            const refsUnicas = [...new Set(encontrados.map((e) => e.ref))];
+            const maisRecente = encontrados[0] || null;
+            console.log(JSON.stringify({ refs: refsUnicas, maisRecente }));
+          " "$RELEASES_JSON")
+
+          JA_PUB=$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.refs.join(','));" "$INFO")
+          BASE_TAG=$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.maisRecente?.tag || '');" "$INFO")
+          BASE_NAME=$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.maisRecente?.name || '');" "$INFO")
+
+          echo "ja_publicados=$JA_PUB" >> "$GITHUB_OUTPUT"
+          echo "Pacotes SINAPI já publicados: ${JA_PUB:-nenhum}"
+
+          MES_IN="${{ github.event.inputs.mes }}"
+          ANO_IN="${{ github.event.inputs.ano }}"
+          FORCAR_IN="${{ github.event.inputs.forcar || 'false' }}"
+
+          PULAR="false"
+          if [ -n "$MES_IN" ] && [ -n "$ANO_IN" ] && [ "$FORCAR_IN" != "true" ]; then
+            REF_IN=$(printf "%04d-%02d" "$ANO_IN" "$MES_IN")
+            if echo ",$JA_PUB," | grep -q ",$REF_IN,"; then
+              echo "Competência $REF_IN já publicada — pulando download redundante."
+              PULAR="true"
+            fi
+          fi
+          echo "pular=$PULAR" >> "$GITHUB_OUTPUT"
+
+          if [ "$PULAR" != "true" ] && [ -n "$BASE_TAG" ] && [ -n "$BASE_NAME" ]; then
+            echo "Baixando base anterior ($BASE_TAG / $BASE_NAME) para validação da Trava 4..."
+            gh release download "$BASE_TAG" --pattern "$BASE_NAME" --dir importers/base || true
+            if [ -f "importers/base/$BASE_NAME" ]; then
+              echo "base_anterior=importers/base/$BASE_NAME" >> "$GITHUB_OUTPUT"
+            else
+              echo "base_anterior=" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "base_anterior=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Baixar e converter SINAPI da Caixa com as 4 travas Fail-Closed
+        id: coleta
+        if: steps.verificar.outputs.pular != 'true'
+        continue-on-error: true
+        run: |
+          ARGS="--out-dir=importers/out --relatorio=importers/out/relatorio-sinapi.json"
+          MES_IN="${{ github.event.inputs.mes }}"
+          ANO_IN="${{ github.event.inputs.ano }}"
+          FORCAR_IN="${{ github.event.inputs.forcar || 'false' }}"
+          JA_PUB="${{ steps.verificar.outputs.ja_publicados }}"
+          BASE_ANT="${{ steps.verificar.outputs.base_anterior }}"
+
+          if [ -n "$MES_IN" ] && [ -n "$ANO_IN" ]; then
+            ARGS="$ARGS --mes=$MES_IN --ano=$ANO_IN"
+          else
+            ARGS="$ARGS --mais-recente --tentar-meses=2"
+          fi
+
+          if [ -n "$JA_PUB" ]; then
+            ARGS="$ARGS --ja-publicados=$JA_PUB"
+          fi
+          if [ "$FORCAR_IN" = "true" ]; then
+            ARGS="$ARGS --forcar"
+          fi
+          if [ -n "$BASE_ANT" ] && [ -f "$BASE_ANT" ]; then
+            ARGS="$ARGS --base-anterior=$BASE_ANT"
+          fi
+
+          set +e
+          node importers/sinapi-downloader.js $ARGS
+          EXIT_CODE=$?
+          set -e
+          echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+
+          if [ -f importers/out/relatorio-sinapi.json ]; then
+            STATUS=$(node -e "const r = require('./importers/out/relatorio-sinapi.json'); console.log(r.status || 'erro');")
+            REF=$(node -e "const r = require('./importers/out/relatorio-sinapi.json'); console.log(r.referencia?.ref || '');")
+            PACOTE=$(node -e "const r = require('./importers/out/relatorio-sinapi.json'); console.log(r.caminhoPacote || '');")
+            echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+            echo "referencia=$REF" >> "$GITHUB_OUTPUT"
+            echo "caminho_pacote=$PACOTE" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            exit "$EXIT_CODE"
+          fi
+
+      - name: Alertar via GitHub Issue se ocorrer bloqueio ou falha nas travas
+        if: steps.coleta.outcome == 'failure'
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          DRY_RUN="${{ github.event.inputs.dry_run || 'false' }}"
+          RESUMO_MD=$(node -e "
+            const fs = require('fs');
+            const p = './importers/out/relatorio-sinapi.json';
+            if (!fs.existsSync(p)) {
+              console.log('- Relatório não gerado.');
+              process.exit(0);
+            }
+            const r = JSON.parse(fs.readFileSync(p, 'utf8'));
+            const lines = [];
+            lines.push('- **Código:** \`' + (r.codigoErro || 'ERRO') + '\`');
+            lines.push('- **Motivo:** ' + (r.motivo || 'Falha desconhecida'));
+            if (r.referencia?.ref) lines.push('- **Referência:** ' + r.referencia.ref);
+            if (Array.isArray(r.tentativas) && r.tentativas.length > 0) {
+              lines.push('- **Tentativas:**');
+              for (const t of r.tentativas) {
+                lines.push('  - ' + t.ref + ' (' + t.status + '): ' + (t.codigoErro || '') + ' ' + (t.erro || t.url || ''));
+              }
+            }
+            console.log(lines.join('\n'));
+          ")
+
+          printf '### Atualização automática do SINAPI falhou / foi bloqueada\n\n- **Execução:** %s\n- **Exit code:** %s\n%s\n\n**Plano B:** execute localmente `node importers/sinapi-downloader.js --mais-recente` ou faça upload manual do `.zip`/`.xlsx` em **Administração → Importar SINAPI**.\n' \
+            "$RUN_URL" "${{ steps.coleta.outputs.exit_code }}" "$RESUMO_MD" > /tmp/alerta-sinapi.md
+
+          cat /tmp/alerta-sinapi.md >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "Modo dry_run ativo — nenhuma Issue será criada/comentada."
+            exit 1
+          fi
+
+          gh label create alerta-sinapi --color d93f0b --description "Alertas do robô mensal SINAPI" 2>/dev/null || true
+          OPEN_ISSUE=$(gh issue list --label alerta-sinapi --state open --json number --jq '.[0].number' || true)
+          if [ -n "$OPEN_ISSUE" ]; then
+            gh issue comment "$OPEN_ISSUE" --body-file /tmp/alerta-sinapi.md
+          else
+            gh issue create \
+              --title "[alerta-sinapi] Atualização mensal SINAPI bloqueada ou falhou" \
+              --label alerta-sinapi \
+              --body-file /tmp/alerta-sinapi.md
+          fi
+          exit 1
+
+      - name: Publicar pacote atualizado na Release dados-sinapi
+        if: steps.coleta.outcome == 'success' && steps.verificar.outputs.pular != 'true'
+        run: |
+          STATUS="${{ steps.coleta.outputs.status }}"
+          REF="${{ steps.coleta.outputs.referencia }}"
+          PACOTE="${{ steps.coleta.outputs.caminho_pacote }}"
+          DRY_RUN="${{ github.event.inputs.dry_run || 'false' }}"
+
+          if [ "$STATUS" != "sucesso" ]; then
+            echo "Status final: $STATUS — nada a publicar."
+            printf '### SINAPI Mensal — %s\n\nNenhum pacote novo foi publicado.\n' "$STATUS" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ ! -f "$PACOTE" ]; then
+            echo "Pacote esperado não encontrado: $PACOTE"
+            exit 1
+          fi
+
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "Modo dry_run ativo — pacote $PACOTE ($REF) validado com sucesso e NÃO publicado."
+            printf '### SINAPI Mensal — Dry-run OK (%s)\n\nPacote \`%s\` baixado, convertido e aprovado nas 4 Travas Fail-Closed (não publicado por causa de \`dry_run=true\`).\n' \
+              "$REF" "$(basename "$PACOTE")" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            NOTES=$(printf '%s\n\n%s\n' \
+              "> **Importante:** você **não precisa** baixar nem importar estes arquivos manualmente. No OrçaLivre, abra **Administração → Importar SINAPI** e clique em **Baixar SINAPI mais recente**." \
+              "Pacotes oficiais SINAPI gerados automaticamente via GitHub Actions com as 4 travas de integridade Fail-Closed. Procurando o instalador do aplicativo? Acesse https://github.com/joaopaulo-rds/orcalivre/releases/latest.")
+            gh release create "$RELEASE_TAG" \
+              --title "Base SINAPI Mensal (Auto) — Repositório Automático do App" \
+              --notes "$NOTES" \
+              --latest=false
+          fi
+
+          gh release upload "$RELEASE_TAG" "$PACOTE" --clobber
+          printf '### SINAPI Mensal — Publicado (%s)\n\nAsset \`%s\` publicado na Release \`%s\`.\n' \
+            "$REF" "$(basename "$PACOTE")" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
