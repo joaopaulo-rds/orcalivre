@@ -1449,6 +1449,7 @@ export interface BackupInfo {
     composicoesGoinfra?: number;
     insumosGoinfra?: number;
     cubValores: number;
+    indicesEconomicos?: number;
   };
 }
 

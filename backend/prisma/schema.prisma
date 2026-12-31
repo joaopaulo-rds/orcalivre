@@ -727,3 +727,25 @@ model GoinfraComposicaoItem {
   @@index([itemCodigo])
   @@map("goinfra_composicao_itens")
 }
+
+// ─────────────────────────────────────────────
+// ÍNDICES ECONÔMICOS — INCC-M, INCC-DI, IPCA, IGP-M (Etapa 19 — v1.5.0)
+// Coletados da API pública BCB SGS (sem dependência externa)
+// ─────────────────────────────────────────────
+model IndiceEconomico {
+  id             String   @id @default(uuid())
+  sigla          String   // "INCC-M" | "INCC-DI" | "IPCA" | "IGP-M"
+  serieCodigo    Int      // 7456 | 192 | 433 | 189
+  mesReferencia  DateTime // primeiro dia do mês: 2026-08-01T00:00:00Z
+  variacaoMensal Decimal  // ex.: 0.54 para 0,54%
+  numeroIndice   Decimal  // número-índice contínuo Base 100 encadeado
+  variacaoYtd    Decimal  // acumulado no ano calendário (%)
+  variacao12m    Decimal? // acumulado móvel nos últimos 12 meses (%)
+  fonte          String   // "BCB/FGV" | "BCB/IBGE"
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([sigla, mesReferencia])
+  @@index([sigla, mesReferencia])
+  @@map("indices_economicos")
+}

@@ -96,6 +96,7 @@ async function coletarContagens() {
     composicoesGoinfra,
     insumosGoinfra,
     cubValores,
+    indicesEconomicos,
   ] = await Promise.all([
     prisma.cliente.count(),
     prisma.orcamento.count(),
@@ -105,6 +106,7 @@ async function coletarContagens() {
     prisma.goinfraComposicao.count(),
     prisma.goinfraInsumo.count(),
     prisma.cubValor.count(),
+    prisma.indiceEconomico.count(),
   ]);
   return {
     clientes,
@@ -115,6 +117,7 @@ async function coletarContagens() {
     composicoesGoinfra,
     insumosGoinfra,
     cubValores,
+    indicesEconomicos,
   };
 }
 

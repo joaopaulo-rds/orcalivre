@@ -285,6 +285,7 @@ export default function BackupPage() {
                 <CountBox label="Composições GOINFRA" value={info.contagens.composicoesGoinfra ?? 0} />
                 <CountBox label="Insumos GOINFRA" value={info.contagens.insumosGoinfra ?? 0} />
                 <CountBox label="Registros CUB" value={info.contagens.cubValores} />
+                <CountBox label="Índices Econômicos" value={info.contagens.indicesEconomicos ?? 0} />
               </div>
             </>
           ) : null}

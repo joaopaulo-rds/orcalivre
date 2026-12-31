@@ -47,6 +47,12 @@
 - [x] **Etapa 17 (`v1.4.0`)** — Orçamento Multi-Base (`SINAPI + GOINFRA + Base Própria`), Motor Unificado de Explosão (Dashboard, Relatórios/PDFs/Excel, Cronograma Automático) e Integração na `Base Própria`
 - [x] **Etapa 18 (`v1.4.0`)** — `.orcalivre` Multi-Base, Servidor MCP com GOINFRA, Pacote Oficial `orcalivre-goinfra-2026-08.json.gz`, Documentação e Publicação da `v1.4.0`
 
+### Release `v1.5.0` — Índices Econômicos (INCC/IPCA/IGP-M), Robô SINAPI & Melhorias Técnicas (4 Etapas Sequenciais — Planejada)
+- [x] **Etapa 19 (`v1.5.0`)** — Base de Índices Econômicos (`INCC-M`, `INCC-DI`, `IPCA` e `IGP-M`): Banco Dual (`indices_economicos`), Coletor Oficial BCB SGS, Motor Matemático (Base 100, YTD, 12M, Reajuste) e Rotas REST `/api/indices`
+- [ ] **Etapa 20 (`v1.5.0`)** — Dashboard `Índices Econômicos` (`/indices`): 4 Abas (Panorama, Comparativo com CUB Estadual, Matriz Mês×Ano & Sazonalidade, Calculadora de Reajuste de Orçamentos/Contratos), Excel/PDF White-Label, Modo Dark e Tools MCP
+- [ ] **Etapa 21 (`v1.5.0`)** — Automação Mensal do SINAPI: Downloader da Caixa em Node.js (`importers/sinapi-downloader.js`) + Robô no GitHub Actions (`atualizar-sinapi-mensal.yml`) com Travas Fail-Closed e Alerta por Issue
+- [ ] **Etapa 22 (`v1.5.0`)** — Melhorias Técnicas SINAPI & CUB (`%AS` Atribuído de SP, Comparativo de Preços entre 27 UFs e Aviso Oficial dos 8 Itens Excluídos do CUB NBR 12.721) + Documentação e Publicação da `v1.5.0`
+
 ---
 
 ## Regras Técnicas Obrigatórias para Todas as Etapas
@@ -1229,3 +1235,133 @@
 - [x] Atualizar **`README.md`** (adicionando a base **GOINFRA** na visão geral, guia de atualização 1-clique e exemplos de prompts MCP usando GOINFRA + SINAPI juntos) e **`CHANGELOG.md`** (`## [1.4.0]`).
 - [x] Rodar bateria completa de validação (`npm test` em `backend/`, `desktop/`, `importers/` e `mcp-server/`; `npx tsc --noEmit` e `npm run build` em `frontend/`).
 - [x] Atualizar `"version": "1.4.0"` nos `package.json` (`frontend`, `backend`, `desktop`), fazer merge na `main`, criar tag `v1.4.0`, fazer push e anexar `orcalivre-goinfra-2026-08.json.gz` na Release do GitHub para ativar o download 1-clique no app!
+
+---
+
+## ETAPA 19 (`v1.5.0`) — Índices Econômicos (`INCC-M`, `INCC-DI`, `IPCA`, `IGP-M`): Banco Dual, Coletor BCB SGS e API REST
+
+> **Objetivo:** Criar toda a base de dados e os cálculos econômicos dos 4 principais índices de inflação e reajuste da construção civil diretamente no backend em Node.js, consumindo a API pública e gratuita do Banco Central (SGS) sem depender de Python, Docker ou servidor pago.
+
+### 19.1 Schema Dual & Auto-Migração SQLite
+- [x] **Atualizar `backend/prisma/schema.prisma`** adicionando o model `IndiceEconomico` (`@@map("indices_economicos")`):
+  - `id` (UUID `@id @default(uuid())`)
+  - `sigla` (`String` — `"INCC-M"` | `"INCC-DI"` | `"IPCA"` | `"IGP-M"`)
+  - `serieCodigo` (`Int` — `7456` | `192` | `433` | `189`)
+  - `mesReferencia` (`DateTime` — primeiro dia do mês, ex.: `2026-08-01T00:00:00Z`)
+  - `variacaoMensal` (`Decimal` — ex.: `0.54` para `0,54%`)
+  - `numeroIndice` (`Decimal` — número-índice contínuo Base 100 encadeado)
+  - `variacaoYtd` (`Decimal` — acumulado no ano calendário)
+  - `variacao12m` (`Decimal?` — acumulado móvel nos últimos 12 meses)
+  - `fonte` (`String` — `"BCB/FGV"` ou `"BCB/IBGE"`)
+  - `createdAt` (`DateTime @default(now())`) e `updatedAt` (`DateTime @updatedAt`)
+  - `@@unique([sigla, mesReferencia])` e `@@index([sigla, mesReferencia])`.
+- [x] Atualizar `backend/lib/sqliteMigrator.js` (criação idempotente da tabela `indices_economicos` e seus índices para upgrade seguro de bancos `orcalivre.db` da `v1.4.0`), gerar migration PostgreSQL, rodar `npm run prisma:generate` e `npm run db:sqlite:template`.
+
+### 19.2 Coletor Oficial do Banco Central & Motor Matemático (`backend/services/indicesEconomicosService.js`)
+- [x] Consultar a API pública e gratuita do Banco Central (`https://api.bcb.gov.br/dados/serie/bcdata.sgs.{CODIGO}/dados?formato=json`) utilizando os códigos oficiais verificados:
+  - **`7456` → `INCC-M`** (FGV — dia 21 a 20, muito usado em contratos na planta)
+  - **`192` → `INCC-DI`** (FGV — mês civil)
+  - **`433` → `IPCA`** (IBGE — inflação oficial do país)
+  - **`189` → `IGP-M`** (FGV — contratos e reajustes)
+  - *(Nota obrigatória: nunca inverter `192` e `7456` — alguns exemplos na internet, como o `autoINCC_API`, trazem esses dois códigos trocados.)*
+- [x] **Janelamento e resiliência:** dividir automaticamente as consultas em janelas de até 10 anos a partir de `01/01/2008` (alinhado ao Histórico CUB 2008–Atual), com pausa curta entre chamadas, timeout de 15s, retentativa automática e tratamento amigável offline sem apagar dados já salvos no banco local.
+- [x] **Cálculos econômicos consolidados:**
+  - Número-índice contínuo Base 100 ($I_t = 100 \times \prod (1 + v_m)$).
+  - Variação acumulada no ano calendário (YTD), variação móvel nos últimos 12 meses e aceleração/tendência (subindo vs. desacelerando).
+  - Matriz Mês × Ano + média histórica por mês (sazonalidade).
+  - **Motor de Reajuste Monetário:** recebe um valor + mês/ano inicial + mês/ano final (com suporte opcional a `orcamentoId` para ler valor e competência direto de um orçamento salvo) e calcula $Valor \times (I_{\text{fim}} / I_{\text{início}})$ comparando os 4 índices lado a lado.
+- [x] **Trava de integridade:** validar estrutura e valores numéricos do payload JSON do BCB antes de gravar/atualizar dentro de transação.
+
+### 19.3 Rotas REST (`backend/routes/indicesEconomicos.js` + `backend/server.js`)
+- [x] Registrar `/api/indices` em `backend/server.js` (protegidas com `autenticar`, funcionando sem login no modo Desktop e com JWT no modo Servidor):
+  - `GET /api/indices/status` — quantidade de meses salvos e última competência de cada índice.
+  - `POST /api/indices/sincronizar` — baixa e atualiza os 4 índices em 1 clique direto do Banco Central.
+  - `GET /api/indices/resumo` — KPIs atuais dos 4 índices (último mês, YTD, 12M, tendência).
+  - `GET /api/indices/serie` — série histórica filtrada (com parâmetro opcional para sobrepor série do **CUB estadual** no mesmo período).
+  - `GET /api/indices/matriz` — matriz Mês × Ano + estatísticas (média, recorde de alta/baixa, sazonalidade).
+  - `POST /api/indices/reajuste` — calculadora de reajuste (valor livre ou `orcamentoId`) retornando o resultado detalhado nos 4 índices + memória de cálculo pronta para copiar.
+- [x] Atualizar `GET /api/backup/info` (`backend/routes/backup.js`) para exibir a contagem de registros de índices econômicos no resumo do `Backup Local`.
+
+### Critérios de Aceite da Etapa 19
+- [x] Testes Jest no backend cobrindo cálculo matemático (Base 100, YTD, 12M, reajuste, sazonalidade), parsing/janelamento da resposta BCB (mockada), proteção contra falha/offline e auto-migração SQLite em banco da `v1.4.0`.
+- [x] `npm test` em `backend/` passando com 0 erros.
+
+---
+
+## ETAPA 20 (`v1.5.0`) — Dashboard `Índices Econômicos` (`/indices`), Integração com CUB/Orçamentos e Servidor MCP
+
+> **Objetivo:** Entregar uma interface intuitiva no mesmo padrão visual do `Histórico CUB` (Claro + Modo Dark + Excel/PDF white-label) e expor os índices econômicos para consulta e cálculo de reajuste pelas IAs via servidor MCP local.
+
+### 20.1 Navegação, Rota e Cliente API
+- [ ] Registrar a rota `/indices` em `frontend/src/main.tsx`.
+- [ ] Adicionar o item **`Índices Econômicos`** em `NAV_DADOS` de `frontend/src/components/AppShell.tsx` (logo abaixo de `Histórico CUB`), validando visualmente que cabe em 1 linha dentro dos `180px` da barra lateral.
+- [ ] Criar tipos em `frontend/src/types/indicesEconomicos.ts` e cliente `indicesApi` em `frontend/src/lib/api.ts`.
+
+### 20.2 Página `frontend/src/pages/IndicesEconomicosPage.tsx` (4 Abas + Modo Dark + Excel/PDF White-Label)
+- [ ] Topbar padrão + botão **"Atualizar Índices (Banco Central)"** (1 clique, exibindo a última data sincronizada) + banner de onboarding caso a tabela ainda esteja vazia.
+- [ ] **Aba 1 — Panorama & Evolução:** 4 cards KPI (`INCC-M`, `INCC-DI`, `IPCA`, `IGP-M`) exibindo taxa do último mês, acumulado no ano e acumulado 12M + gráfico interativo Recharts (modo Base 100 acumulado ou 12 meses, com filtros `2A` / `5A` / `10A` / `Desde 2008`).
+- [ ] **Aba 2 — Comparativo com o CUB Estadual:** seletor de UF + Projeto-Padrão (ex.: `GO / R1-N`) sobrepondo no mesmo gráfico a variação acumulada do **CUB local** contra **INCC-M**, **INCC-DI**, **IPCA** e **IGP-M** + cards de spread (pontos percentuais acima/abaixo da inflação).
+- [ ] **Aba 3 — Matriz Mês × Ano & Sazonalidade:** tabela calorimétrica (meses nas colunas, anos nas linhas + coluna de Acumulado Anual) + gráfico de barras com a média histórica de cada mês do ano.
+- [ ] **Aba 4 — Calculadora de Reajuste (Orçamentos & Contratos):** permite escolher entre **Valor livre** ou **Puxar de um Orçamento salvo** (preenche automaticamente valor total e competência); exibe os **4 resultados lado a lado** (`INCC-M`, `INCC-DI`, `IPCA`, `IGP-M`), fator multiplicador, diferença em R$, variação %, botão **"Copiar Memória de Cálculo"**, exportação **Excel (`.xlsx`)** e impressão **PDF 100% clean/white-label**.
+
+### 20.3 Integração MCP (`mcp-server/index.js`)
+- [ ] Adicionar 2 ferramentas somente leitura ao servidor MCP local:
+  - `consultar_indices_economicos` — consulta último valor, acumulado 12M e histórico de `INCC-M`, `INCC-DI`, `IPCA` e `IGP-M`.
+  - `calcular_reajuste_indice` — reajusta um valor ou orçamento existente usando qualquer um dos 4 índices.
+- [ ] Adicionar testes automatizados em `mcp-server/tests/` cobrindo as 2 novas ferramentas.
+
+### Critérios de Aceite da Etapa 20
+- [ ] `npx tsc --noEmit` e `npm run build` no frontend sem erros; `npm test` em `backend/` e `mcp-server/` passando.
+- [ ] Tela validada visualmente no Modo Claro, Modo Escuro e impressão PDF clean/white-label.
+
+---
+
+## ETAPA 21 (`v1.5.0`) — Automação Mensal do SINAPI (Downloader Caixa em Node.js + Robô GitHub Actions)
+
+> **Objetivo:** Testar e automatizar o download mensal do `.zip` oficial da Caixa e a publicação do pacote `.json.gz` nas Releases do GitHub — no mesmo molde do robô de CUB (`atualizar-cub-mensal.yml`) — mantendo o upload manual sempre disponível como plano B.
+
+### 21.1 Downloader SINAPI em Node.js (`importers/sinapi-downloader.js`)
+- [ ] Escrever script em **Node.js** (sem depender de Python) inspirado no `SINAPI-Easy-ETL`:
+  - Montar URL oficial `https://www.caixa.gov.br/Downloads/sinapi-relatorios-mensais/SINAPI-AAAA-MM-formato-xlsx.zip`.
+  - Enviar headers de navegador, gerenciar cookies/sessão, proteger contra loops de redirecionamento, reutilizar cache local e validar integridade do arquivo ZIP baixado.
+  - Suportar `--mes=MM --ano=AAAA` e `--mais-recente` (testa mês atual e mês anterior).
+  - Extrair `SINAPI_Referência_*.xlsx` (reaproveitando lógica de `backend/lib/sinapiZipExtractor.js`) e converter direto via `importers/lib/sinapiXlsxConverter.js` (passando por todas as 4 Travas Fail-Closed já existentes).
+
+### 21.2 Workflow `.github/workflows/atualizar-sinapi-mensal.yml`
+- [ ] Agendamento mensal (`cron` nos dias **12 e 22**) + disparo manual `workflow_dispatch` (com inputs opcionais `mes` e `ano`).
+- [ ] Verificar antes se o asset `orcalivre-sinapi-AAAA-MM.json.gz` já foi publicado em alguma Release do repositório (evita reprocessamento duplicado).
+- [ ] Se o download e todas as travas passarem, publicar o `.json.gz` na Release de dados SINAPI (compatível com o botão **"Baixar SINAPI mais recente"** em `backend/routes/sinapiImport.js`).
+- [ ] Se a Caixa bloquear o IP do GitHub Actions (HTTP 403/timeout/loop) ou mudar o layout da planilha, abortar **sem publicar** arquivo corrompido e abrir/comentar automaticamente uma Issue com a label `alerta-sinapi` informando o motivo.
+- [ ] Plano B garantido: mesmo se a Caixa bloquear IPs de nuvem, `importers/sinapi-downloader.js` continua utilizável localmente em 1 comando e o upload manual na interface permanece intacto.
+
+### Critérios de Aceite da Etapa 21
+- [ ] Testes unitários em `importers/tests/` cobrindo validação de ZIP, detecção de loop/erro HTTP e resolução de URL.
+- [ ] Teste prático real do workflow via `workflow_dispatch` registrando se a Caixa permite download direto do GitHub Actions.
+
+---
+
+## ETAPA 22 (`v1.5.0`) — Melhorias Técnicas SINAPI & CUB (`%AS`, Comparativo 27 UFs e 8 Itens Excluídos do CUB) + Publicação da `v1.5.0`
+
+> **Objetivo:** Adicionar 3 melhorias de alto valor técnico aproveitando dados que o OrçaLivre já coleta ou possui no banco, concluir a documentação e publicar a Release **`v1.5.0`**.
+
+### 22.1 Percentual Atribuído de SP (`%AS`) nas Composições SINAPI
+- [ ] **Banco dual:** adicionar coluna opcional `pctAtribuidoSp Decimal?` em `ComposicaoPreco` (`backend/prisma/schema.prisma` + migration PostgreSQL + `backend/lib/sqliteMigrator.js` + `npm run prisma:generate` + `npm run db:sqlite:template`).
+- [ ] **Parsers em sincronia (100% retrocompatível com pacotes `.json.gz` antigos):** atualizar `importers/lib/` (`sinapiValidador.js`, `sinapiXlsxConverter.js`, `schema.js`) e os espelhos em `backend/lib/` (`sinapiValidador.js`, `sinapiPacoteImporter.js`, `pacoteSchema.js`) para detectar dinamicamente a subcoluna `%AS` abaixo de cada UF nas abas `CSD`/`CCD`, mantendo `pctAtribuidoSp` opcional (`null` quando ausente).
+- [ ] **Interface (`frontend/src/pages/Sinapi.tsx`):** no `ModalDetalhe`, quando `pctAtribuidoSp > 0`, exibir selo discreto (ex.: `35% atrib. SP`) com tooltip explicativo sobre o significado do `%AS` da Caixa.
+
+### 22.2 Comparativo Rápido entre Estados (27 UFs) no SINAPI
+- [ ] **Backend (`backend/services/sinapiService.js`, `backend/routes/composicoes.js` e `backend/routes/insumos.js`):** criar endpoints `GET /api/composicoes/:codigo/comparativo-uf` e `GET /api/insumos/:codigo/comparativo-uf` retornando os preços das 27 UFs já salvos no banco local + menor preço (UF), maior preço (UF), média nacional e desvio percentual em relação à UF de referência.
+- [ ] **Frontend (`frontend/src/pages/Sinapi.tsx` — `ModalDetalhe`):** adicionar abas **`Detalhamento Analítico`** e **`Comparativo por Estado (27 UFs)`** com cards resumo (Menor / Média / Maior), gráfico de barras (Recharts) destacando a UF selecionada e tabela ordenada por preço.
+
+### 22.3 Aviso Oficial dos 8 Itens Excluídos do CUB (ABNT NBR 12.721)
+- [ ] Criar `frontend/src/components/calculadora/itensExcluidosCub.ts` contendo a relação oficial do Item 8.3.5 da ABNT NBR 12.721:2006 (fundações especiais/submuramentos, elevadores, instalações especiais como ar-condicionado/incêndio/telefonia, obras complementares/urbanização/lazer, muros/terraplanagem, projetos/taxas/impostos, remuneração da construtora/BDI etc.).
+- [ ] Exibir quadro informativo (compatível com Modo Dark) na Etapa 5 (`frontend/src/components/calculadora/EtapaResultado.tsx`) e incluir nota técnica compacta/clean em `frontend/src/components/calculadora/EstimativaCubPDF.tsx`.
+
+### 22.4 Documentação e Publicação da `v1.5.0`
+- [ ] Atualizar `README.md` (documentando Índices Econômicos INCC/IPCA/IGP-M, novas tools MCP, comparativo 27 UFs e `%AS`) e `CHANGELOG.md` (`## [1.5.0]`).
+- [ ] Rodar bateria completa de validação (`npm test` em `backend/`, `desktop/`, `importers/` e `mcp-server/`; `npx tsc --noEmit` e `npm run build` em `frontend/`).
+- [ ] Atualizar `"version": "1.5.0"` nos `package.json` (`frontend`, `backend`, `desktop`), fazer merge na `main`, criar e publicar a tag `v1.5.0`.
+
+### Critérios de Aceite da Etapa 22
+- [ ] Testes automatizados cobrindo leitura de `%AS` (com retrocompatibilidade para pacotes antigos sem `%AS`), endpoints de comparativo entre UFs e auto-migração SQLite.
+- [ ] `npx tsc --noEmit`, `npm run build` e todos os `npm test` com 0 erros.
