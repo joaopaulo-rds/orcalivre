@@ -1850,3 +1850,99 @@ export const cubHistoricoApi = {
   calcularReajuste: (payload: ReajusteCubPayload): Promise<ReajusteCubResponse> =>
     api.post<ReajusteCubResponse>('/cub-historico/reajuste', payload).then(r => r.data),
 };
+
+// ═══════════════════════════════════════════════════════════
+// API — ÍNDICES ECONÔMICOS (Etapa 20 — v1.5.0)
+// ═══════════════════════════════════════════════════════════
+
+import type {
+  SiglaIndice,
+  PeriodoAtalhoIndice,
+  StatusIndicesResponse,
+  SincronizarIndicesResponse,
+  ResumoIndicesResponse,
+  SerieIndicesResponse,
+  MatrizIndiceResponse,
+  ReajusteIndicesPayload,
+  ReajusteIndicesResponse,
+} from '../types/indicesEconomicos';
+
+export type {
+  SiglaIndice,
+  PeriodoAtalhoIndice,
+  StatusIndicesResponse,
+  SincronizarIndicesResponse,
+  ResumoIndicesResponse,
+  SerieIndicesResponse,
+  MatrizIndiceResponse,
+  ReajusteIndicesPayload,
+  ReajusteIndicesResponse,
+};
+
+export const indicesApi = {
+  getStatus: (): Promise<StatusIndicesResponse> =>
+    api.get<StatusIndicesResponse>('/indices/status').then(r => r.data),
+
+  sincronizar: async (payload?: {
+    siglas?: SiglaIndice[];
+    anoInicio?: number;
+  }): Promise<SincronizarIndicesResponse> => {
+    try {
+      const { data } = await api.post<SincronizarIndicesResponse>('/indices/sincronizar', payload ?? {});
+      return data;
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        const respData = err.response?.data as { mensagem?: string; error?: string } | undefined;
+        if (respData?.mensagem) {
+          throw new Error(String(respData.mensagem));
+        }
+        if (respData?.error) {
+          throw new Error(String(respData.error));
+        }
+      }
+      throw err;
+    }
+  },
+
+  getResumo: (): Promise<ResumoIndicesResponse> =>
+    api.get<ResumoIndicesResponse>('/indices/resumo').then(r => r.data),
+
+  getSerie: (params: {
+    siglas?: SiglaIndice[];
+    anoInicio?: number;
+    anoFim?: number;
+    periodo?: PeriodoAtalhoIndice;
+    incluirCub?: boolean;
+    cubEstado?: string;
+    cubProjeto?: string;
+    cubDesonerado?: boolean;
+  }): Promise<SerieIndicesResponse> =>
+    api.get<SerieIndicesResponse>('/indices/serie', {
+      params: {
+        ...(params.siglas?.length ? { siglas: params.siglas.join(',') } : {}),
+        ...(params.anoInicio !== undefined ? { anoInicio: params.anoInicio } : {}),
+        ...(params.anoFim !== undefined ? { anoFim: params.anoFim } : {}),
+        ...(params.periodo ? { periodo: params.periodo } : {}),
+        ...(params.incluirCub !== undefined ? { incluirCub: String(params.incluirCub) } : {}),
+        ...(params.cubEstado ? { cubEstado: params.cubEstado } : {}),
+        ...(params.cubProjeto ? { cubProjeto: params.cubProjeto } : {}),
+        ...(params.cubDesonerado !== undefined ? { cubDesonerado: String(params.cubDesonerado) } : {}),
+      },
+    }).then(r => r.data),
+
+  getMatriz: (params: {
+    sigla: SiglaIndice;
+    anoInicio?: number;
+    anoFim?: number;
+  }): Promise<MatrizIndiceResponse> =>
+    api.get<MatrizIndiceResponse>('/indices/matriz', {
+      params: {
+        sigla: params.sigla,
+        ...(params.anoInicio !== undefined ? { anoInicio: params.anoInicio } : {}),
+        ...(params.anoFim !== undefined ? { anoFim: params.anoFim } : {}),
+      },
+    }).then(r => r.data),
+
+  calcularReajuste: (payload: ReajusteIndicesPayload): Promise<ReajusteIndicesResponse> =>
+    api.post<ReajusteIndicesResponse>('/indices/reajuste', payload).then(r => r.data),
+};

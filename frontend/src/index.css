@@ -294,6 +294,7 @@ html.dark .dash-ca-wrap .rpt-ca-btn:hover {
   .rpt-wrap, .rpt-wrap-landscape,
   .dash-root, .dash-content,
   .hcub-root, .hcub-container,
+  .ind-root, .ind-container,
   .crono-print-only {
     width: 100% !important;
     max-width: none !important;
@@ -310,7 +311,7 @@ html.dark .dash-ca-wrap .rpt-ca-btn:hover {
   }
   /* Fim do faux-bold borrado de DM Mono em todos os PDFs */
   body, table, th, td,
-  .rpt-wrap, .dash-root, .hcub-root, .crono-print-only,
+  .rpt-wrap, .dash-root, .hcub-root, .ind-root, .crono-print-only,
   [style*="DM Mono"],
   .font-mono,
   .rpt-meta-mono, .rpt-resumo-value, .rpt-total-value, .rpt-total-m2,

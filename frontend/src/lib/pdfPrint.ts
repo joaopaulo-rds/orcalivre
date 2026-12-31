@@ -2,6 +2,7 @@
 // Helper centralizado de nomenclatura, reset de tema dark e exportação PDF (Electron A4/A3/A2/A1 ou fallback navegador).
 
 import type { AbaHistoricoCub } from '../types/cubHistorico';
+import type { AbaIndicesEconomicos } from '../types/indicesEconomicos';
 import { getDesktopBridge, type ExportarPdfResult, type PdfFormato, type PdfOrientacao } from './desktopBridge';
 import { setPrintLightOverride } from './theme';
 
@@ -34,6 +35,13 @@ const MAPA_ABAS_HISTORICO_CUB: Readonly<Record<AbaHistoricoCub, string>> = {
   insumos: 'MateriaisInsumos',
   ranking: 'RankingEstadual',
   reajuste: 'ReajustePeloCUB',
+};
+
+const MAPA_ABAS_INDICES: Readonly<Record<AbaIndicesEconomicos, string>> = {
+  panorama: 'Panorama',
+  'comparativo-cub': 'ComparativoCUB',
+  matriz: 'MatrizSazonalidade',
+  reajuste: 'Reajuste',
 };
 
 const DYNAMIC_STYLE_ID = 'ol-dynamic-page-size';
@@ -77,6 +85,11 @@ export function montarNomePdfHistoricoCub(uf: string, aba: AbaHistoricoCub): str
   const ufLimpa = (uf || 'BR').toUpperCase().replace(/[^A-Z]/g, '') || 'BR';
   const sufixoAba = MAPA_ABAS_HISTORICO_CUB[aba] ?? 'Historico';
   return `HistoricoCUB-${ufLimpa}-${sufixoAba}`;
+}
+
+export function montarNomePdfIndicesEconomicos(aba: AbaIndicesEconomicos): string {
+  const sufixoAba = MAPA_ABAS_INDICES[aba] ?? 'Panorama';
+  return `IndicesEconomicos-${sufixoAba}`;
 }
 
 interface PreparacaoOptions {

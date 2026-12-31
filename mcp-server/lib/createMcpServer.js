@@ -11,6 +11,7 @@ BASES DE DADOS DISPONÍVEIS (MULTI-BASE):
 - SINAPI (Caixa Econômica Federal — nacional por UF, desonerado / não desonerado).
 - GOINFRA (Agência Goiana de Infraestrutura e Transportes — Obras Civis, Estado de Goiás).
 - Base Própria da empresa (códigos BP-XXXX).
+- Índices Econômicos oficiais do Banco Central/SGS (INCC-M 7456, INCC-DI 192, IPCA 433 e IGP-M 189) via "consultar_indices_economicos" e "calcular_reajuste_indice".
 - Você pode misturar livremente itens SINAPI, GOINFRA, Base Própria e MANUAL no mesmo orçamento.
 
 REGRAS OBRIGATÓRIAS DE SEGURANÇA E CONFIABILIDADE:
@@ -62,7 +63,7 @@ function createMcpServer({ adapter, readOnly = isReadOnlyEnv() }) {
   };
 
   // ═══════════════════════════════════════════════════════════
-  // TOOLS DE LEITURA & ANÁLISE (sempre disponíveis — 12 tools)
+  // TOOLS DE LEITURA & ANÁLISE (sempre disponíveis — 14 tools)
   // ═══════════════════════════════════════════════════════════
 
   server.tool(
@@ -211,6 +212,37 @@ function createMcpServer({ adapter, readOnly = isReadOnlyEnv() }) {
       anoRanking: z.number().int().min(2008).max(2100).optional(),
     },
     runTool((args) => adapter.consultarHistoricoInsumosCub(args))
+  );
+
+  server.tool(
+    'consultar_indices_economicos',
+    'Consulta os índices econômicos oficiais do Banco Central (SGS): INCC-M (7456), INCC-DI (192), IPCA (433) e IGP-M (189). Retorna último mês, acumulado no ano (YTD), acumulado 12M, tendência e, opcionalmente, série histórica e comparativo/spread contra o CUB estadual.',
+    {
+      siglas: z.array(z.enum(['INCC-M', 'INCC-DI', 'IPCA', 'IGP-M'])).optional().describe('Filtrar índices específicos (padrão: todos os 4)'),
+      periodo: z.enum(['2A', '5A', '10A', 'DESDE_2008']).optional().describe('Atalho de período para série histórica'),
+      anoInicio: z.number().int().min(2008).max(2100).optional(),
+      anoFim: z.number().int().min(2008).max(2100).optional(),
+      incluirHistorico: z.boolean().optional().default(false).describe('true para incluir série histórica mês a mês'),
+      incluirCubEstado: z.string().length(2).optional().describe('UF (ex.: "GO", "SP") para sobrepor o CUB estadual e calcular spreads'),
+      cubProjeto: z.string().optional().default('R1-N').describe('Projeto-padrão ABNT do CUB (ex.: "R1-N", "R8-N")'),
+      cubDesonerado: z.boolean().optional().default(false),
+    },
+    runTool((args) => adapter.consultarIndicesEconomicos(args))
+  );
+
+  server.tool(
+    'calcular_reajuste_indice',
+    'Reajusta um valor livre ou um orçamento salvo (orcamentoId) comparando INCC-M, INCC-DI, IPCA e IGP-M lado a lado, devolvendo valor corrigido, diferença em R$, variação %, fator multiplicador, CAGR anual e memória de cálculo pronta para copiar.',
+    {
+      valorOriginal: z.number().positive().optional().describe('Valor base em R$ (opcional se orcamentoId for informado)'),
+      orcamentoId: z.string().uuid().optional().describe('UUID de um orçamento salvo para puxar valor e competência automaticamente'),
+      siglas: z.array(z.enum(['INCC-M', 'INCC-DI', 'IPCA', 'IGP-M'])).optional().describe('Filtrar índices específicos (padrão: todos os 4)'),
+      mesInicio: z.number().int().min(1).max(12).optional(),
+      anoInicio: z.number().int().min(2008).max(2100).optional(),
+      mesFim: z.number().int().min(1).max(12).optional(),
+      anoFim: z.number().int().min(2008).max(2100).optional(),
+    },
+    runTool((args) => adapter.calcularReajusteIndice(args))
   );
 
   // ═══════════════════════════════════════════════════════════

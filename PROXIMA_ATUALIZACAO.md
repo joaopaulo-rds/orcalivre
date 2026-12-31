@@ -49,7 +49,7 @@
 
 ### Release `v1.5.0` — Índices Econômicos (INCC/IPCA/IGP-M), Robô SINAPI & Melhorias Técnicas (4 Etapas Sequenciais — Planejada)
 - [x] **Etapa 19 (`v1.5.0`)** — Base de Índices Econômicos (`INCC-M`, `INCC-DI`, `IPCA` e `IGP-M`): Banco Dual (`indices_economicos`), Coletor Oficial BCB SGS, Motor Matemático (Base 100, YTD, 12M, Reajuste) e Rotas REST `/api/indices`
-- [ ] **Etapa 20 (`v1.5.0`)** — Dashboard `Índices Econômicos` (`/indices`): 4 Abas (Panorama, Comparativo com CUB Estadual, Matriz Mês×Ano & Sazonalidade, Calculadora de Reajuste de Orçamentos/Contratos), Excel/PDF White-Label, Modo Dark e Tools MCP
+- [x] **Etapa 20 (`v1.5.0`)** — Dashboard `Índices Econômicos` (`/indices`): 4 Abas (Panorama, Comparativo com CUB Estadual, Matriz Mês×Ano & Sazonalidade, Calculadora de Reajuste de Orçamentos/Contratos), Excel/PDF White-Label, Modo Dark e Tools MCP
 - [ ] **Etapa 21 (`v1.5.0`)** — Automação Mensal do SINAPI: Downloader da Caixa em Node.js (`importers/sinapi-downloader.js`) + Robô no GitHub Actions (`atualizar-sinapi-mensal.yml`) com Travas Fail-Closed e Alerta por Issue
 - [ ] **Etapa 22 (`v1.5.0`)** — Melhorias Técnicas SINAPI & CUB (`%AS` Atribuído de SP, Comparativo de Preços entre 27 UFs e Aviso Oficial dos 8 Itens Excluídos do CUB NBR 12.721) + Documentação e Publicação da `v1.5.0`
 
@@ -1293,26 +1293,26 @@
 > **Objetivo:** Entregar uma interface intuitiva no mesmo padrão visual do `Histórico CUB` (Claro + Modo Dark + Excel/PDF white-label) e expor os índices econômicos para consulta e cálculo de reajuste pelas IAs via servidor MCP local.
 
 ### 20.1 Navegação, Rota e Cliente API
-- [ ] Registrar a rota `/indices` em `frontend/src/main.tsx`.
-- [ ] Adicionar o item **`Índices Econômicos`** em `NAV_DADOS` de `frontend/src/components/AppShell.tsx` (logo abaixo de `Histórico CUB`), validando visualmente que cabe em 1 linha dentro dos `180px` da barra lateral.
-- [ ] Criar tipos em `frontend/src/types/indicesEconomicos.ts` e cliente `indicesApi` em `frontend/src/lib/api.ts`.
+- [x] Registrar a rota `/indices` em `frontend/src/main.tsx`.
+- [x] Adicionar o item **`Índices Econômicos`** em `NAV_DADOS` de `frontend/src/components/AppShell.tsx` (logo abaixo de `Histórico CUB`), validando visualmente que cabe em 1 linha dentro dos `180px` da barra lateral.
+- [x] Criar tipos em `frontend/src/types/indicesEconomicos.ts` e cliente `indicesApi` em `frontend/src/lib/api.ts`.
 
 ### 20.2 Página `frontend/src/pages/IndicesEconomicosPage.tsx` (4 Abas + Modo Dark + Excel/PDF White-Label)
-- [ ] Topbar padrão + botão **"Atualizar Índices (Banco Central)"** (1 clique, exibindo a última data sincronizada) + banner de onboarding caso a tabela ainda esteja vazia.
-- [ ] **Aba 1 — Panorama & Evolução:** 4 cards KPI (`INCC-M`, `INCC-DI`, `IPCA`, `IGP-M`) exibindo taxa do último mês, acumulado no ano e acumulado 12M + gráfico interativo Recharts (modo Base 100 acumulado ou 12 meses, com filtros `2A` / `5A` / `10A` / `Desde 2008`).
-- [ ] **Aba 2 — Comparativo com o CUB Estadual:** seletor de UF + Projeto-Padrão (ex.: `GO / R1-N`) sobrepondo no mesmo gráfico a variação acumulada do **CUB local** contra **INCC-M**, **INCC-DI**, **IPCA** e **IGP-M** + cards de spread (pontos percentuais acima/abaixo da inflação).
-- [ ] **Aba 3 — Matriz Mês × Ano & Sazonalidade:** tabela calorimétrica (meses nas colunas, anos nas linhas + coluna de Acumulado Anual) + gráfico de barras com a média histórica de cada mês do ano.
-- [ ] **Aba 4 — Calculadora de Reajuste (Orçamentos & Contratos):** permite escolher entre **Valor livre** ou **Puxar de um Orçamento salvo** (preenche automaticamente valor total e competência); exibe os **4 resultados lado a lado** (`INCC-M`, `INCC-DI`, `IPCA`, `IGP-M`), fator multiplicador, diferença em R$, variação %, botão **"Copiar Memória de Cálculo"**, exportação **Excel (`.xlsx`)** e impressão **PDF 100% clean/white-label**.
+- [x] Topbar padrão + botão **"Atualizar Índices (Banco Central)"** (1 clique, exibindo a última data sincronizada) + banner de onboarding caso a tabela ainda esteja vazia.
+- [x] **Aba 1 — Panorama & Evolução:** 4 cards KPI (`INCC-M`, `INCC-DI`, `IPCA`, `IGP-M`) exibindo taxa do último mês, acumulado no ano e acumulado 12M + gráfico interativo Recharts (modo Base 100 acumulado ou 12 meses, com filtros `2A` / `5A` / `10A` / `Desde 2008`).
+- [x] **Aba 2 — Comparativo com o CUB Estadual:** seletor de UF + Projeto-Padrão (ex.: `GO / R1-N`) sobrepondo no mesmo gráfico a variação acumulada do **CUB local** contra **INCC-M**, **INCC-DI**, **IPCA** e **IGP-M** + cards de spread (pontos percentuais acima/abaixo da inflação).
+- [x] **Aba 3 — Matriz Mês × Ano & Sazonalidade:** tabela calorimétrica (meses nas colunas, anos nas linhas + coluna de Acumulado Anual) + gráfico de barras com a média histórica de cada mês do ano.
+- [x] **Aba 4 — Calculadora de Reajuste (Orçamentos & Contratos):** permite escolher entre **Valor livre** ou **Puxar de um Orçamento salvo** (preenche automaticamente valor total e competência); exibe os **4 resultados lado a lado** (`INCC-M`, `INCC-DI`, `IPCA`, `IGP-M`), fator multiplicador, diferença em R$, variação %, botão **"Copiar Memória de Cálculo"**, exportação **Excel (`.xlsx`)** e impressão **PDF 100% clean/white-label**.
 
 ### 20.3 Integração MCP (`mcp-server/index.js`)
-- [ ] Adicionar 2 ferramentas somente leitura ao servidor MCP local:
+- [x] Adicionar 2 ferramentas somente leitura ao servidor MCP local:
   - `consultar_indices_economicos` — consulta último valor, acumulado 12M e histórico de `INCC-M`, `INCC-DI`, `IPCA` e `IGP-M`.
   - `calcular_reajuste_indice` — reajusta um valor ou orçamento existente usando qualquer um dos 4 índices.
-- [ ] Adicionar testes automatizados em `mcp-server/tests/` cobrindo as 2 novas ferramentas.
+- [x] Adicionar testes automatizados em `mcp-server/tests/` cobrindo as 2 novas ferramentas.
 
 ### Critérios de Aceite da Etapa 20
-- [ ] `npx tsc --noEmit` e `npm run build` no frontend sem erros; `npm test` em `backend/` e `mcp-server/` passando.
-- [ ] Tela validada visualmente no Modo Claro, Modo Escuro e impressão PDF clean/white-label.
+- [x] `npx tsc --noEmit` e `npm run build` no frontend sem erros; `npm test` em `backend/` e `mcp-server/` passando.
+- [x] Tela validada visualmente no Modo Claro, Modo Escuro e impressão PDF clean/white-label.
 
 ---
 
