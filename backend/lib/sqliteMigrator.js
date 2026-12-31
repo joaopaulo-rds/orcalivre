@@ -28,6 +28,9 @@ const MIGRACOES_COLUNAS_SQLITE = {
   cub_valores: [
     ['possuiComposicao', 'BOOLEAN NOT NULL DEFAULT 1'],
   ],
+  composicao_precos: [
+    ['pctAtribuidoSp', 'DECIMAL'],
+  ],
 };
 
 const MIGRACOES_INDICES_SQLITE = [

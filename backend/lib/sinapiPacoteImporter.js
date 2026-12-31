@@ -10,6 +10,7 @@ const {
   validarPacoteSinapi,
 } = require('./pacoteSchema');
 const {
+  parsePctAtribuidoSp,
   localizarCabecalhoAbaSinapi,
   validarVolumeMinimoSinapi,
   validarConsistenciaPrecosSinapi,
@@ -138,6 +139,7 @@ function converterWorkbookSinapiParaPacote(workbook, mes, ano, opts = {}) {
           unidade,
           classificacao,
           precos: { naoDesonerado: {}, desonerado: {} },
+          pctAtribuidoSp: { naoDesonerado: {}, desonerado: {} },
           itens: [],
         };
         composicoesMap.set(codigoSinapi, comp);
@@ -146,6 +148,12 @@ function converterWorkbookSinapiParaPacote(workbook, mes, ano, opts = {}) {
         const preco = toFloat(row[cab.colsUf[uf]]);
         if (preco === null || preco <= 0) continue;
         comp.precos[cfg.chave][uf] = preco;
+        if (cab.colsPctAs && cab.colsPctAs[uf] !== undefined) {
+          const pctAs = parsePctAtribuidoSp(row[cab.colsPctAs[uf]]);
+          if (pctAs !== null) {
+            comp.pctAtribuidoSp[cfg.chave][uf] = pctAs;
+          }
+        }
       }
     }
   }
@@ -505,31 +513,36 @@ async function importarPacoteSinapi(
     const precosCompDedup = new Map();
     for (const comp of listaComps) {
       const naoDes = comp.precos?.naoDesonerado || {};
+      const pctNaoDes = comp.pctAtribuidoSp?.naoDesonerado || {};
       for (const [uf, preco] of Object.entries(naoDes)) {
-        precosCompDedup.set(`${comp.id}|${uf}|0`, { composicaoId: comp.id, uf, desonerado: false, preco });
+        const pctVal = pctNaoDes[uf] !== undefined && pctNaoDes[uf] !== null ? pctNaoDes[uf] : null;
+        precosCompDedup.set(`${comp.id}|${uf}|0`, { composicaoId: comp.id, uf, desonerado: false, preco, pctAtribuidoSp: pctVal });
       }
       const des = comp.precos?.desonerado || {};
+      const pctDes = comp.pctAtribuidoSp?.desonerado || {};
       for (const [uf, preco] of Object.entries(des)) {
-        precosCompDedup.set(`${comp.id}|${uf}|1`, { composicaoId: comp.id, uf, desonerado: true, preco });
+        const pctVal = pctDes[uf] !== undefined && pctDes[uf] !== null ? pctDes[uf] : null;
+        precosCompDedup.set(`${comp.id}|${uf}|1`, { composicaoId: comp.id, uf, desonerado: true, preco, pctAtribuidoSp: pctVal });
       }
     }
     const listaPrecosComp = Array.from(precosCompDedup.values());
 
-    // 5 colunas → chunk 180 (900 params)
-    const chunksPrecosComp = fatiar(listaPrecosComp, 180);
+    // 6 colunas → chunk 150 (900 params, seguro para SQLite <= 999)
+    const chunksPrecosComp = fatiar(listaPrecosComp, 150);
     let precosCompProcessados = 0;
 
     await executarGruposEmTransacao(prisma, chunksPrecosComp, async (tx, chunk) => {
-      const valuesSql = montarValuesPlaceholders(sqlite, chunk.length, 5);
+      const valuesSql = montarValuesPlaceholders(sqlite, chunk.length, 6);
       const params = [];
       for (const p of chunk) {
-        params.push(crypto.randomUUID(), p.composicaoId, p.uf, valorBool(sqlite, p.desonerado), p.preco);
+        params.push(crypto.randomUUID(), p.composicaoId, p.uf, valorBool(sqlite, p.desonerado), p.preco, p.pctAtribuidoSp);
       }
       const sql = `
-        INSERT INTO "composicao_precos" ("id", "composicaoId", "uf", "desonerado", "precoUnitario")
+        INSERT INTO "composicao_precos" ("id", "composicaoId", "uf", "desonerado", "precoUnitario", "pctAtribuidoSp")
         VALUES ${valuesSql}
         ON CONFLICT ("composicaoId", "uf", "desonerado") DO UPDATE SET
-          "precoUnitario" = EXCLUDED."precoUnitario"
+          "precoUnitario" = EXCLUDED."precoUnitario",
+          "pctAtribuidoSp" = EXCLUDED."pctAtribuidoSp"
       `;
       await tx.$executeRawUnsafe(sql, ...params);
       precosCompProcessados += chunk.length;
@@ -718,6 +731,7 @@ async function exportarPacoteSinapi(prisma, versaoId) {
         uf: true,
         desonerado: true,
         precoUnitario: true,
+        pctAtribuidoSp: true,
       },
     }),
     prisma.composicaoInsumo.findMany({
@@ -752,6 +766,7 @@ async function exportarPacoteSinapi(prisma, versaoId) {
   const compIdsSet = new Set(composicoesDb.map((c) => c.id));
 
   const compPrecosMap = new Map();
+  const compPctAsMap = new Map();
   for (const p of composicaoPrecosDb) {
     if (!compIdsSet.has(p.composicaoId)) continue;
     if (p.precoUnitario === null || p.precoUnitario === undefined) continue;
@@ -765,6 +780,18 @@ async function exportarPacoteSinapi(prisma, versaoId) {
     const chave = p.desonerado ? 'desonerado' : 'naoDesonerado';
     bucket[chave][p.uf] = val;
     ufsEncontradas.add(p.uf);
+
+    if (p.pctAtribuidoSp !== null && p.pctAtribuidoSp !== undefined) {
+      const pct = Number(p.pctAtribuidoSp);
+      if (Number.isFinite(pct) && pct >= 0 && pct <= 100) {
+        let pctBucket = compPctAsMap.get(p.composicaoId);
+        if (!pctBucket) {
+          pctBucket = { naoDesonerado: {}, desonerado: {} };
+          compPctAsMap.set(p.composicaoId, pctBucket);
+        }
+        pctBucket[chave][p.uf] = Math.round(pct * 100) / 100;
+      }
+    }
   }
 
   const compItensMap = new Map();
@@ -807,6 +834,7 @@ async function exportarPacoteSinapi(prisma, versaoId) {
       unidade: comp.unidade || '',
       classificacao: comp.classificacao || null,
       precos: compPrecosMap.get(comp.id) || { naoDesonerado: {}, desonerado: {} },
+      ...(compPctAsMap.has(comp.id) ? { pctAtribuidoSp: compPctAsMap.get(comp.id) } : {}),
       itens: compItensMap.get(comp.id) || [],
     })),
   };

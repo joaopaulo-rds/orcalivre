@@ -88,6 +88,30 @@ function validarMapaPrecosPorUf(mapa, contexto, erros) {
   return limpo;
 }
 
+function validarMapaPctPorUf(mapa, contexto, erros) {
+  if (mapa === undefined || mapa === null) return {};
+  if (!isObjetoSimples(mapa)) {
+    erros.push(`${contexto}: deve ser um objeto { UF: percentual }`);
+    return {};
+  }
+  const limpo = {};
+  for (const [ufRaw, pctRaw] of Object.entries(mapa)) {
+    const uf = String(ufRaw).trim().toUpperCase();
+    if (!UFS_SET.has(uf)) {
+      erros.push(`${contexto}: UF inválida "${ufRaw}"`);
+      continue;
+    }
+    if (pctRaw === null || pctRaw === undefined) continue;
+    const pct = Number(pctRaw);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+      erros.push(`${contexto}.${uf}: percentual %AS inválido (${String(pctRaw)}) — esperado 0 a 100`);
+      continue;
+    }
+    limpo[uf] = round2(pct);
+  }
+  return limpo;
+}
+
 function validarPacoteSinapi(pkg) {
   const erros = [];
   if (!isObjetoSimples(pkg)) {
@@ -190,6 +214,27 @@ function validarPacoteSinapi(pkg) {
         }
       }
 
+      let pctAtribuidoSp = null;
+      if (comp.pctAtribuidoSp !== undefined && comp.pctAtribuidoSp !== null) {
+        if (!isObjetoSimples(comp.pctAtribuidoSp)) {
+          erros.push(`composicoes[${i}].pctAtribuidoSp deve ser um objeto { naoDesonerado, desonerado }`);
+        } else {
+          const pctNaoDes = validarMapaPctPorUf(
+            comp.pctAtribuidoSp.naoDesonerado,
+            `composicoes[${i}].pctAtribuidoSp.naoDesonerado`,
+            erros
+          );
+          const pctDes = validarMapaPctPorUf(
+            comp.pctAtribuidoSp.desonerado,
+            `composicoes[${i}].pctAtribuidoSp.desonerado`,
+            erros
+          );
+          if (Object.keys(pctNaoDes).length > 0 || Object.keys(pctDes).length > 0) {
+            pctAtribuidoSp = { naoDesonerado: pctNaoDes, desonerado: pctDes };
+          }
+        }
+      }
+
       composicoes.push({
         codigoSinapi,
         descricao: comp.descricao != null ? String(comp.descricao).trim() : '',
@@ -199,6 +244,7 @@ function validarPacoteSinapi(pkg) {
           naoDesonerado: validarMapaPrecosPorUf(precosObj.naoDesonerado, `composicoes[${i}].precos.naoDesonerado`, erros),
           desonerado: validarMapaPrecosPorUf(precosObj.desonerado, `composicoes[${i}].precos.desonerado`, erros),
         },
+        ...(pctAtribuidoSp ? { pctAtribuidoSp } : {}),
         itens,
       });
     }

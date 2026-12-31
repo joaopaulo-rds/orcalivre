@@ -6,7 +6,7 @@
 >
 > **Regra de progresso:** Ao concluir cada etapa, a IA deve marcar os checkboxes `- [x]` correspondentes neste arquivo, validar build/testes conforme os critérios de aceite da etapa e deixar o aplicativo 100% funcional antes de encerrar.
 >
-> **Versão atual concluída:** `v1.4.0` · **Bases Oficiais:** SINAPI + GOINFRA (`orcalivre-goinfra-2026-08.json.gz`) + CUB (`dados-cub`, 22 UFs, 2008–2026) · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
+> **Versão atual concluída:** `v1.5.0` · **Bases Oficiais:** SINAPI + GOINFRA (`orcalivre-goinfra-2026-08.json.gz`) + CUB (`dados-cub`, 22 UFs, 2008–2026) + Índices BCB (`INCC-M`, `INCC-DI`, `IPCA`, `IGP-M`) · **Repositório:** `https://github.com/joaopaulo-rds/orcalivre`
 
 ---
 
@@ -47,11 +47,11 @@
 - [x] **Etapa 17 (`v1.4.0`)** — Orçamento Multi-Base (`SINAPI + GOINFRA + Base Própria`), Motor Unificado de Explosão (Dashboard, Relatórios/PDFs/Excel, Cronograma Automático) e Integração na `Base Própria`
 - [x] **Etapa 18 (`v1.4.0`)** — `.orcalivre` Multi-Base, Servidor MCP com GOINFRA, Pacote Oficial `orcalivre-goinfra-2026-08.json.gz`, Documentação e Publicação da `v1.4.0`
 
-### Release `v1.5.0` — Índices Econômicos (INCC/IPCA/IGP-M), Robô SINAPI & Melhorias Técnicas (4 Etapas Sequenciais — Planejada)
+### Release `v1.5.0` — Índices Econômicos (INCC/IPCA/IGP-M), Robô SINAPI & Melhorias Técnicas (4 Etapas Sequenciais — Concluída ✅)
 - [x] **Etapa 19 (`v1.5.0`)** — Base de Índices Econômicos (`INCC-M`, `INCC-DI`, `IPCA` e `IGP-M`): Banco Dual (`indices_economicos`), Coletor Oficial BCB SGS, Motor Matemático (Base 100, YTD, 12M, Reajuste) e Rotas REST `/api/indices`
 - [x] **Etapa 20 (`v1.5.0`)** — Dashboard `Índices Econômicos` (`/indices`): 4 Abas (Panorama, Comparativo com CUB Estadual, Matriz Mês×Ano & Sazonalidade, Calculadora de Reajuste de Orçamentos/Contratos), Excel/PDF White-Label, Modo Dark e Tools MCP
 - [x] **Etapa 21 (`v1.5.0`)** — Automação Mensal do SINAPI: Downloader da Caixa em Node.js (`importers/sinapi-downloader.js`) + Robô no GitHub Actions (`atualizar-sinapi-mensal.yml`) com Travas Fail-Closed e Alerta por Issue
-- [ ] **Etapa 22 (`v1.5.0`)** — Melhorias Técnicas SINAPI & CUB (`%AS` Atribuído de SP, Comparativo de Preços entre 27 UFs e Aviso Oficial dos 8 Itens Excluídos do CUB NBR 12.721) + Documentação e Publicação da `v1.5.0`
+- [x] **Etapa 22 (`v1.5.0`)** — Melhorias Técnicas SINAPI & CUB (`%AS` Atribuído de SP, Comparativo de Preços entre 27 UFs e Aviso Oficial dos 8 Itens Excluídos do CUB NBR 12.721) + Documentação e Publicação da `v1.5.0`
 
 ---
 
@@ -1350,23 +1350,23 @@
 > **Objetivo:** Adicionar 3 melhorias de alto valor técnico aproveitando dados que o OrçaLivre já coleta ou possui no banco, concluir a documentação e publicar a Release **`v1.5.0`**.
 
 ### 22.1 Percentual Atribuído de SP (`%AS`) nas Composições SINAPI
-- [ ] **Banco dual:** adicionar coluna opcional `pctAtribuidoSp Decimal?` em `ComposicaoPreco` (`backend/prisma/schema.prisma` + migration PostgreSQL + `backend/lib/sqliteMigrator.js` + `npm run prisma:generate` + `npm run db:sqlite:template`).
-- [ ] **Parsers em sincronia (100% retrocompatível com pacotes `.json.gz` antigos):** atualizar `importers/lib/` (`sinapiValidador.js`, `sinapiXlsxConverter.js`, `schema.js`) e os espelhos em `backend/lib/` (`sinapiValidador.js`, `sinapiPacoteImporter.js`, `pacoteSchema.js`) para detectar dinamicamente a subcoluna `%AS` abaixo de cada UF nas abas `CSD`/`CCD`, mantendo `pctAtribuidoSp` opcional (`null` quando ausente).
-- [ ] **Interface (`frontend/src/pages/Sinapi.tsx`):** no `ModalDetalhe`, quando `pctAtribuidoSp > 0`, exibir selo discreto (ex.: `35% atrib. SP`) com tooltip explicativo sobre o significado do `%AS` da Caixa.
+- [x] **Banco dual:** adicionar coluna opcional `pctAtribuidoSp Decimal?` em `ComposicaoPreco` (`backend/prisma/schema.prisma` + migration PostgreSQL + `backend/lib/sqliteMigrator.js` + `npm run prisma:generate` + `npm run db:sqlite:template`).
+- [x] **Parsers em sincronia (100% retrocompatível com pacotes `.json.gz` antigos):** atualizar `importers/lib/` (`sinapiValidador.js`, `sinapiXlsxConverter.js`, `schema.js`) e os espelhos em `backend/lib/` (`sinapiValidador.js`, `sinapiPacoteImporter.js`, `pacoteSchema.js`) para detectar dinamicamente a subcoluna `%AS` abaixo de cada UF nas abas `CSD`/`CCD`, mantendo `pctAtribuidoSp` opcional (`null` quando ausente).
+- [x] **Interface (`frontend/src/pages/Sinapi.tsx`):** no `ModalDetalhe`, quando `pctAtribuidoSp > 0`, exibir selo discreto (ex.: `35% atrib. SP`) com tooltip explicativo sobre o significado do `%AS` da Caixa.
 
 ### 22.2 Comparativo Rápido entre Estados (27 UFs) no SINAPI
-- [ ] **Backend (`backend/services/sinapiService.js`, `backend/routes/composicoes.js` e `backend/routes/insumos.js`):** criar endpoints `GET /api/composicoes/:codigo/comparativo-uf` e `GET /api/insumos/:codigo/comparativo-uf` retornando os preços das 27 UFs já salvos no banco local + menor preço (UF), maior preço (UF), média nacional e desvio percentual em relação à UF de referência.
-- [ ] **Frontend (`frontend/src/pages/Sinapi.tsx` — `ModalDetalhe`):** adicionar abas **`Detalhamento Analítico`** e **`Comparativo por Estado (27 UFs)`** com cards resumo (Menor / Média / Maior), gráfico de barras (Recharts) destacando a UF selecionada e tabela ordenada por preço.
+- [x] **Backend (`backend/services/sinapiService.js`, `backend/routes/composicoes.js` e `backend/routes/insumos.js`):** criar endpoints `GET /api/composicoes/:codigo/comparativo-uf` e `GET /api/insumos/:codigo/comparativo-uf` retornando os preços das 27 UFs já salvos no banco local + menor preço (UF), maior preço (UF), média nacional e desvio percentual em relação à UF de referência.
+- [x] **Frontend (`frontend/src/pages/Sinapi.tsx` — `ModalDetalhe`):** adicionar abas **`Detalhamento Analítico`** e **`Comparativo por Estado (27 UFs)`** com cards resumo (Menor / Média / Maior), gráfico de barras (Recharts) destacando a UF selecionada e tabela ordenada por preço.
 
 ### 22.3 Aviso Oficial dos 8 Itens Excluídos do CUB (ABNT NBR 12.721)
-- [ ] Criar `frontend/src/components/calculadora/itensExcluidosCub.ts` contendo a relação oficial do Item 8.3.5 da ABNT NBR 12.721:2006 (fundações especiais/submuramentos, elevadores, instalações especiais como ar-condicionado/incêndio/telefonia, obras complementares/urbanização/lazer, muros/terraplanagem, projetos/taxas/impostos, remuneração da construtora/BDI etc.).
-- [ ] Exibir quadro informativo (compatível com Modo Dark) na Etapa 5 (`frontend/src/components/calculadora/EtapaResultado.tsx`) e incluir nota técnica compacta/clean em `frontend/src/components/calculadora/EstimativaCubPDF.tsx`.
+- [x] Criar `frontend/src/components/calculadora/itensExcluidosCub.ts` contendo a relação oficial do Item 8.3.5 da ABNT NBR 12.721:2006 (fundações especiais/submuramentos, elevadores, instalações especiais como ar-condicionado/incêndio/telefonia, obras complementares/urbanização/lazer, muros/terraplanagem, projetos/taxas/impostos, remuneração da construtora/BDI etc.).
+- [x] Exibir quadro informativo (compatível com Modo Dark) na Etapa 5 (`frontend/src/components/calculadora/EtapaResultado.tsx`) e incluir nota técnica compacta/clean em `frontend/src/components/calculadora/EstimativaCubPDF.tsx`.
 
 ### 22.4 Documentação e Publicação da `v1.5.0`
-- [ ] Atualizar `README.md` (documentando Índices Econômicos INCC/IPCA/IGP-M, novas tools MCP, comparativo 27 UFs e `%AS`) e `CHANGELOG.md` (`## [1.5.0]`).
-- [ ] Rodar bateria completa de validação (`npm test` em `backend/`, `desktop/`, `importers/` e `mcp-server/`; `npx tsc --noEmit` e `npm run build` em `frontend/`).
-- [ ] Atualizar `"version": "1.5.0"` nos `package.json` (`frontend`, `backend`, `desktop`), fazer merge na `main`, criar e publicar a tag `v1.5.0`.
+- [x] Atualizar `README.md` (documentando Índices Econômicos INCC/IPCA/IGP-M, novas tools MCP, comparativo 27 UFs e `%AS`) e `CHANGELOG.md` (`## [1.5.0]`).
+- [x] Rodar bateria completa de validação (`npm test` em `backend/`, `desktop/`, `importers/` e `mcp-server/`; `npx tsc --noEmit` e `npm run build` em `frontend/`).
+- [x] Atualizar `"version": "1.5.0"` nos `package.json` (`frontend`, `backend`, `desktop`), fazer merge na `main`, criar e publicar a tag `v1.5.0`.
 
 ### Critérios de Aceite da Etapa 22
-- [ ] Testes automatizados cobrindo leitura de `%AS` (com retrocompatibilidade para pacotes antigos sem `%AS`), endpoints de comparativo entre UFs e auto-migração SQLite.
-- [ ] `npx tsc --noEmit`, `npm run build` e todos os `npm test` com 0 erros.
+- [x] Testes automatizados cobrindo leitura de `%AS` (com retrocompatibilidade para pacotes antigos sem `%AS`), endpoints de comparativo entre UFs e auto-migração SQLite.
+- [x] `npx tsc --noEmit`, `npm run build` e todos os `npm test` com 0 erros.

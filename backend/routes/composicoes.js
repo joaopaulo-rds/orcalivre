@@ -4,6 +4,7 @@ const {
   buscarComposicoes,
   listarGruposComposicoes,
   detalharComposicao,
+  compararPrecosPorUfComposicao,
 } = require('../services/sinapiService');
 
 const router = express.Router();
@@ -27,6 +28,20 @@ router.get('/grupos', async (req, res) => {
   } catch (err) {
     console.error('[composicoes GET /grupos]', err);
     res.status(500).json({ error: 'Erro ao buscar grupos' });
+  }
+});
+
+// ─── GET /api/composicoes/:codigo/comparativo-uf ──────────────────────────────
+router.get('/:codigo/comparativo-uf', async (req, res) => {
+  try {
+    const comparativo = await compararPrecosPorUfComposicao(req.params.codigo, req.query);
+    if (!comparativo) {
+      return res.status(404).json({ error: 'Composição não encontrada' });
+    }
+    res.json(comparativo);
+  } catch (err) {
+    console.error('[composicoes GET /:codigo/comparativo-uf]', err);
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Erro ao comparar preços por estado' });
   }
 });
 

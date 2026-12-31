@@ -4,6 +4,11 @@ import React from 'react';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import EstimativaCubPDF from './EstimativaCubPDF';
 import { useEmpresaPerfil } from '../../hooks/useEmpresaPerfil';
+import {
+  ITENS_EXCLUIDOS_CUB,
+  NORMA_CUB_REFERENCIA,
+  NOTA_TECNICA_CUB_RODAPE,
+} from './itensExcluidosCub';
 import type { CalculadoraResultado, ProjetoPadrao, CalculadoraInput } from '../../types/cub';
 import type { Cliente } from '../../lib/api';
 
@@ -308,16 +313,41 @@ export default function EtapaResultado({
         </div>
       </div>
 
-      {/* Aviso metodológico */}
-      <div className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 flex gap-3">
-        <svg className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-500 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-        </svg>
-        <p className="text-xs text-amber-700 dark:text-amber-200/90 leading-relaxed">
-          Esta estimativa é baseada no CUB ABNT NBR 12721 e não inclui: projeto, terreno,
-          instalações especiais, fundações especiais, elevadores, urbanização, impostos sobre
-          serviços ou demais itens não considerados no projeto-padrão. Use como referência
-          paramétrica inicial.
+      {/* Aviso oficial dos 8 itens excluídos do CUB (ABNT NBR 12.721:2006) */}
+      <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <svg className="h-4 w-4 flex-shrink-0 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+            </svg>
+            <h3 className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+              Itens NÃO incluídos no CUB
+            </h3>
+          </div>
+          <span className="inline-flex items-center rounded-full border border-amber-300 dark:border-amber-700/70 bg-amber-100/80 dark:bg-amber-900/50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
+            {NORMA_CUB_REFERENCIA}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {ITENS_EXCLUIDOS_CUB.map((item) => (
+            <div
+              key={item.numero}
+              className="flex items-start gap-2.5 rounded-lg border border-amber-200/70 dark:border-amber-800/40 bg-white/75 dark:bg-slate-900/50 px-3 py-2"
+            >
+              <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-200/80 dark:bg-amber-800/70 text-[11px] font-bold text-amber-900 dark:text-amber-100">
+                {item.numero}
+              </span>
+              <div className="text-xs leading-relaxed">
+                <p className="font-semibold text-amber-950 dark:text-amber-100">{item.titulo}</p>
+                <p className="text-amber-800/90 dark:text-amber-200/80">{item.descricao}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <p className="text-[11px] text-amber-800/90 dark:text-amber-200/80 border-t border-amber-200/70 dark:border-amber-800/50 pt-2">
+          {NOTA_TECNICA_CUB_RODAPE}
         </p>
       </div>
 

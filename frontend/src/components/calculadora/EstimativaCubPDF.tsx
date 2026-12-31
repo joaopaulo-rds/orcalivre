@@ -12,6 +12,11 @@ import {
   montarLinhaSecundariaEmissor,
   obterEmailComercial,
 } from '../../hooks/useEmpresaPerfil';
+import {
+  ITENS_EXCLUIDOS_CUB,
+  NORMA_CUB_REFERENCIA,
+  NOTA_TECNICA_CUB_RODAPE,
+} from './itensExcluidosCub';
 
 // ─── Helpers ──────────────────────────────────────────────────
 
@@ -198,24 +203,57 @@ const s = StyleSheet.create({
     color: C.slate900,
   },
 
-  // ── Aviso neutro
+  // ── Aviso neutro (8 itens excluídos — ABNT NBR 12.721)
   aviso: {
     borderWidth: 0.75,
     borderColor: C.slate300,
     backgroundColor: C.slate50,
     borderRadius: 4,
-    padding: 8,
-    marginBottom: 18,
+    padding: 7,
+    marginBottom: 14,
   },
-  avisoText: { fontSize: 7.5, color: C.slate500, lineHeight: 1.45 },
+  avisoTitle: {
+    fontSize: 7.2,
+    fontFamily: 'Helvetica-Bold',
+    color: C.slate900,
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+    marginBottom: 4,
+  },
+  avisoGrid: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  avisoCol: {
+    flex: 1,
+    gap: 2.2,
+  },
+  avisoItem: {
+    fontSize: 6.6,
+    color: C.slate700,
+    lineHeight: 1.3,
+  },
+  avisoItemBold: {
+    fontFamily: 'Helvetica-Bold',
+    color: C.slate900,
+  },
+  avisoText: {
+    fontSize: 6.5,
+    color: C.slate500,
+    lineHeight: 1.3,
+    marginTop: 4,
+    paddingTop: 3.5,
+    borderTopWidth: 0.5,
+    borderTopColor: C.slate200,
+  },
 
   // ── Bloco de 2 assinaturas
-  assinaturasWrap: { marginTop: 10 },
+  assinaturasWrap: { marginTop: 6 },
   localData: {
     textAlign: 'center',
     fontSize: 8,
     color: C.slate500,
-    marginBottom: 28,
+    marginBottom: 22,
   },
   assinaturasGrid: {
     flexDirection: 'row',
@@ -467,15 +505,30 @@ export default function EstimativaCubPDF({
           </Text>
         </View>
 
-        {/* Aviso metodológico neutro */}
-        <View style={s.aviso}>
-          <Text style={s.avisoText}>
-            AVISO: Esta estimativa é baseada no CUB ABNT NBR 12721 e NÃO inclui: projeto arquitetônico e
-            complementares, terreno, instalações especiais, fundações especiais, elevadores, urbanização,
-            paisagismo, impostos sobre serviços (ISS) ou demais itens não considerados no projeto-padrão
-            selecionado. Utilize como referência paramétrica inicial. Para orçamento detalhado, consulte um
-            profissional habilitado.
+        {/* Nota técnica compacta: 8 itens excluídos do CUB (ABNT NBR 12.721) */}
+        <View style={s.aviso} wrap={false}>
+          <Text style={s.avisoTitle}>
+            ITENS NÃO INCLUÍDOS NO CUB ({NORMA_CUB_REFERENCIA})
           </Text>
+          <View style={s.avisoGrid}>
+            <View style={s.avisoCol}>
+              {ITENS_EXCLUIDOS_CUB.slice(0, 4).map((item) => (
+                <Text key={item.numero} style={s.avisoItem}>
+                  <Text style={s.avisoItemBold}>{item.numero}. {item.titulo}: </Text>
+                  {item.resumoPdf}
+                </Text>
+              ))}
+            </View>
+            <View style={s.avisoCol}>
+              {ITENS_EXCLUIDOS_CUB.slice(4, 8).map((item) => (
+                <Text key={item.numero} style={s.avisoItem}>
+                  <Text style={s.avisoItemBold}>{item.numero}. {item.titulo}: </Text>
+                  {item.resumoPdf}
+                </Text>
+              ))}
+            </View>
+          </View>
+          <Text style={s.avisoText}>{NOTA_TECNICA_CUB_RODAPE}</Text>
         </View>
 
         {/* Bloco de 2 assinaturas */}

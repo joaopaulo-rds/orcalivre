@@ -44,6 +44,7 @@ export interface ComposicaoPreco {
   uf: string
   desonerado: boolean
   precoUnitario: string | null
+  pctAtribuidoSp?: number | null
 }
 
 export interface Composicao {
@@ -58,6 +59,7 @@ export interface Composicao {
   // Campo achatado retornado pela API quando uf é informada
   precoUnitario: string | null
   precoTotal?: number | null
+  pctAtribuidoSp?: number | null
   uf?: string
   // Fallback SP
   precoFallbackSP?: string | null
@@ -65,6 +67,36 @@ export interface Composicao {
   // Relacionamentos (incluídos no detalhe)
   precos?: ComposicaoPreco[]
   itens?: ComposicaoInsumo[]
+}
+
+export interface ComparativoUfEstado {
+  uf: string
+  preco: number | null
+  pctAtribuidoSp: number | null
+  desvioVsReferenciaPct: number | null
+  desvioVsMediaPct: number | null
+  ehReferencia: boolean
+  ehMenor: boolean
+  ehMaior: boolean
+}
+
+export interface ComparativoUfSinapi {
+  tipo: 'composicoes' | 'insumos'
+  codigo: string
+  descricao: string
+  unidade: string
+  classificacao: string | null
+  desonerado: boolean
+  ufReferencia: string
+  precoReferencia: number | null
+  resumo: {
+    totalUfsComPreco: number
+    menor: { uf: string; preco: number } | null
+    maior: { uf: string; preco: number } | null
+    mediaNacional: number | null
+    amplitudePercentual: number | null
+  }
+  estados: ComparativoUfEstado[]
 }
 
 export interface VersaoSinapi {

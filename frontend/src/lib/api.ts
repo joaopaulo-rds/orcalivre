@@ -1012,6 +1012,7 @@ export interface EstimativaCub {
 import type {
   Insumo as InsumoSinapi,
   Composicao,
+  ComparativoUfSinapi,
   VersaoSinapi,
   StatsSinapi,
   RespostaPaginada,
@@ -1080,6 +1081,32 @@ export const sinapiApi = {
         desonerado: desonerado !== undefined ? String(desonerado) : undefined,
       },
     })
+    return data
+  },
+
+  async comparativoUfComposicao(codigo: string, uf?: string, desonerado?: boolean): Promise<ComparativoUfSinapi> {
+    const { data } = await api.get<ComparativoUfSinapi>(
+      `/composicoes/${encodeURIComponent(codigo)}/comparativo-uf`,
+      {
+        params: {
+          uf,
+          desonerado: desonerado !== undefined ? String(desonerado) : undefined,
+        },
+      }
+    )
+    return data
+  },
+
+  async comparativoUfInsumo(codigo: string, uf?: string, desonerado?: boolean): Promise<ComparativoUfSinapi> {
+    const { data } = await api.get<ComparativoUfSinapi>(
+      `/insumos/${encodeURIComponent(codigo)}/comparativo-uf`,
+      {
+        params: {
+          uf,
+          desonerado: desonerado !== undefined ? String(desonerado) : undefined,
+        },
+      }
+    )
     return data
   },
 

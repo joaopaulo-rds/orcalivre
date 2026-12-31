@@ -2,6 +2,7 @@
 // services/sinapiService.js — Busca e detalhamento SINAPI compartilhados entre rotas e MCP
 const prisma = require('../lib/prisma');
 const config = require('../lib/config');
+const { UFS } = require('../lib/pacoteSchema');
 const { buscarIdsPaginados } = require('../lib/busca');
 const { criarErro } = require('./domainError');
 
@@ -31,7 +32,7 @@ async function buscarComposicoes({ busca, uf, desonerado, grupo, naoContem, page
             uf: ufUpper,
             ...(desonBool !== undefined && { desonerado: desonBool }),
           },
-          select: { uf: true, desonerado: true, precoUnitario: true },
+          select: { uf: true, desonerado: true, precoUnitario: true, pctAtribuidoSp: true },
           take: 1,
         },
       }
@@ -116,13 +117,20 @@ async function buscarComposicoes({ busca, uf, desonerado, grupo, naoContem, page
     const { precos, ...resto } = comp;
     const precoUF = precos[0]?.precoUnitario ?? null;
     if (precoUF !== null) {
-      return { ...resto, precoUnitario: precoUF, uf: ufUpper, usouFallbackSP: false };
+      return {
+        ...resto,
+        precoUnitario: precoUF,
+        pctAtribuidoSp: precos[0]?.pctAtribuidoSp != null ? Number(precos[0].pctAtribuidoSp) : null,
+        uf: ufUpper,
+        usouFallbackSP: false,
+      };
     }
     const precoSP = precosSPMap[comp.id] ?? null;
     return {
       ...resto,
       precoUnitario: precoSP,
       precoFallbackSP: precoSP,
+      pctAtribuidoSp: null,
       uf: ufUpper,
       usouFallbackSP: precoSP !== null,
     };
@@ -282,7 +290,12 @@ async function detalharComposicao(codigo, { uf, desonerado } = {}) {
     }));
   }
 
-  return { ...composicao, itens: itensEnriquecidos, precoTotal, precoFallbackSP, usouFallbackSP };
+  const pctAtribuidoSp =
+    ufUpper && !usouFallbackSP && composicao.precos[0]?.pctAtribuidoSp != null
+      ? Number(composicao.precos[0].pctAtribuidoSp)
+      : null;
+
+  return { ...composicao, itens: itensEnriquecidos, precoTotal, precoFallbackSP, usouFallbackSP, pctAtribuidoSp };
 }
 
 async function buscarInsumos({ busca, uf, desonerado, fonte, naoContem, page = 1, limit = 40 } = {}) {
@@ -513,10 +526,171 @@ async function resolverPrecoCodigo(codigo, { uf = 'SP', desonerado = false, empr
   return null;
 }
 
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function montarComparativoUf({
+  tipo,
+  codigo,
+  descricao,
+  unidade,
+  classificacao,
+  precos,
+  ufReferencia,
+  desonerado,
+}) {
+  const ufRefUpper = String(ufReferencia || '').trim().toUpperCase();
+  const ufRef = UFS.includes(ufRefUpper) ? ufRefUpper : 'SP';
+
+  const mapaPrecos = new Map();
+  for (const reg of precos || []) {
+    if (reg.precoUnitario === null || reg.precoUnitario === undefined) continue;
+    const preco = Number(reg.precoUnitario);
+    if (!Number.isFinite(preco) || preco <= 0) continue;
+    const uf = String(reg.uf || '').trim().toUpperCase();
+    if (!UFS.includes(uf)) continue;
+    mapaPrecos.set(uf, {
+      preco: round2(preco),
+      pctAtribuidoSp:
+        reg.pctAtribuidoSp !== null && reg.pctAtribuidoSp !== undefined
+          ? round2(Number(reg.pctAtribuidoSp))
+          : null,
+    });
+  }
+
+  let menor = null;
+  let maior = null;
+  let soma = 0;
+  let totalUfsComPreco = 0;
+
+  for (const uf of UFS) {
+    const entry = mapaPrecos.get(uf);
+    if (!entry) continue;
+    totalUfsComPreco++;
+    soma += entry.preco;
+    if (!menor || entry.preco < menor.preco) {
+      menor = { uf, preco: entry.preco };
+    }
+    if (!maior || entry.preco > maior.preco) {
+      maior = { uf, preco: entry.preco };
+    }
+  }
+
+  const mediaNacional = totalUfsComPreco > 0 ? round2(soma / totalUfsComPreco) : null;
+  const amplitudePercentual =
+    menor && maior && menor.preco > 0
+      ? round2(((maior.preco - menor.preco) / menor.preco) * 100)
+      : null;
+  const precoReferencia = mapaPrecos.get(ufRef)?.preco ?? null;
+
+  const estados = UFS.map((uf) => {
+    const entry = mapaPrecos.get(uf) || null;
+    const preco = entry ? entry.preco : null;
+    return {
+      uf,
+      preco,
+      pctAtribuidoSp: entry ? entry.pctAtribuidoSp : null,
+      desvioVsReferenciaPct:
+        preco !== null && precoReferencia !== null && precoReferencia > 0
+          ? round2(((preco - precoReferencia) / precoReferencia) * 100)
+          : null,
+      desvioVsMediaPct:
+        preco !== null && mediaNacional !== null && mediaNacional > 0
+          ? round2(((preco - mediaNacional) / mediaNacional) * 100)
+          : null,
+      ehReferencia: uf === ufRef,
+      ehMenor: menor !== null && preco !== null && preco === menor.preco,
+      ehMaior: maior !== null && preco !== null && preco === maior.preco,
+    };
+  });
+
+  estados.sort((a, b) => {
+    if (a.preco !== null && b.preco !== null) {
+      if (a.preco !== b.preco) return a.preco - b.preco;
+      return a.uf.localeCompare(b.uf);
+    }
+    if (a.preco !== null) return -1;
+    if (b.preco !== null) return 1;
+    return a.uf.localeCompare(b.uf);
+  });
+
+  return {
+    tipo,
+    codigo,
+    descricao,
+    unidade: unidade || '',
+    classificacao: classificacao || null,
+    desonerado: Boolean(desonerado),
+    ufReferencia: ufRef,
+    precoReferencia,
+    resumo: {
+      totalUfsComPreco,
+      menor,
+      maior,
+      mediaNacional,
+      amplitudePercentual,
+    },
+    estados,
+  };
+}
+
+async function compararPrecosPorUfComposicao(codigo, { uf = 'SP', desonerado = false } = {}) {
+  const desonBool = parseDesonerado(desonerado) ?? false;
+  const composicao = await prisma.composicao.findFirst({
+    where: { codigoSinapi: String(codigo), ativo: true },
+    include: {
+      precos: {
+        where: { desonerado: desonBool },
+        select: { uf: true, precoUnitario: true, pctAtribuidoSp: true },
+      },
+    },
+  });
+  if (!composicao) return null;
+
+  return montarComparativoUf({
+    tipo: 'composicoes',
+    codigo: composicao.codigoSinapi,
+    descricao: composicao.descricao,
+    unidade: composicao.unidade,
+    classificacao: composicao.classificacao,
+    precos: composicao.precos,
+    ufReferencia: uf,
+    desonerado: desonBool,
+  });
+}
+
+async function compararPrecosPorUfInsumo(codigo, { uf = 'SP', desonerado = false } = {}) {
+  const desonBool = parseDesonerado(desonerado) ?? false;
+  const insumo = await prisma.insumo.findFirst({
+    where: { codigo: String(codigo), ativo: true },
+    include: {
+      precos: {
+        where: { desonerado: desonBool },
+        select: { uf: true, precoUnitario: true },
+      },
+    },
+  });
+  if (!insumo) return null;
+
+  return montarComparativoUf({
+    tipo: 'insumos',
+    codigo: insumo.codigo,
+    descricao: insumo.descricao,
+    unidade: insumo.unidade,
+    classificacao: insumo.classificacao,
+    precos: insumo.precos,
+    ufReferencia: uf,
+    desonerado: desonBool,
+  });
+}
+
 module.exports = {
   buscarComposicoes,
   listarGruposComposicoes,
   detalharComposicao,
   buscarInsumos,
   resolverPrecoCodigo,
+  compararPrecosPorUfComposicao,
+  compararPrecosPorUfInsumo,
 };
