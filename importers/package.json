@@ -6,12 +6,14 @@
   "description": "Conversores oficiais isolados do OrçaLivre (SINAPI XLSX e CUB PDF/TXT → pacotes abertos JSON v1)",
   "scripts": {
     "convert:sinapi": "node sinapi-to-package.js",
+    "download:sinapi": "node sinapi-downloader.js",
     "convert:cub": "node cub-to-package.js",
     "convert:goinfra": "node goinfra-to-package.js",
     "scrape:cub": "node cub-historico-scraper.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
+    "adm-zip": "^0.6.1",
     "pdf-parse": "^1.1.4",
     "xlsx": "^0.18.5"
   }

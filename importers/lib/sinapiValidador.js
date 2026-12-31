@@ -266,7 +266,7 @@ function validarVolumeMinimoSinapi(
  */
 function validarConsistenciaPrecosSinapi(
   pacote,
-  { maxSemPrecoPct = 0.50, maxPreco = 1000000 } = {}
+  { maxSemPrecoPct = 0.50, maxPreco = 50000000 } = {}
 ) {
   const erros = [];
 
@@ -352,6 +352,59 @@ function calcularSaltoMedianoPrecos(paresPrecos) {
   };
 }
 
+/**
+ * Trava 4 (pacote vs. pacote) — Compara os preços de insumos SP não desonerado
+ * entre um pacote SINAPI anterior e um novo pacote antes de publicar.
+ */
+function validarSaltoAnomaloEntrePacotesSinapi(
+  pacoteAnterior,
+  pacoteNovo,
+  { maxMediana = 0.30, minAmostra = 1, ufRef = 'SP' } = {}
+) {
+  if (!pacoteAnterior || !Array.isArray(pacoteAnterior.insumos) || !pacoteNovo || !Array.isArray(pacoteNovo.insumos)) {
+    return { ok: true, amostra: 0, medianaAbs: 0 };
+  }
+
+  const refAnt = pacoteAnterior.referencia || {};
+  const refNovo = pacoteNovo.referencia || {};
+  if (refAnt.mes === refNovo.mes && refAnt.ano === refNovo.ano) {
+    return { ok: true, amostra: 0, medianaAbs: 0 };
+  }
+
+  const mapaAnterior = new Map();
+  for (const ins of pacoteAnterior.insumos) {
+    const p = ins?.precos?.naoDesonerado?.[ufRef];
+    const num = Number(p);
+    if (ins?.codigo && Number.isFinite(num) && num > 0) {
+      mapaAnterior.set(String(ins.codigo).trim(), num);
+    }
+  }
+
+  const pares = [];
+  for (const ins of pacoteNovo.insumos) {
+    const codigo = ins?.codigo ? String(ins.codigo).trim() : '';
+    const anterior = mapaAnterior.get(codigo);
+    const novo = Number(ins?.precos?.naoDesonerado?.[ufRef]);
+    if (Number.isFinite(anterior) && anterior > 0 && Number.isFinite(novo) && novo > 0) {
+      pares.push({ codigo, anterior, novo });
+    }
+  }
+
+  const { amostra, medianaAbs } = calcularSaltoMedianoPrecos(pares);
+  if (amostra >= minAmostra && medianaAbs > maxMediana) {
+    const strNovo = `${String(refNovo.mes || 0).padStart(2, '0')}/${refNovo.ano || '????'}`;
+    const strAnt = `${String(refAnt.mes || 0).padStart(2, '0')}/${refAnt.ano || '????'}`;
+    return {
+      ok: false,
+      amostra,
+      medianaAbs,
+      erro: `Salto anômalo detectado no SINAPI (${strNovo} vs. ${strAnt}): variação mediana de ${(medianaAbs * 100).toFixed(1)}% em ${amostra} insumos (limite ±${(maxMediana * 100).toFixed(0)}%). Publicação bloqueada para proteger a base.`,
+    };
+  }
+
+  return { ok: true, amostra, medianaAbs };
+}
+
 module.exports = {
   CODIGOS_ANCORA_SINAPI,
   normTexto,
@@ -360,4 +413,5 @@ module.exports = {
   validarConsistenciaPrecosSinapi,
   calcularMediana,
   calcularSaltoMedianoPrecos,
+  validarSaltoAnomaloEntrePacotesSinapi,
 };

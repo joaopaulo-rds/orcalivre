@@ -24,6 +24,32 @@ Opções:
 
 > **Garantia de integridade:** apenas as abas `ISD`/`ICD` (insumos) e `CSD`/`CCD` (composições) são lidas. As abas `ISE`/`CSE` (sem encargos) são ignoradas e **nunca** sobrescrevem os preços de `ISD`/`CSD`.
 
+### Baixar e Converter SINAPI Direto da Caixa (`sinapi-downloader.js`)
+
+Baixa automaticamente o `.zip` oficial (`SINAPI-AAAA-MM-formato-xlsx.zip`) da Caixa Econômica Federal com headers de navegador, gerenciamento de cookies, proteção anti-loop, cache local validado, extração segura contra Zip Slip e execução das **4 Travas Fail-Closed**:
+
+```bash
+# Busca automaticamente a competência mais recente (mês atual ou anterior)
+node importers/sinapi-downloader.js --mais-recente
+
+# Competência específica com verificação de salto anômalo (Trava 4)
+node importers/sinapi-downloader.js --mes=11 --ano=2026 --base-anterior=orcalivre-sinapi-2026-10.json.gz
+```
+
+Principais opções:
+- `--mais-recente` / `--tentar-meses=2`: testa mês atual e volta meses anteriores em caso de HTTP 404.
+- `--mes=MM --ano=AAAA`: baixa uma competência específica.
+- `--out-dir=DIR` / `--saida=CAMINHO`: onde salvar o `.json.gz`.
+- `--cache-dir=DIR` / `--sem-cache`: gerencia reaproveitamento de ZIPs já baixados.
+- `--ja-publicados=2026-11,2026-10` / `--forcar`: evita reprocessar competências já publicadas nas Releases.
+- `--base-anterior=CAMINHO` / `--limite-salto=0.30`: habilita a Trava 4 (pacote vs. pacote, limite padrão ±30%).
+- `--timeout=60000`: timeout por requisição em ms.
+- `--relatorio=CAMINHO.json`: grava resumo estruturado de sucesso ou falha.
+
+No GitHub Actions, o workflow **`.github/workflows/atualizar-sinapi-mensal.yml`** executa esse script nos dias **12 e 22** de cada mês (ou manualmente via `workflow_dispatch`, com opção `dry_run=true`), publicando novos pacotes na Release fixa `dados-sinapi` (`--latest=false`). Em caso de bloqueio HTTP/WAF da Caixa ou falha nas travas, nada é publicado e uma Issue com a label `alerta-sinapi` é aberta/comentada automaticamente.
+
+**Plano B garantido:** mesmo se a Caixa bloquear IPs de nuvem, `node importers/sinapi-downloader.js --mais-recente` continua disponível localmente e o upload manual de `.zip`/`.xlsx` em **Administração → Importar SINAPI** permanece intacto.
+
 ### Converter CUB (PDF/TXT Relatório 5 → `cub.json`)
 
 ```bash
