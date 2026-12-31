@@ -50,7 +50,7 @@
 ### Release `v1.5.0` — Índices Econômicos (INCC/IPCA/IGP-M), Robô SINAPI & Melhorias Técnicas (4 Etapas Sequenciais — Planejada)
 - [x] **Etapa 19 (`v1.5.0`)** — Base de Índices Econômicos (`INCC-M`, `INCC-DI`, `IPCA` e `IGP-M`): Banco Dual (`indices_economicos`), Coletor Oficial BCB SGS, Motor Matemático (Base 100, YTD, 12M, Reajuste) e Rotas REST `/api/indices`
 - [x] **Etapa 20 (`v1.5.0`)** — Dashboard `Índices Econômicos` (`/indices`): 4 Abas (Panorama, Comparativo com CUB Estadual, Matriz Mês×Ano & Sazonalidade, Calculadora de Reajuste de Orçamentos/Contratos), Excel/PDF White-Label, Modo Dark e Tools MCP
-- [ ] **Etapa 21 (`v1.5.0`)** — Automação Mensal do SINAPI: Downloader da Caixa em Node.js (`importers/sinapi-downloader.js`) + Robô no GitHub Actions (`atualizar-sinapi-mensal.yml`) com Travas Fail-Closed e Alerta por Issue
+- [x] **Etapa 21 (`v1.5.0`)** — Automação Mensal do SINAPI: Downloader da Caixa em Node.js (`importers/sinapi-downloader.js`) + Robô no GitHub Actions (`atualizar-sinapi-mensal.yml`) com Travas Fail-Closed e Alerta por Issue
 - [ ] **Etapa 22 (`v1.5.0`)** — Melhorias Técnicas SINAPI & CUB (`%AS` Atribuído de SP, Comparativo de Preços entre 27 UFs e Aviso Oficial dos 8 Itens Excluídos do CUB NBR 12.721) + Documentação e Publicação da `v1.5.0`
 
 ---
@@ -1321,22 +1321,27 @@
 > **Objetivo:** Testar e automatizar o download mensal do `.zip` oficial da Caixa e a publicação do pacote `.json.gz` nas Releases do GitHub — no mesmo molde do robô de CUB (`atualizar-cub-mensal.yml`) — mantendo o upload manual sempre disponível como plano B.
 
 ### 21.1 Downloader SINAPI em Node.js (`importers/sinapi-downloader.js`)
-- [ ] Escrever script em **Node.js** (sem depender de Python) inspirado no `SINAPI-Easy-ETL`:
+- [x] Escrever script em **Node.js** (sem depender de Python) inspirado no `SINAPI-Easy-ETL`:
   - Montar URL oficial `https://www.caixa.gov.br/Downloads/sinapi-relatorios-mensais/SINAPI-AAAA-MM-formato-xlsx.zip`.
   - Enviar headers de navegador, gerenciar cookies/sessão, proteger contra loops de redirecionamento, reutilizar cache local e validar integridade do arquivo ZIP baixado.
   - Suportar `--mes=MM --ano=AAAA` e `--mais-recente` (testa mês atual e mês anterior).
   - Extrair `SINAPI_Referência_*.xlsx` (reaproveitando lógica de `backend/lib/sinapiZipExtractor.js`) e converter direto via `importers/lib/sinapiXlsxConverter.js` (passando por todas as 4 Travas Fail-Closed já existentes).
 
 ### 21.2 Workflow `.github/workflows/atualizar-sinapi-mensal.yml`
-- [ ] Agendamento mensal (`cron` nos dias **12 e 22**) + disparo manual `workflow_dispatch` (com inputs opcionais `mes` e `ano`).
-- [ ] Verificar antes se o asset `orcalivre-sinapi-AAAA-MM.json.gz` já foi publicado em alguma Release do repositório (evita reprocessamento duplicado).
-- [ ] Se o download e todas as travas passarem, publicar o `.json.gz` na Release de dados SINAPI (compatível com o botão **"Baixar SINAPI mais recente"** em `backend/routes/sinapiImport.js`).
-- [ ] Se a Caixa bloquear o IP do GitHub Actions (HTTP 403/timeout/loop) ou mudar o layout da planilha, abortar **sem publicar** arquivo corrompido e abrir/comentar automaticamente uma Issue com a label `alerta-sinapi` informando o motivo.
-- [ ] Plano B garantido: mesmo se a Caixa bloquear IPs de nuvem, `importers/sinapi-downloader.js` continua utilizável localmente em 1 comando e o upload manual na interface permanece intacto.
+- [x] Agendamento mensal (`cron` nos dias **12 e 22**) + disparo manual `workflow_dispatch` (com inputs opcionais `mes` e `ano`).
+- [x] Verificar antes se o asset `orcalivre-sinapi-AAAA-MM.json.gz` já foi publicado em alguma Release do repositório (evita reprocessamento duplicado).
+- [x] Se o download e todas as travas passarem, publicar o `.json.gz` na Release de dados SINAPI (compatível com o botão **"Baixar SINAPI mais recente"** em `backend/routes/sinapiImport.js`).
+- [x] Se a Caixa bloquear o IP do GitHub Actions (HTTP 403/timeout/loop) ou mudar o layout da planilha, abortar **sem publicar** arquivo corrompido e abrir/comentar automaticamente uma Issue com a label `alerta-sinapi` informando o motivo.
+- [x] Plano B garantido: mesmo se a Caixa bloquear IPs de nuvem, `importers/sinapi-downloader.js` continua utilizável localmente em 1 comando e o upload manual na interface permanece intacto.
 
 ### Critérios de Aceite da Etapa 21
-- [ ] Testes unitários em `importers/tests/` cobrindo validação de ZIP, detecção de loop/erro HTTP e resolução de URL.
-- [ ] Teste prático real do workflow via `workflow_dispatch` registrando se a Caixa permite download direto do GitHub Actions.
+- [x] Testes unitários em `importers/tests/` cobrindo validação de ZIP, detecção de loop/erro HTTP e resolução de URL.
+- [x] Teste prático real do workflow via `workflow_dispatch` registrando se a Caixa permite download direto do GitHub Actions.
+
+> **Resultado dos testes reais (31/12/2026):**
+> - **Execução local (`node importers/sinapi-downloader.js`):** download direto da Caixa (`SINAPI-2026-11-formato-xlsx.zip`, `15,39 MB`) e extração (`SINAPI_Referência_2026_11.xlsx`, `13,22 MB`) funcionaram normalmente. O teste real revelou 482 células legítimas de equipamentos pesados em `ISD`/`ICD` acima de R\$ 1.000.000 (ex.: Usina de Asfalto `44469` = R\$ 10.996.119,18); o limite `maxPreco` da Trava 3 foi ajustado para `50.000.000` em `importers/lib/sinapiValidador.js` e `backend/lib/sinapiValidador.js`. Após o ajuste, a conversão concluiu em `20,9s` gerando `orcalivre-sinapi-2026-11.json.gz` (`2,87 MB`, `5.038` insumos, `10.757` composições, `57.401` itens analíticos). O teste `--mais-recente --ja-publicados=2026-11` confirmou fallback `2026-12` (HTTP 404) → `2026-11` (skip por já estar publicado) com exit code `0`.
+> - **Execução real via GitHub Actions (`workflow_dispatch`):** run [`53016752814`](https://github.com/joaopaulo-rds/orcalivre/actions/runs/53016752814) (`main`, `mes=11`, `ano=2026`, `forcar=true`, `dry_run=true`). O workflow detectou corretamente `2026-11` já publicado em `v1.4.1` e baixou a base anterior para a Trava 4; ao tentar baixar da Caixa a partir do runner Azure (`westus3`), **a Caixa bloqueou o IP de nuvem retornando `HTTP 403` (`BLOQUEADO_HTTP_403`)**. O workflow abortou de forma segura sem publicar arquivo inválido, respeitou `dry_run=true` e validou o fluxo de alerta. O **Plano B local** (`node importers/sinapi-downloader.js --mais-recente`) e o upload manual na interface permanecem 100% operacionais.
+> - **CI em `main`:** run [`53016734668`](https://github.com/joaopaulo-rds/orcalivre/actions/runs/53016734668) verde em todos os 3 jobs (`Backend, Desktop Helpers & Importers`, `Frontend` e `Docker Compose Build`).
 
 ---
 
